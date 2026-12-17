@@ -26,12 +26,12 @@ export default function Messaggi() {
           {(byCo.get(open) ?? []).map((m) => (
             <div key={m.id} className={`flex ${m.from_company ? 'justify-start' : 'justify-end'}`}>
               <div className={`max-w-[80%] rounded-[22px] px-4 py-2 text-[13px] ${m.from_company ? 'rounded-tl-none bg-white text-brand' : 'rounded-tr-none bg-lime text-ink'}`}>
-                {m.body}<span className="mt-1 block text-right text-[10px] opacity-70">{hm(m.sent_at)}</span>
+                {m.body}<span className="mt-1 block text-right text-xs opacity-70">{hm(m.sent_at)}</span>
               </div>
             </div>
           ))}
         </div>
-        <p className="text-xs text-fg/60">Demo: chat non in tempo reale.</p>
+        <p className="text-sm text-fg/70">Demo: chat non in tempo reale.</p>
       </section>
   ) : byCo.size > 0 && (
     <p className="hidden rounded-[20px] bg-glass p-6 text-center text-fg/70 md:block">Scegli una conversazione.</p>
@@ -55,7 +55,7 @@ export default function Messaggi() {
                   <p className="truncate text-xl font-semibold">{co}</p>
                   <div className="mt-1 flex items-end gap-2 rounded-[24px] rounded-tl-none bg-white px-4 py-2 text-ink">
                     <p className="line-clamp-2 flex-1 text-[13px] font-light text-brand">{last.body}</p>
-                    <span className="text-[10px]">{hm(last.sent_at)}</span>
+                    <span className="text-xs">{hm(last.sent_at)}</span>
                   </div>
                 </div>
                 <span aria-label={`${unread} messaggi`} className="flex h-6 min-w-6 items-center justify-center rounded-full bg-brand px-1 text-xs font-bold text-white">{unread}</span>

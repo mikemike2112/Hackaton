@@ -45,7 +45,7 @@ export default function Home() {
     <div className="wallpaper min-h-screen text-fg">
       <header className="sticky top-3 z-30 px-3">
         <nav aria-label="Principale" className="mx-auto flex max-w-6xl items-center justify-between gap-2 rounded-full bg-glass py-2 pl-3 pr-2 sm:gap-3 sm:pl-5 shadow-[0_2px_20px_#0000001a] backdrop-blur-md">
-          <a href="#top" className="display text-xs sm:text-lg">CLAUDERS</a>
+          <a href="#top" className="display text-base sm:text-lg">CLAUDERS</a>
           <div className="hidden items-center gap-5 text-sm font-medium md:flex">
             {[['come-funziona', 'Come funziona'], ['boosts', 'Boosts'], ['green', 'Green'], ['piani', 'Piani'], ['chi-siamo', 'Chi siamo']].map(([h, l]) => <a key={h} href={`#${h}`} className="hover:text-brand dark:hover:text-lime">{l}</a>)}
           </div>
@@ -82,7 +82,7 @@ export default function Home() {
               <img src="/figma/nav-boosts.png" alt="" className="bounce-small h-14 w-auto dark:invert" />
               <p className="display text-2xl">Boost ottenuto!</p>
               <div className="h-2 w-full overflow-hidden rounded-full bg-fg/20"><div className="h-full w-full bg-lime" /></div>
-              <p className="text-xs text-fg/70">Il tuo futuro è la nostra impresa</p>
+              <p className="text-sm text-fg/80">Il tuo futuro è la nostra impresa</p>
             </div>
           </div>
         </section>

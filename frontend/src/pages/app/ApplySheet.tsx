@@ -78,7 +78,7 @@ function TestApply({ job, onClose }: P) {
         <button disabled={busy} className="h-11 w-full rounded-full bg-brand font-bold text-white disabled:opacity-50">
           {open ? 'Riprendi il test' : 'Vai al test'}
         </button>
-        <p className="text-center text-xs text-ink/60">Il timer parte solo quando premi «Inizia» nella pagina del test.</p>
+        <p className="text-center text-sm text-ink/60">Il timer parte solo quando premi «Inizia» nella pagina del test.</p>
       </form>
     </Shell>
   )

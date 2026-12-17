@@ -25,24 +25,78 @@ function load(token: string): Stored {
 const btn = 'text-center rounded-full bg-lime px-6 py-3 font-bold text-ink disabled:opacity-50'
 const btn2 = 'text-center rounded-full border border-fg/50 bg-glass px-6 py-3 font-semibold text-fg backdrop-blur disabled:opacity-50'
 
-// Mascotte: il runner avanza sulla pista in proporzione alle risposte date; al 100% rimbalza sul traguardo.
+// Gioco: tutto si basa su risposte DATE e sul tempo, mai su giuste/sbagliate (non si devono svelare le soluzioni).
+
+// Mascotte: il runner avanza sulla pista in proporzione alle risposte date, salta a ogni risposta;
+// a metà pista c'è una tappa, al 100% rimbalza e il traguardo si illumina.
 function Mascot({ done, total }: { done: number; total: number }) {
   const pct = total ? Math.min(100, Math.round((done / total) * 100)) : 0
+  const tag = pct === 100 ? ' · traguardo!' : pct >= 50 ? ' · metà strada!' : ''
   return (
     <div className="mt-3">
       <div className="relative h-14">
         <div className="absolute inset-x-0 bottom-0 h-2 overflow-hidden rounded-full bg-fg/20">
           <div className="h-full rounded-full bg-lime transition-all duration-700" style={{ width: `${pct}%` }} />
         </div>
-        <img src="/figma/nav-boosts.png" alt="" aria-hidden="true"
-          className={`absolute bottom-2 h-10 w-auto dark:invert transition-all duration-700 ${pct === 100 ? 'bounce-small' : ''}`}
-          style={{ left: `calc((100% - 5.5rem) * ${pct / 100})` }} />
-        <span aria-hidden="true" className="absolute top-1 right-0 text-3xl leading-none">🏁</span>
+        <span aria-hidden="true" className={`absolute bottom-0 left-1/2 h-4 w-1 -translate-x-1/2 rounded-full transition-colors duration-700 ${pct >= 50 ? 'bg-lime' : 'bg-fg/30'}`} />
+        <span className="absolute bottom-2 transition-all duration-700" style={{ left: `calc((100% - 5.5rem) * ${pct / 100})` }}>
+          {/* key: a ogni risposta nuova l'immagine rinasce e il salto riparte */}
+          <img key={done} src="/figma/nav-boosts.png" alt="" aria-hidden="true"
+            className={`h-10 w-auto dark:invert ${pct === 100 ? 'bounce-small' : done ? 'hop' : ''}`} />
+        </span>
+        <span aria-hidden="true" className={`absolute top-1 right-0 text-3xl leading-none ${pct === 100 ? 'finish-glow' : ''}`}>🏁</span>
       </div>
-      <p className="mt-1 text-right text-xs text-fg/70">{done}/{total} risposte</p>
+      <p className="mt-1 text-right text-sm text-fg/80">{done}/{total} risposte{tag}</p>
     </div>
   )
 }
+
+// Pallini delle domande: risposta data / da fare / attuale. Si può saltare a qualsiasi domanda.
+function QuestionMap({ ids, answered, index, disabled, onGo }: { ids: string[]; answered: (id: string) => boolean; index: number; disabled: boolean; onGo: (i: number) => void }) {
+  return (
+    <nav aria-label="Domande" className="mt-3 flex flex-wrap gap-2">
+      {ids.map((id, i) => (
+        <button key={id} type="button" disabled={disabled} onClick={() => onGo(i)}
+          aria-label={`Domanda ${i + 1}${answered(id) ? ', risposta data' : ''}`} aria-current={i === index ? 'step' : undefined}
+          className={`h-8 w-8 rounded-full text-sm font-bold transition-colors ${answered(id) ? 'bg-lime text-ink' : 'border border-fg/30 bg-glass'} ${i === index ? 'ring-2 ring-fg ring-offset-2 ring-offset-transparent' : ''}`}>
+          {i + 1}
+        </button>
+      ))}
+    </nav>
+  )
+}
+
+// Timer a semaforo: tempo abbondante, metà consumata, ultimo minuto (lampeggia negli ultimi 10 s).
+function timerClass(remaining: number, total: number) {
+  if (remaining < 60_000) return `bg-red-600 text-white ${remaining < 10_000 ? 'timer-pulse' : ''}`
+  if (remaining < total * 0.5) return 'bg-amber-400 text-ink'
+  return 'bg-glass backdrop-blur'
+}
+
+// Coriandoli quando il test è superato: solo CSS, posizioni fisse (niente casuale tra un render e l'altro).
+const CONFETTI = ['#BFFF00', '#2547E7', '#04CBF9', '#ffffff', '#BFFF00', '#04CBF9']
+function Confetti() {
+  return (
+    <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-40 overflow-hidden">
+      {Array.from({ length: 36 }, (_, i) => (
+        <span key={i} className="confetti" style={{
+          left: `${(i * 37) % 100}%`, background: CONFETTI[i % CONFETTI.length],
+          animationDelay: `${(i % 9) * 0.12}s`, animationDuration: `${2.2 + (i % 5) * 0.35}s`,
+          width: i % 3 ? 8 : 12, height: i % 2 ? 14 : 8,
+        }} />
+      ))}
+    </div>
+  )
+}
+// Conto alla rovescia prima del via: parte PRIMA di avviare il test, quindi non consuma tempo del candidato.
+function Countdown({ n }: { n: number }) {
+  return (
+    <div role="status" aria-live="assertive" className="fixed inset-0 z-50 grid place-items-center bg-black/60 backdrop-blur-sm">
+      <span key={n} className="pop display text-[140px] leading-none text-lime">{n}</span>
+    </div>
+  )
+}
+
 const msg = (e: unknown) => (e instanceof Error ? e.message : 'Errore imprevisto')
 
 // Ordine casuale ma stabile per seed (token): sopravvive al refresh, cambia tra candidati. Hash FNV-1a + mulberry32.
@@ -145,11 +199,13 @@ function Runner({ test, token, onStarted }: { test: CandidateTest; token: string
   const [saveErr, setSaveErr] = useState('')
   const [submitErr, setSubmitErr] = useState('')
   const [confirming, setConfirming] = useState(false)
+  const [count, setCount] = useState<number | null>(null) // 3-2-1 prima del via
   const chain = useRef<Promise<void>>(Promise.resolve())
   const queued = useRef(new Set<string>()) // salvataggi in coda non ancora partiti
   const submitting = useRef(false)
   const autoTried = useRef(false)
   const clock = useRef({ at: 0, ms: {} as Record<string, number> })
+  const buzzed = useRef(new Set<number>()) // vibrazioni già fatte (60 s, 10 s)
 
   const update = (f: (p: Stored) => Stored) => {
     const n = f(sRef.current)
@@ -246,6 +302,11 @@ function Runner({ test, token, onStarted }: { test: CandidateTest; token: string
     setBusy(true)
     setStartErr('')
     try {
+      for (const n of [3, 2, 1]) {
+        setCount(n)
+        await new Promise((r) => setTimeout(r, 650))
+      }
+      setCount(null)
       const r = await startAttempt(token, name.trim())
       // l'orologio del server è già misurato dal GET (now): started_at può essere vecchio se il test è già avviato altrove
       const o = sRef.current.offset
@@ -256,9 +317,22 @@ function Runner({ test, token, onStarted }: { test: CandidateTest; token: string
     } catch (e) {
       setStartErr(msg(e))
     } finally {
+      setCount(null)
       setBusy(false)
     }
   }
+
+  // vibrazione (solo telefoni che la supportano) quando il tempo scende sotto 60 s e 10 s, una volta sola
+  useEffect(() => {
+    if (!inProgress) return
+    for (const t of [60_000, 10_000]) {
+      // solo se la soglia è appena passata: riaprendo la pagina a test inoltrato non vibra
+      if (remaining <= t && remaining > t - 2000 && !buzzed.current.has(t)) {
+        buzzed.current.add(t)
+        navigator.vibrate?.(t === 10_000 ? [120, 80, 120] : 200)
+      }
+    }
+  }, [inProgress, remaining])
 
   const spend = (id: string) => {
     const c = clock.current, n = Date.now()
@@ -285,6 +359,9 @@ function Runner({ test, token, onStarted }: { test: CandidateTest; token: string
 
   if (submitted)
     return s.passed ? (
+      <>
+      {/* fuori da .pop: dentro un elemento trasformato "fixed" non coprirebbe lo schermo */}
+      <Confetti />
       <section className="pop mx-auto max-w-xl space-y-5 pt-6 text-center">
         <img src="/figma/nav-boosts.png" alt="" className="bounce-small mx-auto h-24 w-auto dark:invert" />
         <h1 className="display text-4xl">Boost ottenuto!</h1>
@@ -294,6 +371,7 @@ function Runner({ test, token, onStarted }: { test: CandidateTest; token: string
           <Link className={btn2} to="/app/colloqui">Candidati alle aziende che lo accettano</Link>
         </div>
       </section>
+      </>
     ) : (
       <section className="mx-auto max-w-xl space-y-3 pt-6">
         <h1 className="display text-3xl">Test consegnato</h1>
@@ -305,6 +383,7 @@ function Runner({ test, token, onStarted }: { test: CandidateTest; token: string
   if (!started)
     return (
       <section className="mx-auto max-w-xl space-y-5 pt-4">
+        {count !== null && <Countdown n={count} />}
         <h1 className="display text-[32px] leading-tight">{test.title}</h1>
         <p className="display-reg text-lg">{Math.round(test.duration_sec / 60)} minuti · {qs.length} domande</p>
         <ul className="list-disc space-y-1 pl-5 text-fg/85">
@@ -341,9 +420,10 @@ function Runner({ test, token, onStarted }: { test: CandidateTest; token: string
     <section>
       <div className="flex items-start justify-between gap-3">
         <h1 className="display min-w-0 text-[28px] leading-tight">{test.title}</h1>
-        <p role="timer" className={`shrink-0 rounded-full px-3 py-1 font-mono text-lg font-bold ${remaining < 60_000 ? 'bg-red-600 text-white' : 'bg-glass backdrop-blur'}`}>{mmss(remaining)}</p>
+        <p role="timer" className={`shrink-0 rounded-full px-3 py-1 font-mono text-lg font-bold transition-colors duration-500 ${timerClass(remaining, test.duration_sec * 1000)}`}>{mmss(remaining)}</p>
       </div>
       <Mascot done={answered} total={qs.length} />
+      <QuestionMap ids={qs.map((x) => x.id)} answered={(id) => !!s.answers[id]} index={index} disabled={busy} onGo={go} />
       <p className="display-thin mt-4 text-[32px] leading-none">Domanda {index + 1}</p>
 
       {q && (

@@ -33,10 +33,10 @@ export default function Boosts() {
                 <img src={IMG + certImg(b.sector ?? b.title)} alt="" className="h-[135px] w-full object-cover" loading="lazy" />
                 <div className="space-y-1 p-3">
                   <h3 className="line-clamp-1 text-base font-semibold">{b.title}</h3>
-                  <p className="flex items-center gap-2 text-[11px] font-light">Versatilità <Ring pct={60} color="#BFFF00" size={18} /></p>
+                  <p className="flex items-center gap-2 text-[13px] font-light">Versatilità <Ring pct={60} color="#BFFF00" size={18} /></p>
                   <button disabled title="Serve un invito di un'azienda" aria-label={`Ottieni ${b.title}: serve un invito di un'azienda`}
                     className="display-med h-9 w-full rounded-full bg-lime text-base text-ink disabled:opacity-50">Ottieni</button>
-                  <p className="text-[10px] text-ink/60">Serve un invito di un’azienda.</p>
+                  <p className="text-xs text-ink/60">Lo ottieni superando il test di un’azienda.</p>
                 </div>
               </article>
             ))}
