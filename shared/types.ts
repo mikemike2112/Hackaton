@@ -78,6 +78,7 @@ export interface CandidateTest {
   deadline: string | null;
   submitted_at: string | null;
   questions: PublicQuestion[];
+  answers: Record<string, Answer>; // risposte già salvate dal candidato
 }
 
 // GET /positions/:id/results
