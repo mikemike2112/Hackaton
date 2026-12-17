@@ -57,7 +57,7 @@ r.post('/positions', requireAuth, requireActiveCompany, async (req, res) => {
   if (typeof title !== 'string' || !title.trim()) return res.status(400).json({ error: 'Titolo obbligatorio' });
   const { accepted_boosts = [], requirements = null, city = null } = req.body ?? {};
   if (!Array.isArray(accepted_boosts) || accepted_boosts.length > 10 || accepted_boosts.some((x) => typeof x !== 'string' || !UUID.test(x))) {
-    return res.status(400).json({ error: 'accepted_boosts: massimo 10 id di test del catalogo' });
+    return res.status(400).json({ error: 'accepted_boosts: massimo 10 id di test (catalogo o propri)' });
   }
   if (requirements !== null && (typeof requirements !== 'string' || requirements.length > 200)) {
     return res.status(400).json({ error: 'requirements: massimo 200 caratteri' });
@@ -67,9 +67,11 @@ r.post('/positions', requireAuth, requireActiveCompany, async (req, res) => {
   }
   const boosts = [...new Set(accepted_boosts.map((x) => x.toLowerCase()))];
   if (boosts.length) {
-    const { data: cat, error: e0 } = await supabase().from('tests').select('id').in('id', boosts).is('company_id', null);
+    // boost accettati: pacchetti del catalogo o test propri (boost personalizzati)
+    const { data: cat, error: e0 } = await supabase().from('tests').select('id')
+      .in('id', boosts).or(`company_id.is.null,company_id.eq.${req.company.id}`);
     if (e0) return dbError(res, 'boosts', e0);
-    if (cat.length !== boosts.length) return res.status(400).json({ error: 'accepted_boosts: id non presente nel catalogo' });
+    if (cat.length !== boosts.length) return res.status(400).json({ error: 'accepted_boosts: test non presente nel catalogo né tra i tuoi' });
   }
   const { data: t, error } = await supabase().from('tests').select('id, company_id').eq('id', test_id ?? '').maybeSingle();
   if (error && error.code !== '22P02') return dbError(res, 'test', error);

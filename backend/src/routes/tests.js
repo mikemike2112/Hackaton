@@ -21,6 +21,10 @@ r.get('/tests', requireAuth, async (req, res) => {
 r.post('/tests', requireAuth, requireActiveCompany, async (req, res) => {
   const invalid = validateTest(req.body);
   if (invalid) return res.status(400).json({ error: invalid });
+  // video: URL http(s) o file caricato dall'azienda stessa (mai i file di altre aziende: il backend li firmerebbe)
+  const foreign = req.body.questions.findIndex((q) => q.media != null
+    && !/^https?:\/\//.test(q.media) && !(String(q.media).startsWith(`${req.company.id}/`) && !String(q.media).includes('..')));
+  if (foreign !== -1) return res.status(400).json({ error: `Domanda ${foreign + 1}: video non valido` });
   const bad = disallowedTypes(req.body.questions, req.company.plan);
   if (bad.length) return res.status(403).json({ error: `Il piano ${req.company.plan} non ammette: ${bad.join(', ')}` });
   const { data, error } = await supabase().from('tests')

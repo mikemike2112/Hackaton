@@ -196,3 +196,21 @@
 - **Impatti su altri agenti**: nessuno.
 - **Push**: `fix/upgrade-popup` pushato e unito in `main` (fast-forward).
 
+## 2026-12-18 01:30 – feat/giro-aziendale (builder test con video, boost personalizzati)
+- **Richiesta di Devis**: verificare il giro completo dell'azienda (registrazione, boost personalizzato con domande e video, acquisto dei nostri pacchetti) e aggiungere ciò che manca.
+- **Cosa mancava**: interfaccia per creare un test (esisteva solo `POST /tests`), caricamento dei video (nessun endpoint, bucket `media` vuoto), test propri non accettabili come boost.
+- **File**:
+  - `backend/src/routes/media.js` (nuovo): `POST /media` (upload WebM/MP4 max 50 MB nel bucket privato `media/<company_id>/<uuid>`, solo piani con video, 415/403) e `GET /media/url` (anteprima firmata solo dei propri file).
+  - `backend/src/index.js`: router `media`; gestore errori finale in JSON (413 file troppo grande, 400 JSON non valido) invece della pagina HTML di Express.
+  - `backend/src/routes/tests.js`: `media` deve essere un URL http(s) o un file della cartella dell'azienda (**sicurezza**: senza questo controllo un'azienda poteva far firmare i video di un'altra).
+  - `backend/src/routes/positions.js`: `accepted_boosts` accetta anche i test propri.
+  - `frontend/src/components/TestBuilder.tsx` (nuovo): titolo, settore, minuti, soglia; domande mc / vero-falso / video_mc / video_spot (tipi video solo coi piani Platform); opzioni dinamiche con quella corretta; upload con anteprima; per `video_spot` «Usa questo istante come errore» dal video + tolleranza.
+  - `frontend/src/api/client.ts`: `uploadVideo`, `videoUrl`; `call` manda i file così come sono (timeout 3 min).
+  - `frontend/src/pages/Dashboard.tsx`: sezione «I tuoi test (boost personalizzati)» con elenco e builder; boost accettati = catalogo + test propri «(tuo)».
+  - `backend/scripts/e2e.js`: upload (201, 415, 403 Standard), anteprima propria/altrui, test con video altrui → 400, test personalizzato, posizione con boost proprio; pulizia dei video caricati. `LINEUP.md` (D35, contratto), `DEMO.md`.
+- **Verifiche**: `npm run check`, `tsc`, lint (nessun warning nuovo), `vite build`, E2E tutto ok. **Browser, tutto dall'interfaccia (8/8)**: registrazione → in revisione → l'admin approva → dashboard → passaggio a Platform + Pack (popup) → acquisto FV → test con mc + vero/falso + video caricato (secondo preso dal video) → posizione col test accettato come boost → link → il candidato vede il video e consegna → risultato in classifica. Dati di prova e video cancellati.
+- **Decisioni**: copie del catalogo riconosciute dal titolo come D20 (`ponytail:`; `source_id` non è nei tipi condivisi). Limite 50 MB = piano gratuito di Supabase Storage. Nessuna modifica a schema DB o `shared/types.ts`.
+- **Impatti su altri agenti**: **Mike**: nuove rotte `media`, gestore errori JSON in `index.js`, controllo `media` in `POST /tests`, `accepted_boosts` con test propri. **Lorenzo**: il Player non cambia (i video caricati arrivano già come signed URL).
+- **Aperto**: modifica/eliminazione dei test e dei video (oggi solo creazione); video caricati e poi non usati restano nel bucket.
+- **Push**: `feat/giro-aziendale` pushato con merge request verso `main` (non unito: da rivedere).
+

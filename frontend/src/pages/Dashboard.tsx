@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import type { Company, EnergyMode, EnergyReading, EnergyState, Position, Test } from '../../../shared/types'
 import { buyCatalogTest, createPosition, getEnergy, getEnergyHistory, getMyCompany, listPositions, listTests, setCloud, upgradePlan } from '../api/client'
 import PositionCard from '../components/PositionCard'
+import TestBuilder from '../components/TestBuilder'
 import ThemeToggle from '../components/ThemeToggle'
 import { supabase } from '../lib/supabase'
 
@@ -62,6 +63,9 @@ export default function Dashboard() {
 
   const catalog = tests.filter((t) => t.company_id === null)
   const own = tests.filter((t) => t.company_id !== null)
+  // test creati dall'azienda (non copie del catalogo). ponytail: copia riconosciuta dal titolo come D20 → source_id nei tipi condivisi
+  const custom = own.filter((o) => !catalog.some((c) => c.title === o.title))
+  const boostChoices = [...catalog, ...custom]
   const canBuy = company?.plan === 'platform_pack'
 
   const act = async (key: string, fn: () => Promise<void>) => {
@@ -163,23 +167,52 @@ export default function Dashboard() {
           </select>
           <input name="requirements" maxLength={200} placeholder="Requisiti (es. patentino, 1 anno di esperienza)" aria-label="Requisiti" className={`${input} min-w-0 flex-1`} />
           <input name="city" maxLength={60} placeholder="Città" aria-label="Città" className={`${input} sm:w-32`} />
-          {catalog.length > 0 && (
+          {boostChoices.length > 0 && (
             <fieldset className="w-full rounded border border-green-200 p-2">
               <legend className="px-1 text-sm font-semibold">Boost accettati (certificati che danno accesso al colloquio)</legend>
               <div className="flex flex-wrap gap-x-4 gap-y-1">
-                {catalog.map((t) => (
-                  <label key={t.id} className="flex items-center gap-1 text-sm"><input type="checkbox" name="boost" value={t.id} />{t.title}</label>
+                {boostChoices.map((t) => (
+                  <label key={t.id} className="flex items-center gap-1 text-sm">
+                    <input type="checkbox" name="boost" value={t.id} />{t.title}{t.company_id && <span className="text-xs text-green-900/60">(tuo)</span>}
+                  </label>
                 ))}
               </div>
             </fieldset>
           )}
           <button className={button} disabled={busy === 'position' || !own.length}>Crea</button>
         </form>
-        {!own.length && <p className="text-sm text-green-900/60">Non hai ancora test: acquista un pacchetto dal catalogo qui sotto.</p>}
+        {!own.length && <p className="text-sm text-green-900/60">Non hai ancora test: creane uno qui sotto («I tuoi test») o acquista un pacchetto dal catalogo.</p>}
         {positions.length === 0 && <p className="text-sm text-green-900/60">Nessuna posizione.</p>}
         <div className="space-y-2">
           {positions.map((p) => <PositionCard key={p.id} position={p} test={tests.find((t) => t.id === p.test_id)} catalog={catalog} />)}
         </div>
+      </section>
+
+      {/* Test propri e builder */}
+      <section className={`${card} space-y-3`}>
+        <h2 className="text-lg font-semibold">I tuoi test (boost personalizzati)</h2>
+        <p className="text-sm text-green-900/70">Chi supera un tuo test riceve un certificato: puoi accettarlo come boost nelle tue posizioni.</p>
+        {own.length === 0 ? <p className="text-sm text-green-900/60">Nessun test.</p> : (
+          <ul className="divide-y divide-green-100 text-sm">
+            {own.map((t) => (
+              <li key={t.id} className="flex flex-wrap justify-between gap-2 py-2">
+                <span className="font-medium">{t.title}{!custom.includes(t) && <span className="ml-2 text-xs text-green-900/60">dal catalogo</span>}</span>
+                <span className="text-green-900/70">
+                  {t.sector && `${t.sector} · `}{t.questions.length} domande · {Math.round(t.duration_sec / 60)} min · soglia {t.pass_score}%
+                  {t.questions.some((q) => q.type === 'video_mc' || q.type === 'video_spot') && ' · 🎬 video'}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+        {company && (
+          <details className="rounded-lg border border-green-200">
+            <summary className="cursor-pointer p-3 font-semibold">+ Crea un test</summary>
+            <div className="border-t border-green-100 p-3">
+              <TestBuilder plan={company.plan} onCreated={(t) => setTests((prev) => [...prev, t])} />
+            </div>
+          </details>
+        )}
       </section>
 
       {/* Catalogo */}
