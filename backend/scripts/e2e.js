@@ -62,11 +62,16 @@ async function run(n) {
     const a = await user('fit'), b = await user('fossile'), c = await user('altra');
     energyTok = a.token;
     let r = await api(a.token, 'POST', '/companies', { name: `${tag} Fit`, vat: vat(), ateco: '93.13', plan: 'platform_pack' });
-    ok(r.status === 201 && r.data.status === 'active', `1. azienda green accettata (${r.status} ${r.data?.status})`);
+    ok(r.status === 201 && r.data.status === 'pending_review', `1. azienda green iscritta, in revisione (${r.status} ${r.data?.status})`);
+    r = await api(a.token, 'POST', '/positions', { title: 'x', test_id: 'x' });
+    ok(r.status === 403, `   in revisione non usa i servizi → 403 (${r.status})`);
     r = await api(b.token, 'POST', '/companies', { name: `${tag} Fossile`, vat: vat(), ateco: '05.10', plan: 'platform' });
     ok(r.status === 403 && r.data.reject_reason, `1. azienda inquinante rifiutata: "${r.data?.reject_reason}"`);
     r = await api(c.token, 'POST', '/companies', { name: `${tag} Altra`, vat: vat(), ateco: '93.13', plan: 'standard' });
     ok(r.status === 201, `   seconda azienda per la prova RLS (${r.status})`);
+    // approvazione dell'admin (come PATCH /admin/companies/:id)
+    const { error: eAppr } = await svc.from('companies').update({ status: 'active' }).in('id', [a.id, c.id]);
+    ok(!eAppr, '1. aziende approvate dall\'admin');
 
     // 2. Posizione con il pacchetto PT
     r = await api(a.token, 'GET', '/tests');
@@ -153,6 +158,12 @@ async function run(n) {
     ok(r.status === 404, `1.3 API: classifica di un'altra azienda → 404 (${r.status})`);
     r = await api(c.token, 'POST', `/catalog/${pt.id}/buy`);
     ok(r.status === 403, `   piano standard non compra dal catalogo → 403 (${r.status})`);
+    r = await api(c.token, 'POST', '/companies/me/upgrade');
+    ok(r.status === 200 && r.data.plan === 'platform_pack', `   passaggio a Platform + Pack (${r.status} ${r.data?.plan})`);
+    r = await api(c.token, 'POST', '/companies/me/upgrade');
+    ok(r.status === 409, `   secondo passaggio → 409 (${r.status})`);
+    r = await api(c.token, 'POST', `/catalog/${pt.id}/buy`);
+    ok(r.status === 201, `   dopo il passaggio compra dal catalogo → 201 (${r.status})`);
 
     // 5. Energia: nuvola → ECO (→ FAILOVER con --energia)
     r = await api(null, 'POST', '/energy/cloud', { on: true });

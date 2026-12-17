@@ -158,7 +158,7 @@ export default function Login() {
       {step === 'status' && company?.status === 'pending_review' && (
         <section className="space-y-2 rounded-lg border border-amber-300 bg-amber-50 p-4">
           <h2 className="text-xl font-semibold text-amber-800">Iscrizione in revisione</h2>
-          <p>Il settore di <b>{company.name}</b> (ATECO {company.ateco}) richiede una verifica manuale. Ti avviseremo appena un amministratore avrà deciso.</p>
+          <p>Ogni nuova azienda viene verificata da un amministratore (screening ESG) prima di usare la piattaforma. <b>{company.name}</b> (ATECO {company.ateco}) è in attesa di approvazione: premi «Ricontrolla» per vedere se è stata approvata.</p>
           <button className={button} disabled={busy} onClick={() => run(refresh)()}>Ricontrolla</button>
         </section>
       )}

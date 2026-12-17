@@ -14,13 +14,19 @@ export default function Admin() {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState('')
 
+  const [tick, setTick] = useState(0) // ricarica manuale
+
   useEffect(() => {
     let stale = false // cambio filtro veloce: ignora risposte vecchie
-    adminListCompanies(status)
+    const load = () => adminListCompanies(status)
       .then((c) => { if (!stale) { setCompanies(c); setError('') } })
       .catch((e: Error) => { if (!stale) setError(e.message) })
-    return () => { stale = true }
-  }, [status])
+    load()
+    // le nuove iscrizioni compaiono da sole. ponytail: polling ogni 10 s → realtime Supabase se serve subito
+    const id = setInterval(load, 10_000)
+    window.addEventListener('focus', load)
+    return () => { stale = true; clearInterval(id); window.removeEventListener('focus', load) }
+  }, [status, tick])
 
   const decide = async (c: Company, next: 'active' | 'rejected') => {
     let reason: string | undefined
@@ -58,6 +64,8 @@ export default function Admin() {
           onChange={(e) => { setCompanies(null); setStatus(e.target.value as CompanyStatus) }}>
           {Object.entries(STATUS_LABEL).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
         </select>
+        <button type="button" className="rounded border border-green-300 px-3 py-2 text-sm" onClick={() => setTick((t) => t + 1)}>Aggiorna</button>
+        <span className="text-xs text-green-900/60">si aggiorna da sola ogni 10 s</span>
       </label>
 
       {error && <p role="alert" className="text-danger">{error}</p>}

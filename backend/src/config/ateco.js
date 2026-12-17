@@ -7,6 +7,7 @@ export const ATECO_RULES = [
 ];
 
 // Ritorna { status, reason? }. Screening ATECO: prima regola che combacia col prefisso; block vince su review.
+// Dal 17/12 ogni azienda non bloccata va in revisione: usa i servizi solo dopo l'approvazione di un admin.
 export function screenAteco(code) {
   const c = code.trim();
   const hits = ATECO_RULES.filter((r) => c.startsWith(r.prefix));
@@ -14,5 +15,5 @@ export function screenAteco(code) {
   if (block) return { status: 'rejected', reason: block.reason };
   const review = hits.find((r) => r.action === 'review');
   if (review) return { status: 'pending_review', reason: review.reason };
-  return { status: 'active' };
+  return { status: 'pending_review' };
 }

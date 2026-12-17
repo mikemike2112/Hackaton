@@ -175,3 +175,17 @@
 - **Aperto**: admin che non vede le nuove aziende (si attivano da sole se l'ATECO è "pulito") e regola dei pulsanti Acquista: in attesa della scelta di Devis.
 - **Push**: `feat/solo-supabase` pushato e unito in `main` (fast-forward).
 
+## 2026-12-17 23:50 – feat/upgrade-revisione (approvazione obbligatoria, passaggio a Platform + Pack)
+- **Problemi** (segnalati da Devis): la nuova azienda "Porconare" (ATECO 69.69) era attiva da sola e non compariva mai nel pannello admin; i pulsanti "Acquista" erano bloccati perché il piano era Standard.
+- **Decisioni di Devis**: si usano i servizi solo dopo l'approvazione (D33); il catalogo resta per Platform + Pack, con un pulsante per passarci se non ce l'hai (D34).
+- **File**:
+  - `backend/src/config/ateco.js`: senza regola di blocco → `pending_review` (prima `active`).
+  - `backend/src/routes/companies.js`: `POST /companies/me/upgrade` (datore attivo; 409 se già Platform + Pack; `ponytail:` pagamento simulato, niente downgrade).
+  - `backend/scripts/seed-demo.js`: `approved: true` per le aziende demo attive. `backend/scripts/e2e.js`: iscrizione → in revisione, 403 sui servizi, approvazione, passaggio di piano (200, poi 409), acquisto dopo il passaggio (201).
+  - `frontend/src/api/client.ts` (`upgradePlan`), `pages/Dashboard.tsx` (riquadro con «Passa a Platform + Pack» solo se il piano non c'è), `pages/Admin.tsx` (aggiornamento ogni 10 s, al ritorno sulla scheda e con «Aggiorna»), `pages/Login.tsx` (testo "in revisione" valido per tutti).
+  - `LINEUP.md` (D33, D34, screening, contratto), `DEMO.md`.
+- **Verifiche**: `npm run check`, `tsc`, lint (nessun warning nuovo); E2E tutto ok; browser: azienda Standard → pulsante visibile e Acquista bloccato → dopo il passaggio pulsante sparito (anche ricaricando) e Acquista attivo; pannello admin aperto → un'azienda iscritta dopo compare da sola. Dati di prova cancellati.
+- **Impatti su altri agenti**: **Mike**: regola di screening cambiata (tutte in revisione) e nuovo endpoint; `CLAUDE.md` dice ancora "altrimenti active" (vale `LINEUP.md`). Nessun cambio a schema DB o `shared/types.ts`.
+- **Aperto**: le aziende già attive prima del cambio (es. "Porconare") restano attive. Il pannello admin ha Approva/Rifiuta solo per quelle in revisione: per revocarne una serve un pulsante nel filtro "Attive" (l'API `PATCH /admin/companies/:id` lo permette già).
+- **Push**: `feat/upgrade-revisione` pushato e unito in `main` (fast-forward).
+

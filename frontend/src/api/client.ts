@@ -35,6 +35,8 @@ export const health = () => call<{ ok: true }>('GET', '/health')
 export const createCompany = (b: { name: string; vat: string; ateco: string; plan: Plan }) =>
   call<Company>('POST', '/companies', b)
 export const getMyCompany = () => call<Company>('GET', '/companies/me')
+// pagamento simulato: passa al piano Platform + Pack
+export const upgradePlan = () => call<Company>('POST', '/companies/me/upgrade')
 
 export const listTests = () => call<Test[]>('GET', '/tests')
 export const createTest = (b: Omit<Test, 'id' | 'company_id'>) =>

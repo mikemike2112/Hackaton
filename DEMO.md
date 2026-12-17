@@ -61,7 +61,8 @@ Gli screenshot di tutti i pannelli sono in `docs/mockup/`.
 
 **5. Login azienda**
 - [ ] Credenziali sbagliate → errore.
-- [ ] "Registrati" con una nuova email → form d'iscrizione: ATECO `93.13` → dashboard; con un altro account ATECO `05.10` → rifiutata; `35.11` → in revisione (compare nel pannello admin).
+- [ ] "Registrati" con una nuova email → form d'iscrizione: ATECO `93.13` → "in revisione" (ogni nuova azienda va approvata); entro 10 s compare nel pannello admin, che la approva → «Ricontrolla» porta alla dashboard. Con un altro account ATECO `05.10` → rifiutata subito.
+- [ ] Con un'azienda sul piano Standard o Platform: nel catalogo «Passa a Platform + Pack» (pagamento simulato) → il pulsante sparisce e «Acquista» si attiva.
 
 ## Copione della demo (5 punti, circa 75 secondi)
 1. **Iscrizione**: login azienda → registra un'azienda con ATECO `93.13` (accettata); mostra `datore.fossile@…` rifiutata.

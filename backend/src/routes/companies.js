@@ -3,6 +3,7 @@ import { PLANS } from '../config/plans.js';
 import { screenAteco } from '../config/ateco.js';
 import { supabase } from '../lib/supabase.js';
 import { requireAuth } from '../middleware/auth.js';
+import { requireActiveCompany } from '../middleware/company.js';
 
 // Validazione a mano; ritorna il motivo dell'errore o null.
 // ponytail: P.IVA solo 11 cifre, niente cifra di controllo → algoritmo Luhn-like
@@ -54,6 +55,19 @@ r.get('/companies/me', requireAuth, async (req, res) => {
     return res.status(500).json({ error: 'Errore database' });
   }
   if (!data) return res.status(404).json({ error: 'Azienda non registrata' });
+  res.json(data);
+});
+
+// Passaggio al piano Platform + Pack (sblocca il catalogo). Solo aziende approvate.
+// ponytail: pagamento simulato, nessun downgrade → integrazione pagamenti + PATCH del piano
+r.post('/companies/me/upgrade', requireAuth, requireActiveCompany, async (req, res) => {
+  if (req.company.plan === 'platform_pack') return res.status(409).json({ error: 'Hai già il piano Platform + Pack' });
+  const { data, error } = await supabase().from('companies').update({ plan: 'platform_pack' })
+    .eq('id', req.company.id).select().single();
+  if (error) {
+    console.error('[companies] upgrade', error);
+    return res.status(500).json({ error: 'Errore database' });
+  }
   res.json(data);
 });
 

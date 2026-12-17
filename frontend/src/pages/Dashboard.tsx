@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import type { Company, EnergyMode, EnergyReading, EnergyState, Position, Test } from '../../../shared/types'
-import { buyCatalogTest, createPosition, getEnergy, getEnergyHistory, getMyCompany, listPositions, listTests, setCloud } from '../api/client'
+import { buyCatalogTest, createPosition, getEnergy, getEnergyHistory, getMyCompany, listPositions, listTests, setCloud, upgradePlan } from '../api/client'
 import PositionCard from '../components/PositionCard'
 import ThemeToggle from '../components/ThemeToggle'
 import { supabase } from '../lib/supabase'
@@ -74,6 +74,11 @@ export default function Dashboard() {
     const copy = await buyCatalogTest(t.id)
     setTests((prev) => [...prev, copy])
   })
+
+  const onUpgrade = () => {
+    if (!confirm('Passare al piano Platform + Pack? Sblocca l\'acquisto dei pacchetti del catalogo. (Pagamento simulato)')) return
+    act('upgrade', async () => setCompany(await upgradePlan()))
+  }
 
   const onCloud = () => act('cloud', async () => {
     const e = await setCloud(!cloud)
@@ -178,7 +183,12 @@ export default function Dashboard() {
       {/* Catalogo */}
       <section className={`${card} space-y-3`}>
         <h2 className="text-lg font-semibold">Catalogo pacchetti green jobs</h2>
-        {!canBuy && company && <p className="text-sm text-amber-800">L'acquisto dei pacchetti richiede il piano Platform + Pack.</p>}
+        {!canBuy && company && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-300 bg-amber-50 p-3">
+            <p className="text-sm text-amber-800">L'acquisto dei pacchetti richiede il piano Platform + Pack (hai {PLAN_LABEL[company.plan]}).</p>
+            <button className={button} disabled={busy === 'upgrade'} onClick={onUpgrade}>Passa a Platform + Pack</button>
+          </div>
+        )}
         {catalog.length === 0 && <p className="text-sm text-green-900/60">Catalogo vuoto.</p>}
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {catalog.map((t) => {

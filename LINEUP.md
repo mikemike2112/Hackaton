@@ -45,10 +45,12 @@ MVP di una piattaforma **green** di selezione del personale: il datore crea una 
 | D30 | **Correzioni del pentest** (17/12): `POST /energy/cloud` richiede login; rate limit per IP (`lib/rateLimit.js`): `/certificates` 30/min, `/boosts` `/jobs` `/messages` `/interview-requests` 60/min; header `nosniff`, `Referrer-Policy`, `X-Frame-Options`; id non uuid → 404 | M1/M2/B2/B3 del resoconto; niente nuove dipendenze |
 | D31 | Il frontend chiama l'API dal **proxy `/api` di vite** (`VITE_API_URL` dice solo se c'è un backend). I link d'invito usano l'indirizzo da cui è aperta la dashboard; in mock il Player avvisa che non salva | link e quiz funzionano da telefoni e altri PC della rete (`http://<ip-del-PC>:5173`); in produzione `/api` va mappato dal reverse proxy |
 | D32 | **Boost** (migrazione `005_boosts.sql`): il certificato diventa riutilizzabile; il candidato, senza account, si identifica con i suoi codici `CLD-…` salvati nel browser. App candidato su `/app` (Boosts, colloqui, messaggi, profilo), annunci con `accepted_boosts`, richieste di colloquio che il datore accetta o rifiuta | valore per il candidato oltre il singolo test |
+| D33 | **Ogni nuova azienda va in revisione** (salvo i settori bloccati, rifiutati subito): usa i servizi solo dopo l'approvazione dell'admin. Il pannello admin si aggiorna da solo ogni 10 s (e con "Aggiorna"). Le aziende demo attive sono "già approvate" nel seed | deciso da Devis: niente servizi senza approvazione |
+| D34 | Il catalogo resta riservato al piano **Platform + Pack**; dalla dashboard un'azienda approvata con un altro piano può **passare a Platform + Pack** (`POST /companies/me/upgrade`, pagamento simulato). Il pulsante non compare se il piano c'è già | deciso da Devis |
 
 ## Regole di validazione (FE e BE devono coincidere)
 - P.IVA: esattamente 11 cifre. ATECO: `NN`, `NN.N`, `NN.NN` o `NN.NN.NN` (es. `93.13`). Piano: `standard` | `platform` | `platform_pack`.
-- Screening ATECO (`backend/src/config/ateco.js`): `05`, `06`, `09.1`, `19.20` → rifiutata; `35.11` → in revisione; resto → attiva.
+- Screening ATECO (`backend/src/config/ateco.js`): `05`, `06`, `09.1`, `19.20` → rifiutata; resto → **in revisione** (D33; `35.11` resta segnalato come "produzione energia").
 - Domande: `mc`/`video_mc` con `options` non vuote e `correct` indice valido; `tf` con `correct` booleano; `video_spot` con `correct_sec ≥ 0` e `tolerance > 0`; `points > 0`. Piano `standard`: solo `mc` e `tf`.
 - Inviti: `count` intero 1–50 (oppure, per compatibilità, 1–50 email valide); `expires_in_h` default 72, massimo 720.
 - Codici Boost nelle query pubbliche: formato `CLD-AAAA-XXXXXX`, massimo 10 per richiesta.
@@ -88,6 +90,7 @@ Base: `/api` sul frontend (proxy vite verso il backend, D31); il backend rispond
 |---|---|---|---|---|
 | GET | `/health` | – | – | `{ ok: true }` |
 | POST | `/companies` | datore | `{ name, vat, ateco, plan }` | ✅ 201 `Company` (`active` o `pending_review`); 403 `{ error, reject_reason, company }` se rifiutata; 409 se l'utente ha già un'azienda o P.IVA già usata; 400 dati non validi |
+| POST | `/companies/me/upgrade` | datore attivo | – | ✅ `Company` con `plan: 'platform_pack'` (pagamento simulato); 409 se ce l'ha già |
 | GET | `/companies/me` | datore | – | ✅ `Company`; **404 se non ancora iscritta** → il FE mostra il form di iscrizione |
 | GET | `/tests` | datore | – | ✅ `Test[]` (propri completi + catalogo **senza soluzioni**) |
 | POST | `/tests` | datore attivo | `Omit<Test,'id'\|'company_id'>` | ✅ 201 `Test`; 403 se tipi domanda non ammessi dal piano; 400 domande non valide |
