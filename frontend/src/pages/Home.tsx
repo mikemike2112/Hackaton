@@ -4,8 +4,8 @@ import { FutureBanner } from '../components/app/ui'
 import ThemeToggle from '../components/ThemeToggle'
 
 const Sec = ({ id, title, children, tone = 'dark' }: { id: string; title: string; children: ReactNode; tone?: 'dark' | 'light' }) => (
-  <section id={id} className={`scroll-mt-24 px-5 py-20 ${tone === 'light' ? 'bg-white text-ink' : ''}`}>
-    <div className="mx-auto max-w-6xl space-y-8">
+  <section id={id} className={`scroll-mt-28 px-5 py-20 sm:px-10 ${tone === 'light' ? 'bg-white text-ink' : ''}`}>
+    <div className="mx-auto max-w-[88rem] space-y-8">
       <h2 className="display text-3xl sm:text-5xl">{title}</h2>
       {children}
     </div>
@@ -14,7 +14,7 @@ const Sec = ({ id, title, children, tone = 'dark' }: { id: string; title: string
 const Card = ({ title, children, accent }: { title: string; children: ReactNode; accent?: boolean }) => (
   <div className={`rounded-[20px] p-6 ${accent ? 'bg-lime text-ink' : 'bg-glass backdrop-blur'}`}>
     <h3 className="text-xl font-semibold">{title}</h3>
-    <div className="mt-2 text-sm font-light leading-relaxed">{children}</div>
+    <div className="mt-2 text-base font-light leading-relaxed sm:text-lg">{children}</div>
   </div>
 )
 
@@ -44,40 +44,43 @@ export default function Home() {
   return (
     <div className="wallpaper min-h-screen text-fg">
       <header className="sticky top-3 z-30 px-3">
-        <nav aria-label="Principale" className="mx-auto flex max-w-6xl items-center justify-between gap-2 rounded-full bg-glass py-2 pl-3 pr-2 sm:gap-3 sm:pl-5 shadow-[0_2px_20px_#0000001a] backdrop-blur-md">
-          <a href="#top" className="display text-base sm:text-lg">CLAUDERS</a>
-          <div className="hidden items-center gap-5 text-sm font-medium md:flex">
+        <nav aria-label="Principale" className="mx-auto flex max-w-[88rem] items-center justify-between gap-2 rounded-full bg-glass py-2 pl-3 pr-2 sm:gap-3 sm:py-3 sm:pl-7 sm:pr-3 shadow-[0_2px_20px_#0000001a] backdrop-blur-md">
+          <a href="#top" className="display text-base sm:text-2xl">CLAUDERS</a>
+          <div className="hidden items-center gap-6 text-base font-medium md:flex xl:gap-9 xl:text-lg">
             {[['come-funziona', 'Come funziona'], ['boosts', 'Boosts'], ['green', 'Green'], ['piani', 'Piani'], ['chi-siamo', 'Chi siamo']].map(([h, l]) => <a key={h} href={`#${h}`} className="hover:text-brand dark:hover:text-lime">{l}</a>)}
           </div>
           <div className="flex items-center gap-1 sm:gap-2">
             <ThemeToggle />
-            <Link to="/app" className="rounded-full bg-brand px-2.5 py-2 text-sm sm:px-4 font-bold text-white">Candidati</Link>
-            <Link to="/login" className="rounded-full bg-lime px-2.5 py-2 text-sm sm:px-4 font-bold text-ink">Aziende</Link>
+            <Link to="/app" className="rounded-full bg-brand px-2.5 py-2 text-sm sm:px-6 sm:py-3 sm:text-base xl:text-lg font-bold text-white">Candidati</Link>
+            <Link to="/login" className="rounded-full bg-lime px-2.5 py-2 text-sm sm:px-6 sm:py-3 sm:text-base xl:text-lg font-bold text-ink">Aziende</Link>
           </div>
         </nav>
       </header>
 
       <main id="top">
         {/* HERO */}
-        <section className="mx-auto grid max-w-6xl items-center gap-10 px-5 pb-20 pt-16 lg:grid-cols-[1.4fr_1fr]">
+        <section className="mx-auto grid min-h-[calc(100svh-5rem)] max-w-[88rem] content-center items-center gap-x-10 gap-y-8 px-5 pb-20 pt-12 sm:px-10 lg:grid-cols-[2.2fr_1fr]">
+          {/* titolo a tutta larghezza. nbsp dopo "si": non resta mai da solo a fine riga; da lg una frase per riga */}
+          <h1 className="display text-[clamp(2rem,8vw,3.75rem)] leading-[0.95] lg:self-end lg:text-[clamp(3rem,5.4vw,5rem)]">
+            <span className="lg:block">Le competenze</span> <span className="lg:block">si&nbsp;dimostrano,</span> <span className="lg:block">non si&nbsp;dichiarano.</span>
+          </h1>
           <div className="space-y-6">
-            <h1 className="display text-[clamp(2.5rem,8vw,6rem)] leading-[0.95]">Le competenze si dimostrano, non si dichiarano.</h1>
-            <p className="max-w-xl text-lg font-light text-fg/85">Test pratici e a tempo per selezionare il personale in ogni settore, su server alimentati dal sole. Chi li supera ottiene un Boost: un certificato che vale anche presso altre aziende.</p>
+            <p className="max-w-3xl text-xl font-light leading-relaxed text-fg/85 sm:text-2xl">Test pratici e a tempo per selezionare il personale in ogni settore, su server alimentati dal sole. Chi li supera ottiene un Boost: un certificato che vale anche presso altre aziende.</p>
             <div className="flex flex-wrap gap-3">
-              <Link to="/login" className="display-med rounded-full bg-lime px-8 py-4 text-lg text-ink">Sono un'azienda</Link>
-              <Link to="/app" className="display-med rounded-full bg-brand px-8 py-4 text-lg text-white">Sono un candidato</Link>
+              <Link to="/login" className="display-med rounded-full bg-lime px-8 py-4 text-lg text-ink sm:px-10 sm:py-5 sm:text-xl">Sono un'azienda</Link>
+              <Link to="/app" className="display-med rounded-full bg-brand px-8 py-4 text-lg text-white sm:px-10 sm:py-5 sm:text-xl">Sono un candidato</Link>
             </div>
-            <form onSubmit={onInvite} className="max-w-md space-y-2">
-              <label htmlFor="code" className="text-sm text-fg/80">Hai ricevuto un invito? Incolla link o codice</label>
+            <form onSubmit={onInvite} className="max-w-xl space-y-2">
+              <label htmlFor="code" className="text-base text-fg/85 sm:text-lg">Hai ricevuto un invito? Incolla link o codice</label>
               <div className="flex gap-2">
                 <input id="code" name="code" placeholder="https://…/t/codice oppure codice" onChange={() => setError('')}
-                  className="min-w-0 flex-1 rounded-full bg-white px-4 py-3 text-ink outline-none placeholder:text-muted focus:ring-2 focus:ring-lime" />
-                <button className="rounded-full bg-glass px-5 font-bold backdrop-blur">Inizia</button>
+                  className="min-w-0 flex-1 rounded-full bg-white px-5 py-3 text-lg text-ink sm:py-4 outline-none placeholder:text-muted focus:ring-2 focus:ring-lime" />
+                <button className="rounded-full bg-glass px-7 text-lg font-bold backdrop-blur">Inizia</button>
               </div>
               {error && <p role="alert" className="text-sm text-danger">{error}</p>}
             </form>
           </div>
-          <div className="mx-auto w-[260px] rounded-[40px] border-4 border-fg/30 bg-black p-3 shadow-2xl">
+          <div className="mx-auto w-[260px] rounded-[40px] lg:col-start-2 lg:row-span-2 lg:row-start-1 border-4 border-fg/30 bg-black p-3 shadow-2xl">
             <div className="wallpaper flex h-[460px] flex-col items-center justify-center gap-4 rounded-[28px] p-4 text-center">
               <img src="/figma/nav-boosts.png" alt="" className="bounce-small h-14 w-auto dark:invert" />
               <p className="display text-2xl">Boost ottenuto!</p>
@@ -105,7 +108,7 @@ export default function Home() {
 
         <Sec id="video" title="Ferma il video sull'errore">
           <div className="grid items-center gap-6 md:grid-cols-2">
-            <p className="text-lg font-light text-fg/85">Il candidato guarda un video di lavoro vero, un montaggio o un esercizio, e mette in pausa nell’istante in cui vede l’errore. Se è entro 1,5 secondi dal momento giusto, la risposta è corretta. Una prova pratica che nessun CV può simulare.</p>
+            <p className="text-xl font-light text-fg/85">Il candidato guarda un video di lavoro vero, un montaggio o un esercizio, e mette in pausa nell’istante in cui vede l’errore. Se è entro 1,5 secondi dal momento giusto, la risposta è corretta. Una prova pratica che nessun CV può simulare.</p>
             <div className="rounded-[20px] bg-glass p-5 backdrop-blur">
               <div className="flex h-32 items-center justify-center rounded-xl bg-black/50 text-sm text-white/60">▶ video di montaggio</div>
               <div className="relative mt-4 h-2 rounded-full bg-fg/20"><span className="absolute left-[62%] top-1/2 h-5 w-5 -translate-y-1/2 rounded-full bg-lime" /></div>
@@ -116,7 +119,7 @@ export default function Home() {
 
         <Sec id="boosts" title="Boosts: lo superi una volta, lo usi ovunque">
           <div className="grid items-center gap-6 md:grid-cols-2">
-            <div className="space-y-3 text-lg font-light text-fg/85">
+            <div className="space-y-3 text-xl font-light text-fg/85">
               <p>Superato il test, ricevi un certificato con codice. Il codice è il tuo portafoglio: niente account da creare.</p>
               <p>Altre aziende possono accettare il tuo Boost come requisito: ti candidi al colloquio con un tocco, senza rifare il test.</p>
               <Link to="/app" className="display-med inline-block rounded-full bg-lime px-6 py-3 text-ink">Apri l’app candidato</Link>
@@ -149,25 +152,25 @@ export default function Home() {
         </Sec>
 
         <Sec id="chi-siamo" title="Chi siamo">
-          <p className="max-w-2xl text-lg font-light text-fg/85">Progetto nato in 24 ore all’hackathon. Team CLAUDERS, IIS “Marconi Pieralisi”, Jesi – Lab. Informatica 1.</p>
+          <p className="max-w-2xl text-xl font-light text-fg/85">Progetto nato in 24 ore all’hackathon. Team CLAUDERS, IIS “Marconi Pieralisi”, Jesi – Lab. Informatica 1.</p>
           <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {TEAM.map((m) => <li key={m} className="rounded-full bg-glass px-4 py-2 backdrop-blur">{m}</li>)}
           </ul>
-          <p className="text-sm text-fg/70">Docenti: {DOCENTI.join(' · ')}</p>
+          <p className="text-base text-fg/75">Docenti: {DOCENTI.join(' · ')}</p>
         </Sec>
       </main>
 
-      <footer className="border-t border-fg/15 px-5 py-10">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-end justify-between gap-6">
+      <footer className="border-t border-fg/15 px-5 py-10 sm:px-10">
+        <div className="mx-auto flex max-w-[88rem] flex-wrap items-end justify-between gap-6">
           <form onSubmit={onCert} className="space-y-2">
-            <label htmlFor="cert" className="text-sm text-fg/80">Verifica un certificato</label>
+            <label htmlFor="cert" className="text-base text-fg/85">Verifica un certificato</label>
             <div className="flex gap-2">
               <input id="cert" value={cert} onChange={(e) => setCert(e.target.value)} placeholder="CLD-2026-ABC123"
                 className="rounded-full bg-white px-4 py-2 text-ink outline-none placeholder:text-muted" />
               <button className="rounded-full bg-lime px-4 font-bold text-ink">Verifica</button>
             </div>
           </form>
-          <nav aria-label="Link" className="flex gap-4 text-sm">
+          <nav aria-label="Link" className="flex gap-6 text-base">
             <Link to="/login" className="hover:text-brand dark:hover:text-lime">Area aziende</Link>
             <Link to="/app" className="hover:text-brand dark:hover:text-lime">App candidato</Link>
           </nav>
