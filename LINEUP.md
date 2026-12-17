@@ -15,20 +15,29 @@ MVP di una piattaforma **green** di selezione del personale: il datore crea una 
 |---|---|---|
 | D1 | Frontend React + Vite + TS + Tailwind | richiesto, veloce da avviare |
 | D2 | Backend **Node.js + Express** in JavaScript (ESM) | il più noto al team; niente Fastify |
-| D3 | Supabase: Postgres + Auth + Storage, **5 tabelle** (`supabase/migrations/001_init.sql`) | schema minimo, RLS su tutto |
+| D3 | Supabase: Postgres + Auth + Storage, **5 tabelle** (`supabase/migrations/001_init.sql` + `002_grants.sql` per i permessi della Data API) | schema minimo, RLS su tutto |
 | D4 | Tutte le scritture passano dall'API con `service_role`; il frontend non scrive mai sul DB | le soluzioni non devono arrivare al client |
 | D5 | Candidato senza account, entra con token (`/t/:token`) | UX più semplice |
 | D6 | Piani e regole ATECO = costanti in `backend/src/config/` | 3 righe che non cambiano |
 | D7 | Acquisto pacchetto = copia del test del catalogo nell'azienda | niente tabella dei diritti |
 | D8 | Timer deciso dal server (`deadline`), salvataggio atomico con controllo tempo | anti-cheat, nessuna perdita al refresh |
 | D9 | Un solo `.env` in root (Vite: `envDir: '..'`) | una sola configurazione |
-| D10 | Frontend con mock (`VITE_USE_MOCKS=true`) finché il backend non è pronto | sviluppo in parallelo |
+| D10 | Frontend con mock (`VITE_USE_MOCKS=true`) finché il backend non è pronto; senza `VITE_API_URL` il client usa comunque i mock; una risposta non JSON è un errore | sviluppo in parallelo |
 | D11 | Energia: inverter **simulato** in demo, modalità SOLAR / ECO / FAILOVER | demo controllabile |
-| D12 | HTTPS locale con mkcert (`scripts/certs.ps1`); senza certificati il backend parte in HTTP | non bloccare chi non ha mkcert |
+| D12 | **Default HTTP** (`.env.example` in http). HTTPS facoltativo con mkcert (`scripts/certs.ps1`) cambiando i 3 URL localhost in https | non bloccare chi non ha mkcert |
 | D13 | Ambiente di sviluppo **Docker condiviso**: `scripts/dev.ps1` → `docker compose up` con hot reload; stesso Node per tutti | niente "da me funziona" tra i 3 PC |
 | D14 | **Un solo progetto Supabase cloud** per il team; `.env` passato dal coordinatore in privato | dati condivisi, niente DB locali divergenti |
 | D15 | Nuove dipendenze: `docker compose exec <servizio> npm install <pkg>` e commit del `package-lock.json`; poi gli altri lanciano `scripts/reset.ps1` | lockfile coerente |
 | D16 | **Supabase cloud fino a fine lavoro**; poi migrazione a Supabase self-hosted in locale (Docker) + DB energia separato (checklist 1.4.1) | non fermare lo sviluppo; il codice non cambia con Supabase locale |
+| D17 | Auth Supabase: login **email + password** (provider Email attivo), **"Confirm email" disattivato** per la demo, password minima 6 caratteri | registrazioni immediate in demo |
+| D18 | Aziende rifiutate dallo screening **vengono salvate** (`status = 'rejected'`) | traccia ESG; impedisce di riprovare cambiando solo l'ATECO |
+| D19 | Il catalogo in `GET /tests` arriva **senza soluzioni** (`stripSolutions`); le soluzioni si vedono solo sulla copia acquistata | non regalare le risposte dei pacchetti |
+
+## Regole di validazione (FE e BE devono coincidere)
+- P.IVA: esattamente 11 cifre. ATECO: `NN`, `NN.N`, `NN.NN` o `NN.NN.NN` (es. `93.13`). Piano: `standard` | `platform` | `platform_pack`.
+- Screening ATECO (`backend/src/config/ateco.js`): `05`, `06`, `09.1`, `19.20` → rifiutata; `35.11` → in revisione; resto → attiva.
+- Domande: `mc`/`video_mc` con `options` non vuote e `correct` indice valido; `tf` con `correct` booleano; `video_spot` con `correct_sec ≥ 0` e `tolerance > 0`; `points > 0`. Piano `standard`: solo `mc` e `tf`.
+- Inviti: 1–50 email valide; `expires_in_h` default 72, massimo 720.
 
 ## Struttura repo
 ```
@@ -37,20 +46,22 @@ LINEUP.md                 questo file
 TOLINE-<agente>.md        diario di ogni agente
 .env.example              tutte le variabili
 docker-compose.yml        avvio backend + frontend
-supabase/migrations/      schema DB
+supabase/migrations/      001_init.sql (schema + RLS), 002_grants.sql (permessi Data API)
 shared/types.ts           tipi condivisi FE/BE  (modificare solo avvisando)
-backend/                  API Express
+backend/                  API Express (JavaScript ESM)
   src/index.js            avvio http/https, CORS, router
   src/lib/supabase.js     client service_role
-  src/middleware/auth.js  verifica JWT Supabase
+  src/lib/questions.js    stripSolutions, scoreAttempt
+  src/middleware/auth.js  requireAuth (JWT Supabase), requireAdmin
+  src/middleware/company.js requireActiveCompany (dopo requireAuth; mette req.company)
   src/config/             plans.js, ateco.js
-  src/routes/             companies, tests, catalog, positions, attempts, energy
+  src/routes/             companies, admin, tests, catalog, positions, attempts, energy
 frontend/                 React
   src/api/client.ts       chiamate API (o mock)
   src/mocks/              risposte finte allineate a shared/types.ts
   src/pages/              Login, Dashboard, Admin, Player
-docs/                     business plan, checklist, template TOLINE
-scripts/certs.ps1         certificati HTTPS locali
+docs/                     business plan, checklist, template TOLINE, schema-concettuale-db.png
+scripts/                  dev.ps1 (avvio Docker), reset.ps1 (ricrea node_modules), certs.ps1 (HTTPS)
 ```
 
 ## Contratto API
@@ -59,17 +70,17 @@ Base: `VITE_API_URL`. Auth datore: header `Authorization: Bearer <JWT Supabase>`
 | Metodo | Path | Auth | Body | Risposta |
 |---|---|---|---|---|
 | GET | `/health` | – | – | `{ ok: true }` |
-| POST | `/companies` | datore | `{ name, vat, ateco, plan }` | `Company` (status calcolato da ATECO; 403 se `rejected`, con `reject_reason`) |
-| GET | `/companies/me` | datore | – | `Company` |
-| GET | `/tests` | datore | – | `Test[]` (propri + catalogo) |
-| POST | `/tests` | datore | `Omit<Test,'id'\|'company_id'>` | `Test` (403 se tipi domanda non ammessi dal piano) |
-| POST | `/catalog/:id/buy` | datore (`platform_pack`) | – | `Test` (copia) |
+| POST | `/companies` | datore | `{ name, vat, ateco, plan }` | ✅ 201 `Company` (`active` o `pending_review`); 403 `{ error, reject_reason, company }` se rifiutata; 409 se l'utente ha già un'azienda o P.IVA già usata; 400 dati non validi |
+| GET | `/companies/me` | datore | – | ✅ `Company`; **404 se non ancora iscritta** → il FE mostra il form di iscrizione |
+| GET | `/tests` | datore | – | `Test[]` (propri completi + catalogo **senza soluzioni**) |
+| POST | `/tests` | datore attivo | `Omit<Test,'id'\|'company_id'>` | 201 `Test`; 403 se tipi domanda non ammessi dal piano; 400 domande non valide |
+| POST | `/catalog/:id/buy` | datore attivo (`platform_pack`) | – | 201 `Test` (copia nell'azienda); 403 altro piano; 404 non è un test del catalogo |
 | GET | `/positions` | datore | – | `Position[]` |
-| POST | `/positions` | datore attivo | `{ title, test_id }` | `Position` |
-| POST | `/positions/:id/invites` | datore attivo | `{ emails: string[], expires_in_h?: number }` | `{ email, link }[]` |
-| GET | `/positions/:id/results` | datore | – | `ResultRow[]` ordinati per punteggio |
-| GET | `/admin/companies?status=pending_review` | admin | – | `Company[]` |
-| PATCH | `/admin/companies/:id` | admin | `{ status }` | `Company` |
+| POST | `/positions` | datore attivo | `{ title, test_id }` | 201 `Position`; il test deve essere **dell'azienda** (catalogo → acquistarlo prima) |
+| POST | `/positions/:id/invites` | datore attivo | `{ emails: string[], expires_in_h?: number }` | 201 `{ email, link }[]` (link = `PUBLIC_APP_URL/t/<token>`) |
+| GET | `/positions/:id/results` | datore | – | `ResultRow[]` per punteggio decrescente, non consegnati in fondo |
+| GET | `/admin/companies?status=pending_review` | admin | – | ✅ `Company[]` (default `pending_review`) |
+| PATCH | `/admin/companies/:id` | admin | `{ status: 'active'\|'rejected', reject_reason? }` | ✅ `Company`; 404 se non esiste |
 | GET | `/attempts/:token` | token | – | `CandidateTest` (MAI soluzioni) |
 | POST | `/attempts/:token/start` | token | – | `{ started_at, deadline }` |
 | PATCH | `/attempts/:token/answers` | token | `{ question_id, answer: Answer }` | `{ ok: true }` (409 se scaduto/consegnato) |
@@ -78,7 +89,10 @@ Base: `VITE_API_URL`. Auth datore: header `Authorization: Bearer <JWT Supabase>`
 | GET | `/energy` | datore | – | `EnergyState` |
 | POST | `/energy/cloud` | datore (demo) | `{ on: boolean }` | `EnergyState` (pulsante "nuvola") |
 
-Admin: utente con `app_metadata.role = 'admin'` in Supabase Auth.
+✅ = implementato su `main`. Tutti gli endpoint "datore attivo" rispondono 403 se l'azienda non è `active` e 404 se non è iscritta.
+
+Admin: utente con `app_metadata.role = 'admin'` in Supabase Auth. Per crearlo: registrare un utente normale, poi nel SQL editor:
+`update auth.users set raw_app_meta_data = raw_app_meta_data || '{"role":"admin"}' where email = '<email>';`
 
 ## Branch e assegnazioni
 Dopo il commit iniziale su `main`. Merge request piccole e frequenti; rebase su `main` ogni 2-3 ore. **Nessuno modifica `supabase/migrations/` o `shared/types.ts` senza avvisare gli altri.**
@@ -99,7 +113,15 @@ Dopo il commit iniziale su `main`. Merge request piccole e frequenti; rebase su 
 | Repo GitLab | ✅ |
 | `main` protetto su GitLab | ➖ non usato: regola per convenzione (solo merge request o merge del coordinatore) |
 | `feat/api-companies` (merged in `main`) | ✅ |
-| Altri branch | ⬜ in corso |
+| `feat/api-tests` (Mike) | 🔄 in corso |
+| `feat/fe-auth` (Devis), `feat/fe-player` (Borzi) | 🔄 in corso |
+| Schema concettuale DB (`docs/schema-concettuale-db.png`) | ✅ |
+| Supabase: provider Email attivo, "Confirm email" disattivato (D17) | ✅ |
+
+## Punti aperti
+- `feat/energy`: la parte backend (simulatore, scheduler, `/energy`) la fa Mike o Borzi? Da decidere prima di iniziarla.
+- Video dei pacchetti PT e Fotovoltaico con il secondo esatto dell'errore: nessun responsabile ancora (serve a `feat/seed`).
+- Migrazione a Supabase locale + DB energia separato: a fine lavoro (D16).
 
 ## Flusso demo (definizione di "finito")
 1. Un'azienda si iscrive ed è accettata; una di settore inquinante è rifiutata.
