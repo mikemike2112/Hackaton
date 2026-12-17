@@ -1,5 +1,0 @@
-[
-  { "id": "m1", "company_name": "Palestra Verde Jesi", "body": "Ciao Giulia, abbiamo visto il tuo Boost: possiamo sentirci giovedì?", "from_company": true, "sent_at": "2026-12-17T09:30:00Z" },
-  { "id": "m2", "company_name": "Palestra Verde Jesi", "body": "Giovedì va benissimo, grazie!", "from_company": false, "sent_at": "2026-12-17T09:41:00Z" },
-  { "id": "m3", "company_name": "SolarJesi Srl", "body": "Grazie per la richiesta di colloquio, ti rispondiamo a breve.", "from_company": true, "sent_at": "2026-12-16T15:05:00Z" }
-]

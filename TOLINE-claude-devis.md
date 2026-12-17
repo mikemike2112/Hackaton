@@ -159,3 +159,19 @@
 - **Impatti su altri agenti**: nessuno (solo frontend, nessun cambio di API o tipi).
 - **Push**: `fix/copy-tab-switch` pushato e unito in `main` (fast-forward).
 
+## 2026-12-17 23:20 – feat/solo-supabase (tutti sul database vero, via la prova da 0 €)
+- **Perché** (decisione di Devis): Lorenzo vedeva un catalogo diverso perché il suo frontend usava i dati finti. Da ora tutti devono vedere lo stesso database Supabase; il pacchetto da 0 € va tolto dal catalogo.
+- **File**:
+  - `frontend/src/api/client.ts`: niente più mock, sempre `/api` (backend vero). `frontend/src/mocks/` cancellata.
+  - `frontend/src/pages/Player.tsx`: tolti i rami mock e l'avviso giallo. `Login.tsx`: senza chiavi Supabase spiega cosa mettere nel `.env` (niente più "Entra (mock)"). `RequireAuth.tsx`: senza Supabase non si entra. `lib/supabase.ts`: commento.
+  - `backend/scripts/seed.js`: catalogo = 2 pacchetti (PT 299 €, FV 349 €); cancella dal catalogo la "Prova demo – Personal Trainer" se c'è (le copie comprate restano, `source_id` → null).
+  - `backend/scripts/seed-demo.js`: la prova rapida (2 min) è ora un test proprio di GreenFit (`ownTest`), così `demo-prova` e la posizione "prova rapida" funzionano come prima.
+  - `.env.example` (via `VITE_API_URL` e `VITE_USE_MOCKS`), `README.md`, `DEMO.md`, `LINEUP.md` (D10, D25, struttura).
+- **Dati**: lanciati `seed` e `seed:demo` sul Supabase condiviso: catalogo con 2 pacchetti, dati di esempio ripristinati, prova demo solo in GreenFit.
+- **Verifiche**: `tsc`, lint (nessun warning nuovo), `vite build`; E2E tutto ok; `GET /attempts/demo-prova` 200; dashboard nel browser: catalogo con 2 pacchetti, nessuno da 0 €.
+- **Impatti su altri agenti**:
+  - **Mike / Lorenzo**: fate `git pull` e `docker compose up -d --force-recreate frontend`. Nel `.env` servono le chiavi del Supabase condiviso (`SUPABASE_*`, `VITE_SUPABASE_*`); `VITE_USE_MOCKS` e `VITE_API_URL` non servono più. Senza backend il frontend non mostra più dati finti.
+  - Nessun cambio a API, schema DB o `shared/types.ts`.
+- **Aperto**: admin che non vede le nuove aziende (si attivano da sole se l'ATECO è "pulito") e regola dei pulsanti Acquista: in attesa della scelta di Devis.
+- **Push**: `feat/solo-supabase` pushato e unito in `main` (fast-forward).
+

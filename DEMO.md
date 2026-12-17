@@ -4,7 +4,7 @@ Tutti i pannelli si aprono da un solo PC con Docker. I dati demo stanno nel Supa
 
 ## Avvio
 1. Docker Desktop acceso; `.env` nella root (lo passa il coordinatore) con:
-   - `VITE_USE_MOCKS=false`
+   - le chiavi del progetto Supabase condiviso (`SUPABASE_*`, `VITE_SUPABASE_*`): tutti vedono lo stesso database
    - `DEMO_PASSWORD=<password degli account demo>` (almeno 6 caratteri; vuota = account demo non creati)
 2. Prima volta o per resettare la demo: `docker compose --profile demo up --build` (avvia anche il servizio `seed`). Poi basta `docker compose up` (oppure `scripts/dev.ps1`): il seed NON riparte da solo.
 3. Con il profilo `demo`, aspetta nel log la riga `[seed-demo] pronto` del servizio `seed`, che poi termina: è normale.
@@ -46,7 +46,7 @@ Gli screenshot di tutti i pannelli sono in `docs/mockup/`.
 - [ ] Posizione "Personal trainer – sede di Jesi": classifica con Anna (92%, certificato), Luca (75%, certificato), Sara (42%, 5 cambi scheda, CO₂ 0,13 g) e 2 link "Non ancora iniziato" (uno è quello di Marco Rossi).
 - [ ] Link "Certificato" → si apre in una nuova scheda.
 - [ ] "Genera link" con il numero di link (nessuna email) → link copiabili; aprine uno in una finestra anonima, inserisci un nome, fai il test → "Aggiorna": compare in classifica col nome scritto.
-- [ ] Catalogo: PT e Prova demo "Già acquistato"; "Acquista" il pacchetto Fotovoltaico → compare tra i test; crea una posizione con quel test.
+- [ ] Catalogo (2 pacchetti, niente più prova da 0 €): PT "Già acquistato"; "Acquista" il pacchetto Fotovoltaico → compare tra i test; crea una posizione con quel test.
 
 **3. Candidato Marco Rossi**
 - [ ] Intro → nome e cognome → "Inizia": countdown dal server.

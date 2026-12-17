@@ -93,10 +93,45 @@ async function ensurePosition(company_id, title, test_id, extra = {}) {
   return must(await db.from('positions').insert({ company_id, title, test_id, ...extra }).select('id').single()).id;
 }
 
+// Prova rapida (2 min) per la demo dal vivo: test proprio di GreenFit, non è nel catalogo.
+const VIDEO = 'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.webm';
+const DEMO_TEST = {
+  title: 'Prova demo – Personal Trainer',
+  sector: 'Fitness',
+  duration_sec: 120,
+  pass_score: 60,
+  questions: [
+    {
+      id: 'd1', type: 'video_mc', media: VIDEO, points: 10,
+      prompt: 'Nel video c\'è un errore di esecuzione?',
+      options: ['Ginocchia in valgo', 'Talloni sollevati', 'Schiena arrotondata', 'Nessun errore'],
+      correct: 3,
+    },
+    {
+      id: 'd2', type: 'video_spot', media: VIDEO, points: 10,
+      prompt: 'Ferma il video quando il fiore si apre del tutto.',
+      correct_sec: 3, tolerance: 1.5,
+    },
+    {
+      id: 'd3', type: 'tf', points: 10,
+      prompt: 'Durante lo squat le ginocchia devono restare allineate alle punte dei piedi.',
+      correct: true,
+    },
+  ],
+};
+async function ownTest(company_id, t) {
+  const found = must(await db.from('tests').select('id').eq('company_id', company_id).eq('title', t.title).maybeSingle());
+  if (found) {
+    must(await db.from('tests').update({ ...t, source_id: null, price: null }).eq('id', found.id));
+    return found.id;
+  }
+  return must(await db.from('tests').insert({ ...t, company_id, price: null }).select('id').single()).id;
+}
+
 const PT = 'Personal Trainer – Tecnica degli esercizi';
 const FV = 'Installatore fotovoltaico – Sicurezza e cablaggio';
 const ptTest = await ownCopy(greenfit, PT);
-const demoTest = await ownCopy(greenfit, 'Prova demo – Personal Trainer');
+const demoTest = await ownTest(greenfit, DEMO_TEST);
 const ptGym = await ownCopy(gym, PT);
 const ptHotel = await ownCopy(hotel, PT);
 const fvHotel = await ownCopy(hotel, FV);

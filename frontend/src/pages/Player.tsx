@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent, type Ref } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import type { Answer, CandidateTest, PublicQuestion } from '../../../shared/types'
-import { getCandidateTest, MOCKS, saveAnswer, startAttempt, submitAttempt, tabSwitch } from '../api/client'
+import { getCandidateTest, saveAnswer, startAttempt, submitAttempt, tabSwitch } from '../api/client'
 import ThemeToggle from '../components/ThemeToggle'
 import { mmss } from '../lib/format'
 import { addCode } from '../lib/wallet'
 
-// Il server è la fonte di verità. localStorage serve per: risposte non ancora inviate, posizione, differenza di orologio e, coi mock, tutto lo stato.
+// Il server è la fonte di verità. localStorage serve per: risposte non ancora inviate, posizione, differenza di orologio.
 type Stored = {
   started_at: string | null; deadline: string | null; offset: number
   answers: Record<string, Answer>; pending: string[]; index: number; submitted_at: string | null
@@ -79,8 +79,6 @@ export default function Player() {
     <main className="wallpaper min-h-screen text-fg">
       <div className="mx-auto max-w-[430px] px-5 py-5 md:max-w-3xl lg:max-w-5xl">
         <div className="mb-2 flex justify-end"><ThemeToggle /></div>
-        {/* senza backend il quiz gira lo stesso: dirlo, altrimenti il datore aspetta risultati che non arriveranno */}
-        {MOCKS && <p role="status" className="mb-4 rounded-xl bg-amber-500/90 p-3 text-sm text-ink">Modalità prova senza server: le risposte non vengono salvate e il datore non vedrà il risultato.</p>}
         {error && <p role="alert" className="rounded-xl bg-red-600/80 p-3 text-white">{error}</p>}
         {!test && !error && <p className="text-fg/70">Caricamento…</p>}
         {test && <Runner key={token} test={test} token={token} onStarted={refresh} />}
@@ -126,7 +124,6 @@ function Spot({ src, sec, onMark }: { src: string; sec?: number; onMark: (sec: n
 
 function restore(test: CandidateTest, token: string): Stored {
   const l = load(token)
-  if (MOCKS) return l
   const pending = l.pending.filter((id) => l.answers[id])
   const unsent = Object.fromEntries(pending.map((id) => [id, l.answers[id]]))
   return {
@@ -251,7 +248,7 @@ function Runner({ test, token, onStarted }: { test: CandidateTest; token: string
     try {
       const r = await startAttempt(token, name.trim())
       // l'orologio del server è già misurato dal GET (now): started_at può essere vecchio se il test è già avviato altrove
-      const o = MOCKS ? Date.parse(r.started_at) - Date.now() : sRef.current.offset
+      const o = sRef.current.offset
       clock.current.at = Date.now()
       setNow(Date.now())
       update((p) => ({ ...p, started_at: r.started_at, deadline: r.deadline, offset: Number.isFinite(o) ? o : 0 }))

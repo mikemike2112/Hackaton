@@ -22,7 +22,7 @@ MVP di una piattaforma **green** di selezione del personale: il datore crea una 
 | D7 | Acquisto pacchetto = copia del test del catalogo nell'azienda | niente tabella dei diritti |
 | D8 | Timer deciso dal server (`deadline`), salvataggio atomico con controllo tempo | anti-cheat, nessuna perdita al refresh |
 | D9 | Un solo `.env` in root (Vite: `envDir: '..'`) | una sola configurazione |
-| D10 | Frontend con mock (`VITE_USE_MOCKS=true`) finché il backend non è pronto; senza `VITE_API_URL` il client usa comunque i mock; una risposta non JSON è un errore | sviluppo in parallelo |
+| D10 | ~~Frontend con mock~~ → **dal 17/12 niente mock**: il frontend usa sempre il backend e il Supabase condiviso (`VITE_USE_MOCKS`, `VITE_API_URL` e `frontend/src/mocks/` rimossi); una risposta non JSON è un errore | tutti vedono gli stessi dati (deciso da Devis) |
 | D11 | Energia: inverter **simulato** in demo, modalità SOLAR / ECO / FAILOVER | demo controllabile |
 | D12 | **Default HTTP** (`.env.example` in http). HTTPS facoltativo con mkcert (`scripts/certs.ps1`) cambiando i 3 URL localhost in https | non bloccare chi non ha mkcert |
 | D13 | Ambiente di sviluppo **Docker condiviso**: `scripts/dev.ps1` → `docker compose up` con hot reload; stesso Node per tutti | niente "da me funziona" tra i 3 PC |
@@ -37,7 +37,7 @@ MVP di una piattaforma **green** di selezione del personale: il datore crea una 
 | D22 | Gli agenti scrivono **solo** nel proprio `TOLINE-<agente>.md` (es. `TOLINE-claude-devis.md`); `LINEUP.md` lo modifica solo il coordinatore | niente conflitti sul file comune |
 | D23 | `/attempts`: `media` = signed URL (bucket privato `media`) o URL http(s) diretto; `submit` accettato una volta anche dopo la deadline; il GET chiude da solo i test scaduti; `CandidateTest.answers` = risposte già salvate | richieste di feat/fe-player |
 | D24 | Certificati: chi supera (score ≥ pass_score) riceve un certificato con codice `CLD-AAAA-XXXXXX`, verificabile da chiunque su `/cert/:code`; sul certificato il punteggio in %. Il candidato quindi scopre l'esito (supera D8 sul punteggio nascosto: resta nascosto il numero a chi non supera) | certificazione = valore per il candidato e marketing per la piattaforma |
-| D25 | **Seed catalogo** con `npm run seed` (backend, idempotente sul titolo): 2 pacchetti (PT 299 €, Fotovoltaico 349 €) + "Prova demo – Personal Trainer" (2 min, soglia 60%). Video **provvisori** CC0 da sostituire con le riprese vere | niente SQL manuale, lo lancia chiunque |
+| D25 | **Seed catalogo** con `npm run seed` (backend, idempotente sul titolo): 2 pacchetti (PT 299 €, Fotovoltaico 349 €). La "Prova demo – Personal Trainer" (2 min, soglia 60%) dal 17/12 **non è più nel catalogo**: è un test proprio di GreenFit creato da `seed:demo`. Video **provvisori** CC0 da sostituire con le riprese vere | niente SQL manuale, lo lancia chiunque |
 | D26 | Lorenzo: `feat/fe-player` → `feat/video-spot` → collegamento certificati; poi **mockup + diagramma architettura** (consegne). La scheda energia è già nella dashboard di Devis; il backend energia resta a Mike (D21) | nessun lavoro duplicato, consegne coperte |
 | D27 | Energia **simulata per la demo**: stato calcolato al volo (`backend/src/lib/energy.js`); le letture finiscono in un DB energia locale SQLite (`ENERGY_DB_PATH`, vedi D32). `GET /energy` pubblico; `POST /energy/cloud` **solo con login** dal pentest (D30). Nuvola on → ECO subito, batteria 60→10 % in 60 s → FAILOVER. CO₂ alla consegna: 0 salvo FAILOVER. Pannello di prova: `GET /energy/panel` | focus sulla piattaforma di test; l'architettura energia reale resta nel diagramma/pitch |
 | D28 | **Inviti senza email**: il datore sceglie quanti link generare (`{ count: 1-50 }`); `attempts.email = ''` (colonna NOT NULL, nessuna migrazione). `{ emails }` resta accettato per compatibilità. Il nome lo scrive il candidato allo start | il candidato non ha account e nessuna email viene spedita |
@@ -75,8 +75,7 @@ backend/                  API Express (JavaScript ESM)
   src/routes/             companies, admin, tests, catalog, positions, attempts, certificates, boosts, energy
   scripts/                seed.js (catalogo), seed-demo.js (dati demo), e2e.js (flusso completo)
 frontend/                 React
-  src/api/client.ts       chiamate API (o mock)
-  src/mocks/              risposte finte allineate a shared/types.ts
+  src/api/client.ts       chiamate API (via /api)
   src/pages/              Home, Login, Dashboard, Admin, Player, Certificate, app/ (app candidato Boost)
 docs/                     business-plan.md, pitch.md, architettura.md, checklist, mockup/ (screenshot), template TOLINE, schema-concettuale-db.png
 scripts/                  dev.ps1 (avvio Docker), reset.ps1 (ricrea node_modules), certs.ps1 (HTTPS)

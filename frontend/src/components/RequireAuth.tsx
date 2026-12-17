@@ -7,8 +7,8 @@ import { supabase } from '../lib/supabase'
 // ponytail: controllo solo all'ingresso della pagina → se l'admin cambia lo stato a sessione aperta,
 // vale dal prossimo caricamento (il backend blocca comunque con 403).
 export default function RequireAuth({ children, admin = false }: { children: ReactNode; admin?: boolean }) {
-  // Senza Supabase configurato (solo mock) si entra liberi
-  const [state, setState] = useState<'loading' | 'ok' | 'denied'>(supabase ? 'loading' : 'ok')
+  // Senza Supabase configurato non si entra: niente più modalità mock
+  const [state, setState] = useState<'loading' | 'ok' | 'denied'>(supabase ? 'loading' : 'denied')
 
   useEffect(() => {
     if (!supabase) return

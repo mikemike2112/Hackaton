@@ -12,7 +12,7 @@ Node 24, npm, Docker Desktop (per l'ambiente condiviso), un progetto Supabase cl
 3. Applica dal SQL editor di Supabase, in ordine, i file in `supabase/migrations/` (001, 002, 003, ...).
    Poi carica il catalogo: `cd backend && npm run seed` (o `docker compose exec backend npm run seed`).
 4. `cd backend && npm install && npm run dev` (porta 3001)
-5. `cd frontend && npm install && npm run dev` (porta 5173; `VITE_USE_MOCKS=true` = nessun backend necessario)
+5. `cd frontend && npm install && npm run dev` (porta 5173; serve il backend: non ci sono più dati finti)
 
 ## Ambiente condiviso Docker
 Stesso ambiente di sviluppo per tutti (hot reload). Il DB è **un solo progetto Supabase cloud** condiviso: niente Postgres locale.

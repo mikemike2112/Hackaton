@@ -104,33 +104,12 @@ const CATALOG = [
       },
     ],
   },
-  {
-    // Mini test della demo: superato → certificato (D24). Gratuito e breve.
-    title: 'Prova demo – Personal Trainer',
-    sector: 'Fitness',
-    price: 0,
-    duration_sec: 120,
-    pass_score: 60,
-    questions: [
-      {
-        id: 'd1', type: 'video_mc', media: VIDEO, points: 10,
-        prompt: 'Nel video c\'è un errore di esecuzione?',
-        options: ['Ginocchia in valgo', 'Talloni sollevati', 'Schiena arrotondata', 'Nessun errore'],
-        correct: 3,
-      },
-      {
-        id: 'd2', type: 'video_spot', media: VIDEO, points: 10,
-        prompt: 'Ferma il video quando il fiore si apre del tutto.',
-        correct_sec: 3, tolerance: 1.5,
-      },
-      {
-        id: 'd3', type: 'tf', points: 10,
-        prompt: 'Durante lo squat le ginocchia devono restare allineate alle punte dei piedi.',
-        correct: true,
-      },
-    ],
-  },
 ];
+
+// La prova demo da 0 € non è più nel catalogo: resta solo come test proprio di GreenFit (seed-demo.js).
+// Le copie già comprate restano alle aziende (source_id torna null, on delete set null).
+const { error: e0 } = await supabase().from('tests').delete().is('company_id', null).eq('title', 'Prova demo – Personal Trainer');
+if (e0) throw e0;
 
 for (const t of CATALOG) {
   const err = validateTest(t); // stesse regole del backend

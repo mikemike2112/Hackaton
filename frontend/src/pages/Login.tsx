@@ -28,7 +28,7 @@ export default function Login() {
 
   // Decide il passo dallo stato reale: sessione → azienda → stato azienda
   const refresh = useCallback(async () => {
-    if (!supabase) return // modalità mock: step iniziale già 'auth'
+    if (!supabase) return // non configurato: step 'auth' mostra cosa manca
     const { data: { session } } = await supabase.auth.getSession()
     if (!session) return setStep('auth')
     if (session.user.app_metadata?.role === 'admin') return navigate('/admin', { replace: true })
@@ -108,8 +108,7 @@ export default function Login() {
 
       {step === 'auth' && !supabase && (
         <section className="space-y-3 rounded-lg border border-amber-300 bg-amber-50 p-4">
-          <p>Supabase non configurato: modalità mock, nessun login reale.</p>
-          <button className={button} onClick={() => navigate('/dashboard')}>Entra (mock)</button>
+          <p>Supabase non configurato: nel <code>.env</code> servono <code>VITE_SUPABASE_URL</code> e <code>VITE_SUPABASE_ANON_KEY</code> (le passa il coordinatore), poi riavvia il frontend.</p>
         </section>
       )}
 
