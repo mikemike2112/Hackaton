@@ -23,7 +23,7 @@ export default function CodeForm({ title }: { title?: string }) {
           className={input} autoCapitalize="characters" />
         <button disabled={busy || !v.trim()} className="shrink-0 rounded-full bg-lime px-5 font-bold text-ink disabled:opacity-50">Aggiungi</button>
       </div>
-      {err && <p role="alert" className="text-sm text-red-300">{err}</p>}
+      {err && <p role="alert" className="text-sm text-danger">{err}</p>}
     </form>
   )
 }

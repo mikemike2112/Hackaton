@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent, type Ref } from '
 import { Link, useParams } from 'react-router-dom'
 import type { Answer, CandidateTest, PublicQuestion } from '../../../shared/types'
 import { getCandidateTest, MOCKS, saveAnswer, startAttempt, submitAttempt, tabSwitch } from '../api/client'
+import ThemeToggle from '../components/ThemeToggle'
 import { mmss } from '../lib/format'
 import { addCode } from '../lib/wallet'
 
@@ -22,7 +23,7 @@ function load(token: string): Stored {
 }
 
 const btn = 'text-center rounded-full bg-lime px-6 py-3 font-bold text-ink disabled:opacity-50'
-const btn2 = 'text-center rounded-full border border-white/50 bg-white/10 px-6 py-3 font-semibold text-white backdrop-blur disabled:opacity-50'
+const btn2 = 'text-center rounded-full border border-fg/50 bg-glass px-6 py-3 font-semibold text-fg backdrop-blur disabled:opacity-50'
 
 // Mascotte: il runner avanza sulla pista in proporzione alle risposte date; al 100% rimbalza sul traguardo.
 function Mascot({ done, total }: { done: number; total: number }) {
@@ -30,15 +31,15 @@ function Mascot({ done, total }: { done: number; total: number }) {
   return (
     <div className="mt-3">
       <div className="relative h-14">
-        <div className="absolute inset-x-0 bottom-0 h-2 overflow-hidden rounded-full bg-white/20">
+        <div className="absolute inset-x-0 bottom-0 h-2 overflow-hidden rounded-full bg-fg/20">
           <div className="h-full rounded-full bg-lime transition-all duration-700" style={{ width: `${pct}%` }} />
         </div>
         <img src="/figma/nav-boosts.png" alt="" aria-hidden="true"
-          className={`absolute bottom-2 h-10 w-auto invert transition-all duration-700 ${pct === 100 ? 'bounce-small' : ''}`}
+          className={`absolute bottom-2 h-10 w-auto dark:invert transition-all duration-700 ${pct === 100 ? 'bounce-small' : ''}`}
           style={{ left: `calc((100% - 5.5rem) * ${pct / 100})` }} />
         <span aria-hidden="true" className="absolute top-1 right-0 text-3xl leading-none">🏁</span>
       </div>
-      <p className="mt-1 text-right text-xs text-white/70">{done}/{total} risposte</p>
+      <p className="mt-1 text-right text-xs text-fg/70">{done}/{total} risposte</p>
     </div>
   )
 }
@@ -75,12 +76,13 @@ export default function Player() {
   const refresh = () => { getCandidateTest(token).then(setTest).catch(() => {}) }
 
   return (
-    <main className="wallpaper min-h-screen text-white">
-      <div className="mx-auto max-w-[430px] px-5 py-8">
+    <main className="wallpaper min-h-screen text-fg">
+      <div className="mx-auto max-w-[430px] px-5 py-5 md:max-w-3xl lg:max-w-5xl">
+        <div className="mb-2 flex justify-end"><ThemeToggle /></div>
         {/* senza backend il quiz gira lo stesso: dirlo, altrimenti il datore aspetta risultati che non arriveranno */}
         {MOCKS && <p role="status" className="mb-4 rounded-xl bg-amber-500/90 p-3 text-sm text-ink">Modalità prova senza server: le risposte non vengono salvate e il datore non vedrà il risultato.</p>}
-        {error && <p role="alert" className="rounded-xl bg-red-600/80 p-3">{error}</p>}
-        {!test && !error && <p className="text-white/70">Caricamento…</p>}
+        {error && <p role="alert" className="rounded-xl bg-red-600/80 p-3 text-white">{error}</p>}
+        {!test && !error && <p className="text-fg/70">Caricamento…</p>}
         {test && <Runner key={token} test={test} token={token} onStarted={refresh} />}
       </div>
     </main>
@@ -92,7 +94,7 @@ type VideoProps = { src?: string; ref?: Ref<HTMLVideoElement>; onReady?: (v: HTM
 function Video({ src, ref, onReady, onFail }: VideoProps) {
   const [failedSrc, setFailedSrc] = useState<string>() // legato al src: un signed URL nuovo riprova
   if (!src || !/^https?:\/\//.test(src) || failedSrc === src)
-    return <p className="rounded-2xl bg-white/10 p-6 text-center text-white/70">Video non disponibile</p>
+    return <p className="rounded-2xl bg-glass p-6 text-center text-fg/70">Video non disponibile</p>
   return (
     <video ref={ref} src={src} controls preload="metadata" playsInline className="w-full rounded-2xl"
       onLoadedMetadata={(e) => onReady?.(e.currentTarget)} onError={() => { setFailedSrc(src); onFail?.() }} />
@@ -109,11 +111,11 @@ function Spot({ src, sec, onMark }: { src: string; sec?: number; onMark: (sec: n
     onMark(Math.round(v.currentTime * 100) / 100)
   }
   return (
-    <div className="mt-3 space-y-3">
+    <div className="mx-auto mt-3 space-y-3 lg:max-w-3xl">
       <Video src={src} ref={video} onFail={() => setReady(false)}
         onReady={(v) => { if (sec !== undefined) v.currentTime = sec; setReady(true) }} />
       <button type="button" className={`${btn} w-full`} disabled={!ready} onClick={mark}>Errore qui!</button>
-      <p role="status" className="text-white/80">
+      <p role="status" className="text-fg/80">
         {sec === undefined
           ? 'Premi il pulsante nell’istante in cui vedi l’errore.'
           : `Errore segnato a ${sec.toLocaleString('it-IT', { maximumFractionDigits: 1 })} s. Per cambiarlo, premi di nuovo in un altro punto.`}
@@ -286,28 +288,28 @@ function Runner({ test, token, onStarted }: { test: CandidateTest; token: string
 
   if (submitted)
     return s.passed ? (
-      <section className="pop space-y-5 pt-6 text-center">
-        <img src="/figma/nav-boosts.png" alt="" className="bounce-small mx-auto h-24 w-auto invert" />
+      <section className="pop mx-auto max-w-xl space-y-5 pt-6 text-center">
+        <img src="/figma/nav-boosts.png" alt="" className="bounce-small mx-auto h-24 w-auto dark:invert" />
         <h1 className="display text-4xl">Boost ottenuto!</h1>
-        <p className="text-white/80">Hai superato il test. Il certificato è nel tuo portafoglio e puoi usarlo per candidarti ad altre aziende.</p>
+        <p className="text-fg/80">Hai superato il test. Il certificato è nel tuo portafoglio e puoi usarlo per candidarti ad altre aziende.</p>
         <div className="flex flex-col gap-3">
           {s.cert_code && <Link className={btn} to={`/cert/${s.cert_code}`}>Vedi certificato</Link>}
           <Link className={btn2} to="/app/boosts">Vai ai tuoi Boosts</Link>
         </div>
       </section>
     ) : (
-      <section className="space-y-3 pt-6">
+      <section className="mx-auto max-w-xl space-y-3 pt-6">
         <h1 className="display text-3xl">Test consegnato</h1>
-        <p className="text-white/80">Grazie per aver completato il test. Puoi chiudere questa pagina.</p>
+        <p className="text-fg/80">Grazie per aver completato il test. Puoi chiudere questa pagina.</p>
       </section>
     )
 
   if (!started)
     return (
-      <section className="space-y-5 pt-4">
+      <section className="mx-auto max-w-xl space-y-5 pt-4">
         <h1 className="display text-[32px] leading-tight">{test.title}</h1>
         <p className="display-reg text-lg">{Math.round(test.duration_sec / 60)} minuti · {qs.length} domande</p>
-        <ul className="list-disc space-y-1 pl-5 text-white/85">
+        <ul className="list-disc space-y-1 pl-5 text-fg/85">
           <li>Il tempo parte quando premi «Inizia» e non si ferma.</li>
           <li>Ogni risposta viene salvata subito.</li>
           <li>Allo scadere del tempo il test viene consegnato automaticamente.</li>
@@ -320,7 +322,7 @@ function Runner({ test, token, onStarted }: { test: CandidateTest; token: string
             <input className="mt-2 block w-full rounded-full bg-white px-4 py-3 font-normal text-ink outline-none focus:ring-2 focus:ring-lime" name="name" autoComplete="name"
               required minLength={2} maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />
           </label>
-          {startErr && <p role="alert" className="text-red-300">{startErr}</p>}
+          {startErr && <p role="alert" className="text-danger">{startErr}</p>}
           <button className={`${btn} w-full`} disabled={busy}>Inizia</button>
         </form>
       </section>
@@ -341,23 +343,23 @@ function Runner({ test, token, onStarted }: { test: CandidateTest; token: string
     <section>
       <div className="flex items-start justify-between gap-3">
         <h1 className="display min-w-0 text-[28px] leading-tight">{test.title}</h1>
-        <p role="timer" className={`shrink-0 rounded-full px-3 py-1 font-mono text-lg font-bold ${remaining < 60_000 ? 'bg-red-600' : 'bg-white/15 backdrop-blur'}`}>{mmss(remaining)}</p>
+        <p role="timer" className={`shrink-0 rounded-full px-3 py-1 font-mono text-lg font-bold ${remaining < 60_000 ? 'bg-red-600 text-white' : 'bg-glass backdrop-blur'}`}>{mmss(remaining)}</p>
       </div>
       <Mascot done={answered} total={qs.length} />
       <p className="display-thin mt-4 text-[32px] leading-none">Domanda {index + 1}</p>
 
       {q && (
-        <fieldset className="mt-3" disabled={locked}>
-          <legend className="text-base font-medium">{q.prompt}</legend>
+        <fieldset className={`mt-3 ${q.type === 'video_mc' ? 'lg:grid lg:grid-cols-[3fr_2fr] lg:gap-x-6' : ''}`} disabled={locked}>
+          <legend className="text-base font-medium md:text-xl">{q.prompt}</legend>
           {q.type === 'video_mc' && <div className="mt-3"><Video key={q.id} src={q.media} /></div>}
           {q.type === 'video_spot' ? (
             <Spot key={q.id} src={q.media} sec={typeof a?.v === 'number' ? a.v : undefined} onMark={answer} />
           ) : (
-            <div className="mt-3 space-y-2">
+            <div className={`mt-3 grid content-start gap-2 ${q.type === 'video_mc' ? '' : 'md:grid-cols-2 md:gap-3'}`}>
               {opts.map((o) => {
                 const sel = a?.v === o.v
                 return (
-                  <label key={String(o.v)} className={`flex cursor-pointer items-center gap-3 rounded-[20px] border-2 bg-white p-3 text-ink ${sel ? 'border-lime bg-lime/30 font-semibold' : 'border-transparent'}`}>
+                  <label key={String(o.v)} className={`flex cursor-pointer items-center gap-3 rounded-[20px] border-2 bg-white scheme-light p-3 text-ink ${sel ? 'border-lime bg-lime/30 font-semibold' : 'border-transparent'}`}>
                     <input type="radio" name={q.id} checked={sel} onChange={() => answer(o.v)} className="accent-brand" />
                     {o.label}
                   </label>
@@ -369,7 +371,7 @@ function Runner({ test, token, onStarted }: { test: CandidateTest; token: string
       )}
 
       {saveErr && (
-        <p role="alert" className="mt-4 text-red-300">
+        <p role="alert" className="mt-4 text-danger">
           Salvataggio non riuscito: {saveErr}{' '}
           <button className="underline" onClick={retryPending}>Riprova</button>
         </p>
@@ -388,12 +390,12 @@ function Runner({ test, token, onStarted }: { test: CandidateTest; token: string
       )}
 
       {submitErr && (
-        <p role="alert" className="mt-4 text-red-300">
+        <p role="alert" className="mt-4 text-danger">
           Consegna non riuscita: {submitErr}{' '}
           {expired && <button className="underline" disabled={busy} onClick={() => submit(true)}>Riprova consegna</button>}
         </p>
       )}
-      {expired && !submitErr && <p className="mt-4 text-white/70">Tempo scaduto: consegna in corso…</p>}
+      {expired && !submitErr && <p className="mt-4 text-fg/70">Tempo scaduto: consegna in corso…</p>}
 
       <div className="mt-6 flex items-center justify-between">
         <button aria-label="Domanda precedente" className="flex h-[70px] w-[70px] items-center justify-center rounded-full bg-[#d6f5cc]/80 backdrop-blur disabled:opacity-40"

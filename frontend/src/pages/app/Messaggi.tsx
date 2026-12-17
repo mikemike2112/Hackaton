@@ -17,11 +17,11 @@ export default function Messaggi() {
   const byCo = new Map<string, Message[]>()
   for (const m of [...msgs].sort((a, b) => a.sent_at.localeCompare(b.sent_at))) byCo.set(m.company_name, [...(byCo.get(m.company_name) ?? []), m])
 
-  if (open) {
-    return (
-      <div className="space-y-4">
-        <button onClick={() => setOpen('')} className="flex items-center gap-2 text-sm"><img src="/figma/arrow.png" alt="" className="h-5 rotate-180 invert" />Indietro</button>
-        <h1 className="display text-[28px] leading-tight">{open}</h1>
+  // telefono: lista oppure chat; da tablet in su: affiancate
+  const chat = open ? (
+      <section className="space-y-4 md:rounded-[20px] md:bg-glass md:p-6 md:backdrop-blur">
+        <button onClick={() => setOpen('')} className="flex items-center gap-2 text-sm md:hidden"><img src="/figma/arrow.png" alt="" className="h-5 rotate-180 dark:invert" />Indietro</button>
+        <h2 className="display text-[28px] leading-tight">{open}</h2>
         <div className="space-y-2">
           {(byCo.get(open) ?? []).map((m) => (
             <div key={m.id} className={`flex ${m.from_company ? 'justify-start' : 'justify-end'}`}>
@@ -31,16 +31,18 @@ export default function Messaggi() {
             </div>
           ))}
         </div>
-        <p className="text-xs text-white/60">Demo: chat non in tempo reale.</p>
-      </div>
-    )
-  }
+        <p className="text-xs text-fg/60">Demo: chat non in tempo reale.</p>
+      </section>
+  ) : byCo.size > 0 && (
+    <p className="hidden rounded-[20px] bg-glass p-6 text-center text-fg/70 md:block">Scegli una conversazione.</p>
+  )
 
   return (
-    <div className="space-y-6">
+    <div className="md:grid md:grid-cols-[2fr_3fr] md:items-start md:gap-8">
+    <div className={`space-y-6 ${open ? 'hidden md:block' : ''}`}>
       <h1 className="display text-[32px] leading-tight">Messaggi</h1>
-      {err && <p role="alert" className="text-sm text-red-300">{err}</p>}
-      {byCo.size === 0 && <p className="text-sm text-white/70">Nessun messaggio. Quando un’azienda risponde alla tua richiesta lo trovi qui.</p>}
+      {err && <p role="alert" className="text-sm text-danger">{err}</p>}
+      {byCo.size === 0 && <p className="text-sm text-fg/70">Nessun messaggio. Quando un’azienda risponde alla tua richiesta lo trovi qui.</p>}
       <ul className="space-y-4">
         {[...byCo.entries()].map(([co, list]) => {
           const last = list[list.length - 1]
@@ -56,12 +58,14 @@ export default function Messaggi() {
                     <span className="text-[10px]">{hm(last.sent_at)}</span>
                   </div>
                 </div>
-                <span aria-label={`${unread} messaggi`} className="flex h-6 min-w-6 items-center justify-center rounded-full bg-brand px-1 text-xs font-bold">{unread}</span>
+                <span aria-label={`${unread} messaggi`} className="flex h-6 min-w-6 items-center justify-center rounded-full bg-brand px-1 text-xs font-bold text-white">{unread}</span>
               </button>
             </li>
           )
         })}
       </ul>
+    </div>
+    {chat}
     </div>
   )
 }

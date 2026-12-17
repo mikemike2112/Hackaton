@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import type { Company, Plan } from '../../../shared/types'
 import { createCompany, getMyCompany } from '../api/client'
+import ThemeToggle from '../components/ThemeToggle'
 import { supabase } from '../lib/supabase'
 
 const PLANS: { value: Plan; label: string }[] = [
@@ -12,7 +13,7 @@ const PLANS: { value: Plan; label: string }[] = [
 
 const input = 'w-full rounded border border-green-300 px-3 py-2'
 const button = 'rounded bg-green-700 px-4 py-2 font-semibold text-white hover:bg-green-800 disabled:opacity-50'
-const link = 'text-green-700 underline'
+const link = 'text-leaf underline'
 
 type Step = 'loading' | 'auth' | 'company' | 'status'
 
@@ -96,7 +97,10 @@ export default function Login() {
   return (
     <main className="mx-auto max-w-md space-y-6 p-8">
       <header>
-        <h1 className="text-3xl font-bold text-green-700"><Link to="/">CLAUDERS</Link></h1>
+        <div className="flex items-center justify-between">
+          <h1 className="text-3xl font-bold text-leaf"><Link to="/">CLAUDERS</Link></h1>
+          <ThemeToggle />
+        </div>
         <p className="text-green-900/70">Area aziende · selezione del personale, alimentata dal sole.</p>
       </header>
 
@@ -146,7 +150,7 @@ export default function Login() {
 
       {step === 'status' && company?.status === 'rejected' && (
         <section className="space-y-2 rounded-lg border border-red-300 bg-red-50 p-4">
-          <h2 className="text-xl font-semibold text-red-700">Iscrizione rifiutata</h2>
+          <h2 className="text-xl font-semibold text-danger">Iscrizione rifiutata</h2>
           <p><b>{company.name}</b> non può usare la piattaforma.</p>
           {company.reject_reason && <p>Motivo: {company.reject_reason}</p>}
         </section>
@@ -164,8 +168,8 @@ export default function Login() {
         <button className={link} disabled={busy} onClick={() => onLogout()}>Esci</button>
       )}
 
-      {info && <p className="text-green-800">{info}</p>}
-      {error && <p className="text-red-600">{error}</p>}
+      {info && <p className="text-leaf">{info}</p>}
+      {error && <p className="text-danger">{error}</p>}
     </main>
   )
 }

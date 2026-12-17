@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { IMG, BoostCard, Ring, SearchBar, Section } from '../../components/app/ui'
+import { IMG, BoostCard, CardRow, Ring, SearchBar, Section } from '../../components/app/ui'
 import { useApp } from './AppLayout'
 import CodeForm from './CodeForm'
 
@@ -21,15 +21,15 @@ export default function Boosts() {
       <h1 className="display text-[32px] leading-tight">Boosts</h1>
       <SearchBar value={q} onChange={setQ} placeholder="Una nuova spinta?…" />
       <Section title="Ottenuti">
-        {mine.length === 0 && <p className="text-sm text-white/70">Ancora nessun Boost: aggiungi il codice di un certificato.</p>}
-        <div className="space-y-4">{mine.map((b) => <BoostCard key={b.code} boost={b} />)}</div>
-        <CodeForm title="Aggiungi un codice certificato" />
+        {mine.length === 0 && <p className="text-sm text-fg/70">Ancora nessun Boost: aggiungi il codice di un certificato.</p>}
+        <div className="grid gap-4 md:grid-cols-2 md:gap-5">{mine.map((b) => <BoostCard key={b.code} boost={b} />)}</div>
+        <div className="md:max-w-md"><CodeForm title="Aggiungi un codice certificato" /></div>
       </Section>
       {missing.length > 0 && (
         <Section title="Da ottenere" light>
-          <div className="fade-x no-scrollbar -mx-5 flex gap-3 overflow-x-auto px-5 pb-2">
+          <CardRow wide>
             {missing.map((b) => (
-              <article key={b.id} className="w-[298px] shrink-0 overflow-hidden rounded-[10px] bg-white text-ink">
+              <article key={b.id} className="w-[298px] shrink-0 md:w-auto overflow-hidden rounded-[10px] bg-white text-ink">
                 <img src={IMG + certImg(b.sector ?? b.title)} alt="" className="h-[135px] w-full object-cover" loading="lazy" />
                 <div className="space-y-1 p-3">
                   <h3 className="line-clamp-1 text-base font-semibold">{b.title}</h3>
@@ -40,7 +40,7 @@ export default function Boosts() {
                 </div>
               </article>
             ))}
-          </div>
+          </CardRow>
         </Section>
       )}
     </div>
