@@ -40,6 +40,7 @@ const rightAnswer = (q) => (q.type === 'video_spot' ? q.correct_sec : q.correct)
 async function run(n) {
   const tag = `e2e-flow-${Date.now()}-${n}`;
   const users = [];
+  let energyTok = null; // POST /energy/cloud richiede login
   const user = async (name) => {
     const email = `${tag}-${name}@example.com`, password = `Pw-${tag}!`;
     const { data, error } = await svc.auth.admin.createUser({ email, password, email_confirm: true });
@@ -59,6 +60,7 @@ async function run(n) {
   try {
     // 1. Iscrizione: una accettata, una inquinante rifiutata
     const a = await user('fit'), b = await user('fossile'), c = await user('altra');
+    energyTok = a.token;
     let r = await api(a.token, 'POST', '/companies', { name: `${tag} Fit`, vat: vat(), ateco: '93.13', plan: 'platform_pack' });
     ok(r.status === 201 && r.data.status === 'active', `1. azienda green accettata (${r.status} ${r.data?.status})`);
     r = await api(b.token, 'POST', '/companies', { name: `${tag} Fossile`, vat: vat(), ateco: '05.10', plan: 'platform' });
@@ -147,19 +149,21 @@ async function run(n) {
 
     // 5. Energia: nuvola → ECO (→ FAILOVER con --energia)
     r = await api(null, 'POST', '/energy/cloud', { on: true });
+    ok(r.status === 401, `5. nuvola senza login → 401 (${r.status})`);
+    r = await api(a.token, 'POST', '/energy/cloud', { on: true });
     ok(r.status === 200 && r.data.mode === 'ECO', `5. nuvola on → ${r.data?.mode}`);
     if (ENERGY_FULL) {
       let mode = r.data.mode;
       for (let i = 0; i < 16 && mode !== 'FAILOVER'; i++) { await sleep(5000); mode = (await api(null, 'GET', '/energy')).data?.mode; }
       ok(mode === 'FAILOVER', `5. batteria scarica → ${mode}`);
     }
-    r = await api(null, 'POST', '/energy/cloud', { on: false });
+    r = await api(a.token, 'POST', '/energy/cloud', { on: false });
     ok(r.status === 200 && r.data.mode !== 'FAILOVER' && r.data.mode !== 'ECO', `5. nuvola off → ${r.data?.mode}`);
   } catch (e) {
     fail++;
     console.error('  ERRORE', e);
   } finally {
-    await api(null, 'POST', '/energy/cloud', { on: false }).catch(() => {}); // la demo resta al sole
+    if (energyTok) await api(energyTok, 'POST', '/energy/cloud', { on: false }).catch(() => {}); // la demo resta al sole
     if (users.length) {
       const { error: e1 } = await svc.from('positions').delete().in('company_id', users); // positions → tests senza cascade
       const { error: e2 } = await svc.from('companies').delete().in('id', users); // tests a cascata

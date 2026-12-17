@@ -5,6 +5,8 @@ import { resolve } from 'node:path';
 import cors from 'cors';
 import dotenv from 'dotenv';
 import express from 'express';
+import { rateLimit } from './lib/rateLimit.js';
+import { requireAuth } from './middleware/auth.js';
 
 // .env in root repo (cwd = backend/). In Docker le variabili arrivano da env_file.
 dotenv.config({ path: resolve(process.cwd(), '../.env') });
@@ -19,6 +21,15 @@ const { default: positions } = await import('./routes/positions.js');
 const { default: tests } = await import('./routes/tests.js');
 
 const app = express();
+// Header di sicurezza minimi. ponytail: niente CSP/HSTS → helmet quando si va in produzione con HTTPS
+app.use((_req, res, next) => {
+  res.set({ 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'X-Frame-Options': 'DENY' });
+  next();
+});
+// Pentest M2: il codice certificato è corto (3 byte) → niente forza bruta sull'endpoint pubblico
+app.use('/certificates', rateLimit(30, 60_000));
+// Pentest M1: la nuvola cambia lo stato energia di tutti → solo utenti autenticati (GET resta pubblico)
+app.post('/energy/cloud', rateLimit(20, 60_000), requireAuth);
 app.use(express.json());
 // CORS_ORIGIN: lista separata da virgole
 app.use(cors({ origin: process.env.CORS_ORIGIN?.split(',').map((s) => s.trim()) }));

@@ -110,3 +110,20 @@
 - **Verifiche**: `tsc`, `oxlint` (2 warning noti), `npm run check`, E2E tutto ok; screenshot della dashboard rigenerato.
 - **Impatti su altri agenti**: **Mike**, contratto in `LINEUP.md` da aggiornare: body inviti `{ count, expires_in_h? }` (oppure `{ emails }`), risposta `{ email, link }[]` con `email: ''` per i link anonimi; `ResultRow.email` può essere `''`.
 - **Push**: `feat/invite-link-only` pushato e unito in `main` (fast-forward) su richiesta di Devis.
+
+## 2026-12-17 21:30 – fix/hardening (correzioni dal pentest)
+- **Perché**: pentest autorizzato sull'app in locale (resoconto sul Desktop di Devis, fuori repo): 0 critiche/alte, 2 medie, 3 basse.
+- **File**:
+  - `backend/src/lib/rateLimit.js` (nuovo): limite per IP a finestra fissa, in memoria, risposta 429 con `Retry-After`.
+  - `backend/src/index.js`: header `nosniff`, `Referrer-Policy`, `X-Frame-Options`; rate limit su `/certificates` (30/min per IP, M2: codice di soli 3 byte enumerabile); `POST /energy/cloud` ora richiede login + 20/min (M1: chiunque in rete cambiava lo stato energia di tutti, e quindi la CO₂ registrata).
+  - `backend/src/routes/positions.js`: `ownPosition` scarta id non uuid → 404 invece di 500 (B3).
+  - `backend/public/energy-panel.html`: campo per il JWT, usato solo per la nuvola.
+  - `backend/scripts/e2e.js`: la nuvola usa il token del datore di prova, + controllo 401 senza login. `DEMO.md` aggiornato.
+- **Decisioni**: niente nuove dipendenze (no helmet, no express-rate-limit). Formato `CLD-AAAA-XXXXXX` lasciato com'è per non toccare la pagina certificato: basta il rate limit. `GET /energy` resta pubblico.
+- **Verifiche**: `npm run check` ok; E2E tutto ok (nuovo controllo 401); probe pentest rilanciati: nuvola senza login 401, id malformato 404, 31ª richiesta certificati → 429, header presenti.
+- **Impatti su altri agenti**:
+  - **Mike**: contratto in `LINEUP.md`: `POST /energy/cloud` non è più pubblico (serve `Authorization: Bearer`). Il tuo pannello `/energy/panel` ora ha un campo per il token. `feat/landing-app` si unisce a questo senza conflitti (controllato).
+  - Nessun cambio a schema DB, `shared/types.ts` o frontend.
+- **Aperto**: CSP/HSTS quando si va in HTTPS; codice certificato più lungo se si va in produzione.
+- **Push**: `fix/hardening` pushato e unito in `main` (fast-forward).
+

@@ -16,13 +16,14 @@
 <button onclick="call('GET')">GET /energy</button>
 <button onclick="call('POST', true)">Nuvola ON</button>
 <button onclick="call('POST', false)">Nuvola OFF</button>
+<label>Token (JWT di un utente loggato, serve per la nuvola) <input id="tok" size="40"></label>
 <label><input type="checkbox" id="auto" checked> aggiorna ogni 5 s</label>
 <div id="mode">–</div>
 <pre id="out"></pre>
 <script>
   async function call(method, on) {
     const res = await fetch(method === 'GET' ? '/energy' : '/energy/cloud', {
-      method, headers: { 'Content-Type': 'application/json' },
+      method, headers: { 'Content-Type': 'application/json', ...(method !== 'GET' && { Authorization: 'Bearer ' + document.getElementById('tok').value.trim() }) },
       body: method === 'GET' ? undefined : JSON.stringify({ on }),
     });
     const data = await res.json();
