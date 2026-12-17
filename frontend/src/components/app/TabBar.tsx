@@ -20,7 +20,7 @@ export default function TabBar() {
             {({ isActive }) => (
               <>
                 <img src={`/figma/${isActive ? t.on : t.icon}.png`} alt="" className={`h-5 w-auto object-contain ${isActive ? '' : 'dark:invert'}`} />
-                <span className={`text-[11px] font-medium md:text-sm ${isActive ? 'text-ink' : 'text-fg'}`}>{t.label}</span>
+                <span className={`text-xs font-medium md:text-sm ${isActive ? 'text-ink' : 'text-fg'}`}>{t.label}</span>
               </>
             )}
           </NavLink>

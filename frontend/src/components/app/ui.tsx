@@ -53,7 +53,7 @@ export function CategoryRow({ active, onPick }: { active: string; onPick: (key: 
         <button key={c.key} type="button" aria-pressed={active === c.key} onClick={() => onPick(active === c.key ? '' : c.key)}
           className={`w-[89px] shrink-0 overflow-hidden rounded-[9px] bg-white text-left md:w-auto ${active === c.key ? 'ring-2 ring-lime' : ''}`}>
           <img src={IMG + c.img} alt="" className="h-[44px] w-full object-cover md:h-20" loading="lazy" />
-          <span className="block py-1 text-center text-[11px] font-semibold text-sky md:text-sm">{c.label}</span>
+          <span className="block py-1 text-center text-xs font-semibold text-sky md:text-sm">{c.label}</span>
         </button>
       ))}
     </div>
@@ -77,10 +77,10 @@ export function JobCard({ job, index, onApply, tested }: { job: Job; index: numb
   const pct = ok ? 100 : 10 + ((job.id.length * 7 + index * 9) % 21)
   const st = job.request_status
   return (
-    <article className="flex h-[296px] w-[137px] shrink-0 flex-col overflow-hidden rounded-[10px] bg-white shadow-[0_4px_4.5px_#00000057] md:h-[360px] md:w-auto">
-      <div className="relative h-[61%] shrink-0 md:h-[56%]">
+    <article className="flex h-[322px] w-[137px] shrink-0 flex-col overflow-hidden rounded-[10px] bg-white shadow-[0_4px_4.5px_#00000057] md:h-[360px] md:w-auto">
+      <div className="relative h-[54%] shrink-0 md:h-[52%]">
         <img src={IMG + jobPhoto(job, index)} alt="" className="h-full w-full object-cover shadow-[inset_0_-20px_20px_-10px_#0006]" loading="lazy" />
-        <div className="absolute right-2 top-2 flex flex-col items-end gap-1 text-[11px] text-white">
+        <div className="absolute right-2 top-2 flex flex-col items-end gap-1 text-xs text-white">
           <span className="flex items-center gap-1"><img src={IMG + 'heart-white.svg'} alt="" className="h-3" />{12 + index * 5}</span>
           <span className="flex items-center gap-1"><img src={IMG + 'share.png'} alt="" className="h-3 invert" />{3 + index}</span>
         </div>
@@ -90,8 +90,8 @@ export function JobCard({ job, index, onApply, tested }: { job: Job; index: numb
           <h3 className="line-clamp-2 flex-1 text-[14px] font-semibold leading-tight md:text-base">{job.title}</h3>
           <Ring pct={pct} size={22} />
         </div>
-        <p className="line-clamp-1 text-[10px] font-light md:text-xs"><b className="font-semibold">Richiede:</b> {job.requirements ?? job.accepted_boosts.map((b) => b.title).join(', ')}</p>
-        <p className="flex items-center gap-1 text-[11px] font-light md:text-xs"><img src={IMG + 'pin.png'} alt="" className="h-3" />{job.city ?? '—'}</p>
+        <p className="line-clamp-2 text-xs font-light leading-snug md:text-sm"><b className="font-semibold">Richiede:</b> {job.requirements ?? job.accepted_boosts.map((b) => b.title).join(', ')}</p>
+        <p className="flex items-center gap-1 text-[13px] font-light md:text-sm"><img src={IMG + 'pin.png'} alt="" className="h-3" />{job.city ?? '—'}</p>
         <button type="button" onClick={() => onApply(job)}
           className="mt-auto h-7 rounded-[5px] md:h-9 bg-brand text-[13px] font-bold text-white disabled:bg-brand/40">
           {st ? STATUS[st] : ok ? 'Candidati' : tested ? 'Riprendi test' : 'Fai il test'}
@@ -116,14 +116,14 @@ export function BoostCard({ boost }: { boost: Boost }) {
           <div className="flex items-start gap-2">
             <div className="min-w-0 flex-1">
               <h3 className="line-clamp-2 text-base font-semibold leading-tight">{boost.title}</h3>
-              <p className="truncate text-[10px] font-light">{boost.company_name}{boost.sector ? ` · ${boost.sector}` : ''}</p>
+              <p className="truncate text-xs font-light">{boost.company_name}{boost.sector ? ` · ${boost.sector}` : ''}</p>
             </div>
-            <div className="flex flex-col items-end text-[11px]">
+            <div className="flex flex-col items-end text-xs">
               <span className="flex items-center gap-1"><img src={IMG + 'heart-dark.svg'} alt="" className="h-3" />{boost.score}%</span>
               <span className="flex items-center gap-1"><img src={IMG + 'people.png'} alt="" className="h-3" />1</span>
             </div>
           </div>
-          <a href={`/cert/${encodeURIComponent(boost.code)}`} className="mt-auto flex h-8 items-center justify-center gap-1 rounded-[9px] bg-lime text-xs font-bold text-ink">
+          <a href={`/cert/${encodeURIComponent(boost.code)}`} className="mt-auto flex h-8 items-center justify-center gap-1 rounded-[9px] bg-lime text-sm font-bold text-ink">
             <img src={IMG + 'download.png'} alt="" className="h-4" />Scarica
           </a>
         </div>

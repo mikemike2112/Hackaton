@@ -37,7 +37,7 @@ export default function Colloqui() {
       </Section>
       <Section title="Altri colloqui" light>
         {others.length ? row(others) : <p className="text-sm text-fg/70">Nessun altro colloquio.</p>}
-        {others.length > 0 && <p className="text-xs text-fg/60">Fai il test dell’azienda: se lo superi ottieni il Boost e lo riusi con le altre.</p>}
+        {others.length > 0 && <p className="text-sm text-fg/70">Fai il test dell’azienda: se lo superi ottieni il Boost e lo riusi con le altre.</p>}
       </Section>
       {sel && <ApplySheet job={sel} onClose={() => setSel(null)} />}
     </div>

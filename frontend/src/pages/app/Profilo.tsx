@@ -30,8 +30,8 @@ export default function Profilo() {
       <div className="flex flex-col items-center gap-4">
         <Avatar name={name} size={150} />
         <div className="w-full space-y-3">
-          <div><p className="text-[11px] font-thin">Nominativo</p><p className="text-lg font-semibold">{name}</p></div>
-          <div><p className="text-[11px] font-thin">Email</p><p className="text-lg font-semibold">{getEmail() || 'non ancora inserita'}</p></div>
+          <div><p className="text-sm font-light text-fg/80">Nominativo</p><p className="text-lg font-semibold">{name}</p></div>
+          <div><p className="text-sm font-light text-fg/80">Email</p><p className="text-lg font-semibold">{getEmail() || 'non ancora inserita'}</p></div>
         </div>
       </div>
       <div className="space-y-3 md:row-span-2">

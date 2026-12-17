@@ -39,7 +39,7 @@ function Mascot({ done, total }: { done: number; total: number }) {
           style={{ left: `calc((100% - 5.5rem) * ${pct / 100})` }} />
         <span aria-hidden="true" className="absolute top-1 right-0 text-3xl leading-none">🏁</span>
       </div>
-      <p className="mt-1 text-right text-xs text-fg/70">{done}/{total} risposte</p>
+      <p className="mt-1 text-right text-sm text-fg/80">{done}/{total} risposte</p>
     </div>
   )
 }
