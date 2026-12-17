@@ -1,0 +1,5 @@
+[
+  { "email": "anna@example.com", "score": 90, "submitted_at": "2026-12-10T10:20:00Z", "duration_ms": 412000, "tab_switches": 0, "co2_g": 0.8 },
+  { "email": "luca@example.com", "score": 72, "submitted_at": "2026-12-10T11:05:00Z", "duration_ms": 530000, "tab_switches": 2, "co2_g": 0.9 },
+  { "email": "sara@example.com", "score": 40, "submitted_at": "2026-12-11T09:40:00Z", "duration_ms": 598000, "tab_switches": 5, "co2_g": 1.1 }
+]
