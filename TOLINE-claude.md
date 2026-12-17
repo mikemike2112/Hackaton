@@ -53,3 +53,10 @@
 - **Decisioni**: identità candidato = codici in localStorage `boosts:codes` (+ `candidate:email`); aggiunta manuale codice validata via `GET /boosts`; `GET /jobs` chiamato anche con codici vuoti (le posizioni restano visibili, non candidabili) — backend deve accettare `codes=` vuoto; "Da ottenere" derivato dai `accepted_boosts` degli annunci; font web Archivo al posto di SF Pro Expanded.
 - **Impatti**: nessuno su backend/shared. Il frontend si aspetta gli endpoint come in `shared/types.ts`.
 - **Aperto**: non provato nel browser (solo tsc/vite/oxlint); icone nav-*-on e contrasto da verificare a occhio; Dashboard solo ritoccata, non ristilizzata; messaggi non in tempo reale.
+
+## 2026-12-17 – Merge feat/landing-app con le correzioni del pentest (main)
+- **File**: `backend/src/index.js`, `backend/src/routes/boosts.js`.
+- **Decisioni**: i nuovi endpoint pubblici `/boosts`, `/jobs`, `/messages`, `/interview-requests` accettano codici certificato → stesso rischio di M2: rate limit 60/min per IP (condiviso, `lib/rateLimit.js` di Devis) e massimo 10 codici per richiesta.
+- **Verifiche**: 61ª richiesta → 429; header di sicurezza presenti; `POST /energy/cloud` senza login → 401; `npm run check` ok.
+- **Impatti**: nessuno su schema o tipi. La nuvola dalla dashboard funziona perché il client manda già il JWT.
+- **Aperto**: codice certificato più lungo in produzione (come segnalato nel pentest).

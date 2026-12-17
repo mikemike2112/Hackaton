@@ -30,6 +30,8 @@ app.use((_req, res, next) => {
 });
 // Pentest M2: il codice certificato è corto (3 byte) → niente forza bruta sull'endpoint pubblico
 app.use('/certificates', rateLimit(30, 60_000));
+// Come M2: Boost/colloqui/messaggi sono pubblici e accettano codici certificato → stesso freno alla forza bruta
+app.use(['/boosts', '/jobs', '/messages', '/interview-requests'], rateLimit(60, 60_000));
 // Pentest M1: la nuvola cambia lo stato energia di tutti → solo utenti autenticati (GET resta pubblico)
 app.post('/energy/cloud', rateLimit(20, 60_000), requireAuth);
 app.use(express.json());

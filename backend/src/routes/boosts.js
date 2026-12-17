@@ -17,8 +17,8 @@ const fail = (res, where) => (e) => {
   res.status(500).json({ error: 'Errore database' });
 };
 
-// "codes=A,B" → max 20 codici validi, senza doppioni
-const parseCodes = (q) => [...new Set(String(q ?? '').split(',').map((c) => c.trim()).filter((c) => CODE.test(c)))].slice(0, 20);
+// "codes=A,B" → max 10 codici validi, senza doppioni (pochi per richiesta: con il rate limit frena l'enumerazione)
+const parseCodes = (q) => [...new Set(String(q ?? '').split(',').map((c) => c.trim()).filter((c) => CODE.test(c)))].slice(0, 10);
 
 // Codici → boost validi (tentativo consegnato con score ≥ pass_score, stessa regola di certificates.js).
 async function resolveBoosts(codes) {
