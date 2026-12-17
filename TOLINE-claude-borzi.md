@@ -75,3 +75,15 @@
   - Pulsante adattato da Uiverse.io (FColombati, licenza MIT): credito in cima ai due file, da non togliere.
 - **Verifica**: build e lint ok; cambio di tema e ricarica ok a misura di telefono e PC, con dati finti.
 - **Impatti su altri agenti**: nessun cambio a tipi, API o database.
+
+## 2026-12-17 23:59 – Giochi nel test del candidato
+- **File**: `frontend/src/pages/Player.tsx`, `frontend/src/index.css`. Branch `feat/quiz-gioco`, da `main` (b5715ee).
+- **Decisioni** (e perché):
+  - Tutto si basa sulle risposte DATE e sul tempo, mai su giuste/sbagliate: il test non deve svelare le soluzioni.
+  - Conto alla rovescia 3-2-1 prima del via: parte prima di avviare il tentativo, quindi non consuma tempo.
+  - Omino che avanza sulla pista e salta a ogni risposta; pallini delle domande cliccabili.
+  - Timer a semaforo (giallo a metà, rosso nell'ultimo minuto, lampeggia negli ultimi 10 s) e vibrazione a 60 s e 10 s sui telefoni.
+  - Test superato: coriandoli e "Boost ottenuto!"; non superato: messaggio neutro come prima.
+  - Provata e scartata una versione "escape room" (lucchetti, chiave, porta).
+- **Verifica**: build ok; controlli del player ok con dati finti. Non riprovato col backend reale; vibrazione da provare su un telefono vero.
+- **Impatti su altri agenti**: nessun cambio a tipi, API o database.
