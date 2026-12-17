@@ -62,3 +62,17 @@
 - **Pulizia TOLINE**: tolti gli avvisi "Dati di test nel Supabase condiviso" di fe-auth e fe-dashboard (DB già pulito da Mike). L'acquisto dal catalogo, aperto in fe-dashboard, ora è provato (vedi sopra).
 - **Aperto**: rendering nel browser non provato a mano (solo chiamate API).
 - **Push**: `feat/fe-admin` pushato su `origin` (branch nuovo da `origin/main` `360f0c9`), merge request → `main` aperta con le push options di GitLab.
+
+## 2026-12-17 18:34 – feat/fe-cert-link (D24)
+- **File**: `frontend/src/components/PositionCard.tsx` (solo la tabella della classifica).
+- **Decisioni** (formato concordato con Mike):
+  - Colonna Candidato: `candidate_name` in grassetto con l'email sotto in piccolo; se `candidate_name` è null (non ancora iniziato) resta l'email come prima.
+  - Nuova colonna Certificato: link relativo `/cert/<cert_code>` con testo "Certificato", `target="_blank"` (la classifica resta aperta), `rel="noopener noreferrer"`; solo se `cert_code` c'è, altrimenti "–". Codice passato con `encodeURIComponent`.
+- **Impatti su altri agenti**: nessuno. Nessun cambio a `shared/types.ts`, backend, `Certificate.tsx` (come chiesto da Mike).
+- **Verifiche**: `tsc -b`, `oxlint`, `vite build` ok in Docker. E2E con le API vere (container backend): 16/16 ok. Azienda attiva, test vero/falso, posizione, 3 inviti: chi risponde giusto ha `passed: true` e `cert_code` (`CLD-2026-xxxxxx`); chi sbaglia `cert_code: null`; chi non inizia `candidate_name: null`. `/positions/:id/results` restituisce `candidate_name` e `cert_code`; `GET /certificates/:code` pubblico → 200 col nome giusto, codice inesistente → 404. Dati di test cancellati (0 residui).
+- **Cose importanti emerse**:
+  - MR !4 `feat/fe-admin` unita in main da Mike (`cfc79ff`).
+  - `oxlint` ora segnala un secondo warning `set-state-in-effect` in `frontend/src/pages/Certificate.tsx:28` (file di Mike, arrivato con `feat/certificates`): non toccato.
+  - Annuncio di Mike: `GET /energy` e `POST /energy/cloud` diventano reali e pubblici (simulati, senza dati aziendali), pannello di prova su `http://localhost:3001/energy/panel`. La scheda energia della dashboard funzionerà senza modifiche (oggi gestisce il 501).
+- **Aperto**: rendering nel browser non provato a mano (solo chiamate API e build).
+- **Push**: `feat/fe-cert-link` pushato su `origin` (branch nuovo da `origin/main` `cfc79ff`), merge request → `main` aperta con le push options di GitLab.
