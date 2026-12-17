@@ -93,8 +93,10 @@ Dopo il commit iniziale su `main`. Merge request piccole e frequenti; rebase su 
 | Area | Stato |
 |---|---|
 | Commit iniziale (scaffold, schema, tipi, contratto, mock) | ✅ |
-| Progetto Supabase creato + migrazione applicata | ⬜ manuale |
-| Repo GitLab + `main` protetto | ⬜ manuale |
+| Progetto Supabase creato + migrazioni 001 e 002 applicate | ✅ |
+| Ambiente Docker condiviso verificato (hot reload, health, mock) | ✅ |
+| Repo GitLab | ✅ |
+| `main` protetto su GitLab | ⬜ manuale |
 | Tutti i branch sopra | ⬜ |
 
 ## Flusso demo (definizione di "finito")
