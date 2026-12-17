@@ -31,7 +31,7 @@ export default function ApplySheet({ job, onClose }: { job: Job; onClose: () => 
   return (
     <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/60 md:items-center" onClick={onClose}>
       <div role="dialog" aria-modal="true" aria-label={`Candidati a ${job.title}`} onClick={(e) => e.stopPropagation()}
-        className="max-h-[90vh] w-full max-w-[430px] space-y-4 overflow-y-auto rounded-t-[28px] bg-white p-6 text-ink md:max-w-lg md:rounded-[28px]">
+        className="max-h-[90vh] w-full max-w-[430px] space-y-4 overflow-y-auto rounded-t-[28px] bg-white scheme-light p-6 text-ink md:max-w-lg md:rounded-[28px]">
         <div className="flex items-start justify-between gap-2">
           <div>
             <h2 className="text-xl font-semibold">{job.title}</h2>

@@ -108,7 +108,7 @@ export function dm(iso: string) {
 export function BoostCard({ boost }: { boost: Boost }) {
   return (
     <div>
-      <p className="display-reg mb-1 text-xl text-white">{dm(boost.issued_at)}</p>
+      <p className="display-reg mb-1 text-xl text-fg">{dm(boost.issued_at)}</p>
       <article className="flex h-[120px] overflow-hidden rounded-[20px] bg-white">
         <img src={IMG + 'boost.png'} alt="" className="w-[36%] object-cover" />
         <div className="flex min-w-0 flex-1 flex-col p-3 text-ink">
@@ -143,13 +143,13 @@ export function CardRow({ children, wide }: { children: ReactNode; wide?: boolea
 export function Section({ title, light, children }: { title: string; light?: boolean; children: ReactNode }) {
   return (
     <section className="space-y-3">
-      <h2 className={`text-2xl text-white ${light ? 'font-light' : 'font-semibold'}`}>{title}</h2>
+      <h2 className={`text-2xl text-fg ${light ? 'font-light' : 'font-semibold'}`}>{title}</h2>
       {children}
     </section>
   )
 }
 
-export const input = 'w-full rounded-full bg-white px-4 py-3 text-base text-ink outline-none placeholder:text-muted focus:ring-2 focus:ring-lime'
+export const input = 'w-full rounded-full bg-white shadow px-4 py-3 text-base text-ink outline-none placeholder:text-muted focus:ring-2 focus:ring-lime'
 
 // Banner "Il tuo futuro è la nostra impresa" (testo del design Figma) senza l'immagine originale, che conteneva un marchio reale
 export function FutureBanner({ wide }: { wide?: boolean }) {

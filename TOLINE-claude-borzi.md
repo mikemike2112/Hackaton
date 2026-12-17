@@ -65,3 +65,13 @@
   - Dashboard e admin: più larghe su PC; su telefono campi a tutta larghezza e tabelle che scorrono.
 - **Verifica**: 16 schermate a 390, 800 e 1440 px senza scorrimento orizzontale della pagina; build e lint ok; 52 controlli del player ok con dati finti. Non riprovato col backend reale.
 - **Impatti su altri agenti**: nessun cambio a tipi, API o database.
+
+## 2026-12-17 22:47 – Tema chiaro e scuro
+- **File**: nuovi `lib/theme.ts`, `components/ThemeToggle.tsx`, `components/theme-toggle.css`; colori in `index.css` e nelle pagine. Branch `feat/responsive-desktop`.
+- **Decisioni** (e perché):
+  - Tema in `<html data-theme>`, scelta salvata nel browser; alla prima visita parte scuro, come il design Figma. Vale anche per login, dashboard e admin, che prima erano chiari.
+  - Per i colori usare `text-fg`, `bg-glass`, `bg-panel`, `text-leaf`, `text-danger` invece di `text-white`, `bg-white/10` ecc.: cambiano da soli col tema.
+  - Schede bianche dell'app candidato e foglio del certificato restano bianchi in entrambi i temi.
+  - Pulsante adattato da Uiverse.io (FColombati, licenza MIT): credito in cima ai due file, da non togliere.
+- **Verifica**: build e lint ok; cambio di tema e ricarica ok a misura di telefono e PC, con dati finti.
+- **Impatti su altri agenti**: nessun cambio a tipi, API o database.

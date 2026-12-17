@@ -55,7 +55,7 @@ export default function Profilo() {
           </div>
         </div>
       ) : (
-        <button onClick={() => setConfirm(true)} className="h-11 w-full rounded-full border border-white/40 font-semibold">Esci</button>
+        <button onClick={() => setConfirm(true)} className="h-11 w-full rounded-full border border-fg/40 font-semibold">Esci</button>
       )}
     </div>
   )

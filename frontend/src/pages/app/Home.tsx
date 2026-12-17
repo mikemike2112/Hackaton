@@ -14,7 +14,7 @@ export default function AppHome() {
 
   return (
     <div className="space-y-8">
-      <header className="flex items-center gap-4">
+      <header className="flex items-center gap-4 pr-16 md:pr-0">
         <Avatar name={name ?? '?'} size={64} />
         <div>
           <p className="display-reg text-base">Benvenuto,</p>
@@ -26,12 +26,12 @@ export default function AppHome() {
         <section className="space-y-3 rounded-[20px] bg-white p-5 text-ink">
           <h2 className="display text-2xl">Inserisci il codice del tuo certificato</h2>
           <p className="text-sm font-light">Ottieni un Boost superando un test a cui sei stato invitato: il certificato resta tuo e lo riusi per candidarti ad altre aziende.</p>
-          <div className="text-white [&_label]:text-ink [&_input]:bg-black/5 [&_p]:text-red-600"><CodeForm title="Codice certificato" /></div>
+          <div className="text-fg [&_label]:text-ink [&_input]:bg-black/5 [&_p]:text-red-600"><CodeForm title="Codice certificato" /></div>
         </section>
       ) : (
         <Section title="Colloqui che accettano i tuoi Boosts">
-          {loading && <p className="text-sm text-white/70">Caricamento…</p>}
-          {!loading && matching.length === 0 && <p className="text-sm text-white/70">Nessun colloquio per ora: guarda tutti gli annunci.</p>}
+          {loading && <p className="text-sm text-fg/70">Caricamento…</p>}
+          {!loading && matching.length === 0 && <p className="text-sm text-fg/70">Nessun colloquio per ora: guarda tutti gli annunci.</p>}
           <CardRow>
             {matching.map((j, i) => <JobCard key={j.id} job={j} index={i} onApply={setSel} />)}
           </CardRow>

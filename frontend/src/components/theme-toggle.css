@@ -1,0 +1,106 @@
+/*
+ * From Uiverse.io by FColombati - https://uiverse.io/FColombati/swift-bird-71
+ * MIT License, Copyright (c) FColombati (Francesco Colombati)
+ *
+ * Adattato: classi tt-*, ":checked" diventa "[data-theme=light]", sfocature in em per scalare con font-size,
+ * senza il riquadro a griglia dietro (era lo sfondo della demo).
+ */
+.tt {
+  --step: 0.5s;
+  --ease: linear(0 0%, 0.2342 12.49%, 0.4374 24.99%, 0.6093 37.49%, 0.6835 43.74%, 0.7499 49.99%, 0.8086 56.25%, 0.8593 62.5%, 0.9023 68.75%, 0.9375 75%, 0.9648 81.25%, 0.9844 87.5%, 0.9961 93.75%, 1 100%);
+  --offset: calc(var(--step) * 0.5);
+  --button-light: hsl(223 4% 73%);
+  --button-dark: hsl(220 27% 6%);
+  --glow: hsl(182 90% 92%);
+  font-size: 14px; /* unica misura da cambiare: tutto il resto è in em */
+  height: 2.3em; aspect-ratio: 1.8 / 1; padding: 0; border: 0; border-radius: 2.5em;
+  position: relative; display: block; cursor: pointer; background: transparent;
+}
+@media (width >= 48rem) { .tt { font-size: 17px; } }
+.tt:focus-visible { outline: 2px solid #2CC6FE; outline-offset: 3px; }
+.tt span { display: block; }
+
+.tt-socket {
+  position: absolute; inset: 0; border-radius: 3em; background: hsl(0 0% 0%);
+  box-shadow: -0.05em 0.1em 0.2em -0.2em white;
+  transition: background var(--step) var(--ease), box-shadow var(--step) var(--ease);
+}
+.tt-socket-shadow {
+  position: absolute; inset: 0; border-radius: inherit; box-shadow: 0em 0.075em 0.1em 0em white;
+  opacity: 0; transition: opacity var(--step) var(--ease);
+}
+.tt-face { position: absolute; inset: 0.15em; border-radius: 3em; scale: 1; transition: scale var(--step) var(--ease); }
+.tt-face-plate {
+  position: absolute; inset: 0; border-radius: inherit; box-shadow: -0.05em 0.1em 0.2em -0.2em white inset;
+  background: conic-gradient(from 45deg, #0000, hsl(0 0% 100% / 0.05)), var(--button-dark);
+  transition: background var(--step) var(--ease);
+}
+.tt-face-shadow, .tt-face-shadow::after, .tt-face-shadow::before { position: absolute; inset: 0; border-radius: inherit; }
+.tt-face-shadow::after, .tt-face-shadow::before { content: ""; }
+.tt-face-shadow::before { background: black; }
+.tt-face-shadow::after {
+  background: white; scale: 0.5;
+  transition: opacity var(--step) var(--ease), translate var(--step) var(--ease), filter var(--step) var(--ease), scale var(--step) var(--ease);
+}
+.tt-face-glowdrop { position: absolute; inset: 0; border-radius: inherit; scale: 0; transition: scale var(--step) var(--ease); }
+.tt-face-glowdrop::after, .tt-face-glowdrop::before {
+  content: ""; height: 50%; aspect-ratio: 1; background: #fff; filter: blur(0.094em); position: absolute; z-index: -1; border-radius: 50%;
+}
+.tt-face-glowdrop::before { left: 4%; width: 56%; translate: 0 -25%; }
+.tt-face-glowdrop::after { bottom: 0; right: 12%; width: 34%; translate: 0 20%; }
+.tt-face-glows {
+  position: absolute; inset: -0.075em; opacity: 0; border-radius: inherit; mix-blend-mode: plus-lighter; filter: blur(0.125em); z-index: 20;
+  mask: conic-gradient(from 280deg, #0000, #fff 20deg 45deg, #0000 95deg), conic-gradient(from 110deg, #0000, #fff 20deg, #0000 95deg);
+  transition: opacity var(--step) var(--ease);
+}
+.tt-face-glows span { position: absolute; inset: 0; border-radius: inherit; filter: blur(0.0625em); border: 0.1em solid white; }
+.tt-face-shine { position: absolute; inset: 0; opacity: 0; border-radius: 3em; transition: opacity var(--step) var(--ease); }
+.tt-face-shine-shadow {
+  position: absolute; inset: 0; border-radius: inherit;
+  mask: conic-gradient(from 0deg, #fff 90deg, #0000 110deg 200deg, #fff 215deg 280deg, #0000 315deg);
+  box-shadow: 0.075em 0 0.025em -0.025em hsl(0 0% 0% / 0.5) inset, -0.075em -0.05em 0.025em -0.025em hsl(0 0% 0% / 0.5) inset;
+}
+.tt-face-shine::before {
+  content: ""; position: absolute; inset: 0.05em; border-radius: 3em;
+  box-shadow: 0 -0.05em 0.025em -0.025em hsl(0 0% 50% / 0.5) inset, -0.025em 0.05em 0.025em -0.025em hsl(0 0% 100% / 0.5) inset;
+}
+.tt-face-shine::after {
+  content: ""; position: absolute; inset: 0; border-radius: 3em; background: conic-gradient(from 45deg, #0000, hsl(0 0% 100% / 0.25));
+}
+
+.tt-face svg { width: 25%; position: absolute; top: 50%; left: 50%; translate: -52% -48%; overflow: visible; }
+.tt-face svg path { transform-box: fill-box; transform-origin: center center; }
+.tt-svg-glow { z-index: 3; filter: drop-shadow(0 0 0.2em var(--glow)); opacity: 1; transition: opacity var(--step) var(--ease); }
+.tt-trail-holder { z-index: 2; filter: blur(0.156em); }
+.tt-trail {
+  stroke-width: 4; stroke-dasharray: 10 80; stroke-dashoffset: 10; opacity: 0;
+  transition: stroke-dashoffset calc(var(--step) * 3) var(--ease), opacity calc(var(--step) * 0.5) linear;
+  transition-delay: var(--offset), calc(var(--offset) + calc(var(--step) * 2.5));
+}
+.tt-inner-face { fill: hsl(230 5% 80%); }
+.tt-glow-path { fill: var(--glow); stroke: var(--glow); stroke-width: 0px; }
+.tt-outline { stroke: black; transition: stroke var(--step) var(--ease); }
+.tt-inner-bg { fill: black; transition: fill var(--step) var(--ease); }
+
+/* Tema chiaro (nell'originale: casella selezionata) */
+[data-theme=light] .tt-socket { background: hsl(0 0% 90%); box-shadow: -0.025em 0.08em 0.2em -0.1em white; }
+[data-theme=light] .tt-socket-shadow { opacity: 1; }
+[data-theme=light] .tt-face { scale: 1.12; }
+[data-theme=light] .tt-face-plate { background: conic-gradient(from 45deg, #0000, hsl(0 0% 100% / 0.05)), var(--button-light); }
+[data-theme=light] .tt-face-glowdrop { scale: 1; }
+[data-theme=light] .tt-face-glows { opacity: 1; }
+[data-theme=light] .tt-face-shine { opacity: 1; }
+[data-theme=light] .tt-face-shadow::before { translate: -15% 55%; filter: blur(1em); opacity: 0.35; }
+[data-theme=light] .tt-face-shadow::after { filter: blur(0.5em); scale: 1; }
+[data-theme=light] .tt-svg-glow { opacity: 0; transition-duration: var(--step); transition-delay: 0s; }
+[data-theme=light] .tt-outline { stroke: hsl(0 0% 30%); }
+[data-theme=light] .tt-inner-bg { fill: hsl(0 0% 20%); }
+[data-theme=light] .tt-trail { stroke-dashoffset: -70; opacity: 1; transition: stroke-dashoffset 0s; }
+
+/* Pressione: come nell'originale, vale solo a tema scuro (lì ":checked" ha la precedenza) */
+.tt:active .tt-face { scale: 0.99; }
+.tt:active .tt-socket { box-shadow: -0.045em 0.1em 0.2em -0.15em white; }
+[data-theme=light] .tt:active .tt-face { scale: 1.12; }
+[data-theme=light] .tt:active .tt-socket { box-shadow: -0.025em 0.08em 0.2em -0.1em white; }
+
+@media (prefers-reduced-motion: reduce) { .tt { --step: 0s; } }

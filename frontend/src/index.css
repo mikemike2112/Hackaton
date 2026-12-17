@@ -1,4 +1,26 @@
 @import "tailwindcss";
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+
+/* Tema: fg = testo sullo sfondo, glass = riquadri trasparenti, panel = schede area aziende, leaf = verde di testo, danger = errori.
+   Le schede bianche dell'app candidato restano bianche in entrambi i temi (design Figma). */
+:root { --page: #fff; --fg: #111015; --glass: rgb(255 255 255 / .7); --panel: #fff; --leaf: #15803d; --danger: #c81e1e; --veil: #e4ecff; color-scheme: light; }
+[data-theme=dark] {
+  --page: #0b0f17; --fg: #fff; --glass: rgb(255 255 255 / .12); --panel: #151c28; --leaf: #4ade80; --danger: #fca5a5; --veil: #000; color-scheme: dark;
+  /* area aziende: stesse classi, tinte scure */
+  --color-green-50: #14271d; --color-green-100: #1d3427; --color-green-200: #264433; --color-green-300: #3a6a4f; --color-green-900: #d6eede;
+  --color-amber-50: #2a2010; --color-amber-300: #80601c; --color-amber-700: #fbbf24; --color-amber-800: #fcd34d;
+  --color-yellow-50: #28240f; --color-yellow-300: #7d6b1a; --color-sky-50: #0f2433; --color-sky-300: #28607f; --color-red-50: #331518; --color-red-300: #8f3a40;
+}
+html { background: var(--page); color: var(--fg); }
+
+@theme inline {
+  --color-fg: var(--fg);
+  --color-glass: var(--glass);
+  --color-panel: var(--panel);
+  --color-leaf: var(--leaf);
+  --color-danger: var(--danger);
+  --color-veil: var(--veil);
+}
 
 @theme {
   --color-ink: #111015;
@@ -17,7 +39,8 @@
 .display-med { font-family: var(--font-display); font-stretch: 125%; font-weight: 500; }
 
 /* Sfondo schermate candidato */
-.wallpaper {
+.wallpaper { background: linear-gradient(155deg, #f5f8ff 0%, #dde7ff 55%, #cff1ee 100%) fixed; }
+[data-theme=dark] .wallpaper {
   background: linear-gradient(to bottom, transparent 46%, #000 100%), url(/figma/wallpaper.jpg) center / cover fixed, #000;
 }
 @media (width < 48rem) { .fade-x { mask-image: linear-gradient(to right, transparent 0, #000 16px, #000 calc(100% - 24px), transparent 100%); } }
