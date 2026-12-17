@@ -149,3 +149,13 @@
 - **Impatti su altri agenti**: nessun cambio di codice. **Mike**: controlla in particolare D32 e le righe Boost del contratto, riassunte dal tuo TOLINE.
 - **Push**: unito in `main` senza conflitti.
 
+## 2026-12-17 22:50 – fix/copy-tab-switch (pulsante Copia, colonna "Cambi scheda")
+- **Problema** (segnalato da Devis): il pulsante "Copia" dei link non funzionava; la colonna "Cambi scheda" non era chiara.
+- **Causa della copia**: aperta da `http://<ip-del-PC>:5173` la pagina non è un contesto sicuro, quindi il browser non offre la Clipboard API.
+- **File**: `frontend/src/components/PositionCard.tsx`.
+  - Copia: Clipboard API se il contesto è sicuro, altrimenti copia da un campo nascosto (`execCommand`, `ponytail:` → con HTTPS resta solo la via moderna).
+  - Colonna rinominata "Uscite dal test" con spiegazione al passaggio del mouse; valori "nessuna" / "1 volta" / "N volte", "⚠" da 3 in su, "–" per chi non ha iniziato; riga di spiegazione sotto la classifica (non cambia il punteggio).
+- **Verifiche**: `tsc`, lint (nessun warning nuovo), `vite build`. Browser headless da `http://<ip>` (contesto non sicuro): click sul pulsante → "Copiato", negli appunti c'è il link esatto. Classifica controllata con i dati demo. Link di prova cancellati.
+- **Impatti su altri agenti**: nessuno (solo frontend, nessun cambio di API o tipi).
+- **Push**: `fix/copy-tab-switch` pushato e unito in `main` (fast-forward).
+
