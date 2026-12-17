@@ -21,8 +21,10 @@ type Draft = {
   media?: string; preview?: string; uploading?: boolean
   correct_sec?: number; tolerance: number
 }
+// chiave locale della bozza: crypto.randomUUID esiste solo in HTTPS/localhost, la dashboard si apre anche da http://<ip>
+let seq = 0
 const blank = (): Draft => ({
-  key: crypto.randomUUID(), type: 'mc', prompt: '', points: 10, options: ['', ''], correct: 0, tf: true, tolerance: 1.5,
+  key: `q${++seq}`, type: 'mc', prompt: '', points: 10, options: ['', ''], correct: 0, tf: true, tolerance: 1.5,
 })
 
 // Domanda salvata → bozza (modifica): l'id resta lo stesso

@@ -225,3 +225,11 @@
 - **Impatti su altri agenti**: **Mike**: nuove rotte `PATCH`/`DELETE /tests/:id`. Nessun cambio a schema DB o `shared/types.ts`.
 - **Push**: `feat/giro-aziendale` (MR !6) unito in `main` su richiesta di Devis.
 
+## 2026-12-18 02:50 – fix/builder-http (dashboard vuota aperta dall'IP)
+- **Problema** (segnalato da Devis): `http://10.160.16.37:5173/dashboard` mostrava una pagina vuota.
+- **Causa**: il builder dei test usava `crypto.randomUUID()`, che il browser offre solo in contesto sicuro (HTTPS o `localhost`). Da `http://<ip>` lanciava un errore e React smontava tutta la pagina. Le prove precedenti erano su `localhost`, per questo non era emerso.
+- **File**: `frontend/src/components/TestBuilder.tsx`: chiave delle bozze con un contatore. Controllato che nel frontend non ci siano altre API solo-HTTPS non protette (la copia negli appunti era già gestita).
+- **Verifiche**: `tsc`, lint (nessun warning nuovo); browser da `http://10.160.16.37:5173`: login GreenFit → dashboard completa, nessun errore in console né risposte ≥ 400.
+- **Impatti su altri agenti**: nessuno. Regola utile per tutti: niente `crypto.randomUUID` / `navigator.clipboard` senza alternativa, perché la demo si apre anche da `http://<ip>`.
+- **Push**: `fix/builder-http` pushato e unito in `main` (fast-forward).
+
