@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Avatar, FutureBanner, JobCard, Section } from '../../components/app/ui'
+import { Avatar, CardRow, FutureBanner, JobCard, Section } from '../../components/app/ui'
 import { useApp } from './AppLayout'
 import CodeForm from './CodeForm'
 import ApplySheet from './ApplySheet'
@@ -32,15 +32,15 @@ export default function AppHome() {
         <Section title="Colloqui che accettano i tuoi Boosts">
           {loading && <p className="text-sm text-white/70">Caricamento…</p>}
           {!loading && matching.length === 0 && <p className="text-sm text-white/70">Nessun colloquio per ora: guarda tutti gli annunci.</p>}
-          <div className="fade-x no-scrollbar -mx-5 flex gap-3 overflow-x-auto px-5 pb-2">
+          <CardRow>
             {matching.map((j, i) => <JobCard key={j.id} job={j} index={i} onApply={setSel} />)}
-          </div>
+          </CardRow>
         </Section>
       )}
 
       <Section title="Scopri annunci" light>
         <Link to="/app/colloqui" aria-label="Vai ai colloqui">
-          <FutureBanner />
+          <FutureBanner wide />
         </Link>
       </Section>
       {sel && <ApplySheet job={sel} onClose={() => setSel(null)} />}

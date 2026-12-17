@@ -55,3 +55,13 @@
 - **Decisione**: si usa quella misurata da `CandidateTest.now` nel GET; `started_at` serve solo coi mock.
 - **Verifica**: difetto riprodotto prima della correzione; poi 52 controlli ok con mock/client finto, e prova col backend reale ok. Dati temporanei cancellati.
 - **Impatti su altri agenti**: nessuno; non serve più l'ora del server nella risposta di `/start`.
+
+## 2026-12-17 22:01 – Versione desktop e mobile del frontend
+- **File**: pagine `app/*`, `Player`, `Dashboard`, `Admin`, `certificate.css`, `components/app/*`, `PositionCard`, `index.css`. Branch `feat/responsive-desktop`, da `main` (5cc97d2).
+- **Decisioni** (e perché):
+  - Un solo salto principale a 768 px (`md:`): sotto resta il design mobile di Figma, sopra c'è la versione PC.
+  - Su PC: menu in alto, schede in griglia (`CardRow`), messaggi a due colonne, profilo a due colonne, "Candidati" al centro, player con video e risposte affiancati (da 1024 px).
+  - Certificato leggibile su telefono; la stampa A4 ha le sue regole, non toccate.
+  - Dashboard e admin: più larghe su PC; su telefono campi a tutta larghezza e tabelle che scorrono.
+- **Verifica**: 16 schermate a 390, 800 e 1440 px senza scorrimento orizzontale della pagina; build e lint ok; 52 controlli del player ok con dati finti. Non riprovato col backend reale.
+- **Impatti su altri agenti**: nessun cambio a tipi, API o database.

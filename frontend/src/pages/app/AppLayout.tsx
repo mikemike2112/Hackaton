@@ -51,11 +51,11 @@ export default function AppLayout() {
 
   return (
     <div className="wallpaper min-h-screen text-white">
-      <div className="mx-auto max-w-[430px] px-5 pb-36 pt-8">
+      <TabBar />
+      <div className="mx-auto max-w-[430px] px-5 pb-36 pt-8 md:max-w-6xl md:px-8 md:pb-16 md:pt-12">
         {error && <p role="alert" className="mb-4 rounded-xl bg-red-600/80 p-3 text-sm">{error}</p>}
         <Outlet context={ctx} />
       </div>
-      <TabBar />
     </div>
   )
 }

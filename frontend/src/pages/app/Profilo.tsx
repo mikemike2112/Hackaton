@@ -26,7 +26,7 @@ export default function Profilo() {
   const colloqui = jobs.filter((j) => j.request_status).length
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 md:grid md:grid-cols-[280px_1fr] md:grid-rows-[auto_1fr] md:items-start md:gap-x-10">
       <div className="flex flex-col items-center gap-4">
         <Avatar name={name} size={150} />
         <div className="w-full space-y-3">
@@ -34,7 +34,7 @@ export default function Profilo() {
           <div><p className="text-[11px] font-thin">Email</p><p className="text-lg font-semibold">{getEmail() || 'non ancora inserita'}</p></div>
         </div>
       </div>
-      <div className="space-y-3">
+      <div className="space-y-3 md:row-span-2">
         <Big title="Curriculum" color="bg-brand" h={45} chip={<span>presto</span>} disabled />
         <Big title="Boosts" color="bg-lime" h={92} chip={<><img src="/figma/nav-boosts.png" alt="" className="h-4 w-auto" />{boosts.length}</>} />
         <Big title="Colloqui" color="bg-brand" h={92} chip={<><img src="/figma/nav-colloqui.png" alt="" className="h-4" />{colloqui}</>} />
@@ -43,7 +43,7 @@ export default function Profilo() {
             <span className="display text-[28px] text-ink">Posizione</span>
             <span className="flex items-center gap-2"><span className="flex items-center gap-1 rounded-full bg-white/80 px-3 py-1 text-sm font-semibold text-ink"><img src="/figma/pin.png" alt="" className="h-4" />40 km</span><img src="/figma/arrow.png" alt="" className="h-8" /></span>
           </div>
-          <img src="/figma/map.png" alt="Mappa" className="h-28 w-full rounded-b-[17px] object-cover" />
+          <img src="/figma/map.png" alt="Mappa" className="h-28 w-full rounded-b-[17px] object-cover md:h-56" />
         </div>
       </div>
       {confirm ? (

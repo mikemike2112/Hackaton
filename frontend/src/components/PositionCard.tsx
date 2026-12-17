@@ -145,7 +145,7 @@ export default function PositionCard({ position, test, catalog = [] }: { positio
           {results?.length === 0 && <p className="text-sm text-green-900/60">Nessun candidato invitato.</p>}
           {!!results?.length && (
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
+              <table className="w-full text-left text-sm [&_td]:pr-3 [&_th]:pr-3">
                 <thead className="text-green-900/60">
                   <tr><th className="py-1">#</th><th>Candidato</th><th>Punteggio</th><th>Tempo</th><th>Cambi scheda</th><th>CO₂</th><th>Certificato</th></tr>
                 </thead>

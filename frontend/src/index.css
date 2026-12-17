@@ -20,7 +20,7 @@
 .wallpaper {
   background: linear-gradient(to bottom, transparent 46%, #000 100%), url(/figma/wallpaper.jpg) center / cover fixed, #000;
 }
-.fade-x { mask-image: linear-gradient(to right, transparent 0, #000 16px, #000 calc(100% - 24px), transparent 100%); }
+@media (width < 48rem) { .fade-x { mask-image: linear-gradient(to right, transparent 0, #000 16px, #000 calc(100% - 24px), transparent 100%); } }
 .no-scrollbar { scrollbar-width: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; }
 

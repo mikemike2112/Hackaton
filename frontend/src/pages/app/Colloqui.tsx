@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { Job } from '../../../../shared/types'
-import { CategoryRow, JobCard, SearchBar, Section } from '../../components/app/ui'
+import { CardRow, CategoryRow, JobCard, SearchBar, Section } from '../../components/app/ui'
 import { useApp } from './AppLayout'
 import ApplySheet from './ApplySheet'
 
@@ -19,9 +19,9 @@ export default function Colloqui() {
   const others = shown.filter((j) => !j.matching_codes.length)
 
   const row = (list: Job[]) => (
-    <div className="fade-x no-scrollbar -mx-5 flex gap-3 overflow-x-auto px-5 pb-2">
+    <CardRow>
       {list.map((j, i) => <JobCard key={j.id} job={j} index={i} onApply={setSel} />)}
-    </div>
+    </CardRow>
   )
 
   return (

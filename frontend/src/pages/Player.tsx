@@ -76,7 +76,7 @@ export default function Player() {
 
   return (
     <main className="wallpaper min-h-screen text-white">
-      <div className="mx-auto max-w-[430px] px-5 py-8">
+      <div className="mx-auto max-w-[430px] px-5 py-8 md:max-w-3xl md:py-12 lg:max-w-5xl">
         {error && <p role="alert" className="rounded-xl bg-red-600/80 p-3">{error}</p>}
         {!test && !error && <p className="text-white/70">Caricamento…</p>}
         {test && <Runner key={token} test={test} token={token} onStarted={refresh} />}
@@ -107,7 +107,7 @@ function Spot({ src, sec, onMark }: { src: string; sec?: number; onMark: (sec: n
     onMark(Math.round(v.currentTime * 100) / 100)
   }
   return (
-    <div className="mt-3 space-y-3">
+    <div className="mx-auto mt-3 space-y-3 lg:max-w-3xl">
       <Video src={src} ref={video} onFail={() => setReady(false)}
         onReady={(v) => { if (sec !== undefined) v.currentTime = sec; setReady(true) }} />
       <button type="button" className={`${btn} w-full`} disabled={!ready} onClick={mark}>Errore qui!</button>
@@ -284,7 +284,7 @@ function Runner({ test, token, onStarted }: { test: CandidateTest; token: string
 
   if (submitted)
     return s.passed ? (
-      <section className="pop space-y-5 pt-6 text-center">
+      <section className="pop mx-auto max-w-xl space-y-5 pt-6 text-center">
         <img src="/figma/nav-boosts.png" alt="" className="bounce-small mx-auto h-24 w-auto invert" />
         <h1 className="display text-4xl">Boost ottenuto!</h1>
         <p className="text-white/80">Hai superato il test. Il certificato è nel tuo portafoglio e puoi usarlo per candidarti ad altre aziende.</p>
@@ -294,7 +294,7 @@ function Runner({ test, token, onStarted }: { test: CandidateTest; token: string
         </div>
       </section>
     ) : (
-      <section className="space-y-3 pt-6">
+      <section className="mx-auto max-w-xl space-y-3 pt-6">
         <h1 className="display text-3xl">Test consegnato</h1>
         <p className="text-white/80">Grazie per aver completato il test. Puoi chiudere questa pagina.</p>
       </section>
@@ -302,7 +302,7 @@ function Runner({ test, token, onStarted }: { test: CandidateTest; token: string
 
   if (!started)
     return (
-      <section className="space-y-5 pt-4">
+      <section className="mx-auto max-w-xl space-y-5 pt-4">
         <h1 className="display text-[32px] leading-tight">{test.title}</h1>
         <p className="display-reg text-lg">{Math.round(test.duration_sec / 60)} minuti · {qs.length} domande</p>
         <ul className="list-disc space-y-1 pl-5 text-white/85">
@@ -345,13 +345,13 @@ function Runner({ test, token, onStarted }: { test: CandidateTest; token: string
       <p className="display-thin mt-4 text-[32px] leading-none">Domanda {index + 1}</p>
 
       {q && (
-        <fieldset className="mt-3" disabled={locked}>
-          <legend className="text-base font-medium">{q.prompt}</legend>
+        <fieldset className={`mt-3 ${q.type === 'video_mc' ? 'lg:grid lg:grid-cols-[3fr_2fr] lg:gap-x-6' : ''}`} disabled={locked}>
+          <legend className="text-base font-medium md:text-xl">{q.prompt}</legend>
           {q.type === 'video_mc' && <div className="mt-3"><Video key={q.id} src={q.media} /></div>}
           {q.type === 'video_spot' ? (
             <Spot key={q.id} src={q.media} sec={typeof a?.v === 'number' ? a.v : undefined} onMark={answer} />
           ) : (
-            <div className="mt-3 space-y-2">
+            <div className={`mt-3 grid content-start gap-2 ${q.type === 'video_mc' ? '' : 'md:grid-cols-2 md:gap-3'}`}>
               {opts.map((o) => {
                 const sel = a?.v === o.v
                 return (

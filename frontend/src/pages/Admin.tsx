@@ -42,7 +42,7 @@ export default function Admin() {
   }
 
   return (
-    <main className="mx-auto max-w-4xl space-y-6 p-6">
+    <main className="mx-auto max-w-6xl space-y-6 p-4 sm:p-6">
       <header className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-2xl font-bold text-green-700">Revisione aziende</h1>
         {supabase && <button className="text-green-700 underline" onClick={() => supabase?.auth.signOut()}>Esci</button>}
@@ -61,7 +61,7 @@ export default function Admin() {
       {companies === null ? <p className="text-green-900/70">Caricamento…</p>
         : companies.length === 0 ? <p className="text-green-900/70">Nessuna azienda in questo stato.</p>
         : (
-          <table className="w-full rounded-lg border border-green-200 bg-white text-left text-sm">
+          <div className="overflow-x-auto"><table className="w-full rounded-lg border border-green-200 bg-white text-left text-sm">
             <thead className="bg-green-50 text-green-900">
               <tr>
                 <th className="p-2">Nome</th><th className="p-2">P.IVA</th><th className="p-2">ATECO</th><th className="p-2">Piano</th>
@@ -88,7 +88,7 @@ export default function Admin() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         )}
     </main>
   )

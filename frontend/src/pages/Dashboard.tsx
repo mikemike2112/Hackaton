@@ -97,7 +97,7 @@ export default function Dashboard() {
   }
 
   return (
-    <main className="mx-auto max-w-4xl space-y-6 p-6">
+    <main className="mx-auto max-w-6xl space-y-6 p-4 sm:p-6">
       <header className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h1 className="text-2xl font-bold text-green-700">{company?.name ?? 'Dashboard'}</h1>
@@ -144,14 +144,14 @@ export default function Dashboard() {
       {/* Posizioni */}
       <section className={`${card} space-y-3`}>
         <h2 className="text-lg font-semibold">Posizioni aperte</h2>
-        <form onSubmit={onCreatePosition} className="flex flex-wrap gap-2">
+        <form onSubmit={onCreatePosition} className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
           <input name="title" required placeholder="Titolo posizione (es. PT sede Jesi)" className={`${input} min-w-0 flex-1`} />
           <select name="test_id" required defaultValue="" className={input} aria-label="Test">
             <option value="" disabled>Scegli il test…</option>
             {own.map((t) => <option key={t.id} value={t.id}>{t.title}</option>)}
           </select>
           <input name="requirements" maxLength={200} placeholder="Requisiti (es. patentino, 1 anno di esperienza)" aria-label="Requisiti" className={`${input} min-w-0 flex-1`} />
-          <input name="city" maxLength={60} placeholder="Città" aria-label="Città" className={`${input} w-32`} />
+          <input name="city" maxLength={60} placeholder="Città" aria-label="Città" className={`${input} sm:w-32`} />
           {catalog.length > 0 && (
             <fieldset className="w-full rounded border border-green-200 p-2">
               <legend className="px-1 text-sm font-semibold">Boost accettati (certificati che danno accesso al colloquio)</legend>
@@ -176,7 +176,7 @@ export default function Dashboard() {
         <h2 className="text-lg font-semibold">Catalogo pacchetti green jobs</h2>
         {!canBuy && company && <p className="text-sm text-amber-800">L'acquisto dei pacchetti richiede il piano Platform + Pack.</p>}
         {catalog.length === 0 && <p className="text-sm text-green-900/60">Catalogo vuoto.</p>}
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {catalog.map((t) => {
             // D20: il backend non blocca il doppio acquisto → controllo per titolo
             const bought = own.some((o) => o.title === t.title)
