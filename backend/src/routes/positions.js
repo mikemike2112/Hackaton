@@ -1,12 +1,99 @@
+import { randomBytes } from 'node:crypto';
 import { Router } from 'express';
+import { supabase } from '../lib/supabase.js';
 import { requireAuth } from '../middleware/auth.js';
+import { requireActiveCompany } from '../middleware/company.js';
 
-// ponytail: stub 501 → implementare in feat/api-tests
-const nope = (_req, res) => res.status(501).json({ error: 'Non implementato: feat/api-tests' });
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const dbError = (res, where, error) => {
+  console.error(`[positions] ${where}`, error);
+  res.status(500).json({ error: 'Errore database' });
+};
+
+// Posizione dell'azienda o null (id non uuid = null). Lancia sugli altri errori DB.
+async function ownPosition(id, companyId) {
+  const { data, error } = await supabase().from('positions').select('*')
+    .eq('id', id).eq('company_id', companyId).maybeSingle();
+  if (error && error.code !== '22P02') throw error;
+  return data ?? null;
+}
 
 const r = Router();
-r.get('/positions', requireAuth, nope);
-r.post('/positions', requireAuth, nope);
-r.post('/positions/:id/invites', requireAuth, nope);
-r.get('/positions/:id/results', requireAuth, nope);
+
+r.get('/positions', requireAuth, async (req, res) => {
+  const { data, error } = await supabase().from('positions').select('*')
+    .eq('company_id', req.user.id).order('created_at');
+  if (error) return dbError(res, 'list', error);
+  res.json(data);
+});
+
+r.post('/positions', requireAuth, requireActiveCompany, async (req, res) => {
+  const { title, test_id } = req.body ?? {};
+  if (typeof title !== 'string' || !title.trim()) return res.status(400).json({ error: 'Titolo obbligatorio' });
+  const { data: t, error } = await supabase().from('tests').select('id, company_id').eq('id', test_id ?? '').maybeSingle();
+  if (error && error.code !== '22P02') return dbError(res, 'test', error);
+  if (!t) return res.status(404).json({ error: 'Test non trovato' });
+  if (t.company_id === null) return res.status(400).json({ error: 'Test del catalogo: acquistalo prima' });
+  if (t.company_id !== req.company.id) return res.status(404).json({ error: 'Test non trovato' });
+  const { data, error: e2 } = await supabase().from('positions')
+    .insert({ company_id: req.company.id, test_id: t.id, title: title.trim() }).select().single();
+  if (e2) return dbError(res, 'insert', e2);
+  res.status(201).json(data);
+});
+
+r.post('/positions/:id/invites', requireAuth, requireActiveCompany, async (req, res) => {
+  try {
+    const pos = await ownPosition(req.params.id, req.company.id);
+    if (!pos) return res.status(404).json({ error: 'Posizione non trovata' });
+    const { emails, expires_in_h = 72 } = req.body ?? {};
+    if (!Array.isArray(emails) || emails.length < 1 || emails.length > 50) {
+      return res.status(400).json({ error: 'Servono da 1 a 50 email' });
+    }
+    const clean = emails.map((e) => (typeof e === 'string' ? e.trim() : ''));
+    const badEmail = clean.find((e) => !EMAIL.test(e));
+    if (badEmail !== undefined) return res.status(400).json({ error: `Email non valida: ${badEmail}` });
+    if (!Number.isInteger(expires_in_h) || expires_in_h < 1 || expires_in_h > 720) {
+      return res.status(400).json({ error: 'expires_in_h deve essere un intero tra 1 e 720' });
+    }
+    const expires_at = new Date(Date.now() + expires_in_h * 3600_000).toISOString();
+    const rows = clean.map((e) => ({
+      position_id: pos.id,
+      email: e.toLowerCase(),
+      token: randomBytes(24).toString('base64url'),
+      expires_at,
+    }));
+    const { error } = await supabase().from('attempts').insert(rows);
+    if (error) return dbError(res, 'invites', error);
+    const base = (process.env.PUBLIC_APP_URL || 'http://localhost:5173').replace(/\/+$/, '');
+    res.status(201).json(rows.map((x) => ({ email: x.email, link: `${base}/t/${x.token}` })));
+  } catch (e) {
+    dbError(res, 'invites', e);
+  }
+});
+
+// Risultati: niente token né answers
+r.get('/positions/:id/results', requireAuth, async (req, res) => {
+  try {
+    const pos = await ownPosition(req.params.id, req.user.id);
+    if (!pos) return res.status(404).json({ error: 'Posizione non trovata' });
+    const { data, error } = await supabase().from('attempts')
+      .select('email, score, started_at, submitted_at, tab_switches, co2_g').eq('position_id', pos.id);
+    if (error) return dbError(res, 'results', error);
+    const rows = data.map((a) => ({
+      email: a.email,
+      score: a.score,
+      submitted_at: a.submitted_at,
+      duration_ms: a.started_at && a.submitted_at ? new Date(a.submitted_at) - new Date(a.started_at) : null,
+      tab_switches: a.tab_switches,
+      co2_g: a.co2_g,
+    }));
+    // score desc, null in fondo; a parità submitted_at asc
+    rows.sort((a, b) => (a.score === null) - (b.score === null) || (b.score ?? 0) - (a.score ?? 0)
+      || String(a.submitted_at).localeCompare(String(b.submitted_at)));
+    res.json(rows);
+  } catch (e) {
+    dbError(res, 'results', e);
+  }
+});
+
 export default r;
