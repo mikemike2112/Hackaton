@@ -57,8 +57,9 @@ export const getResults = (positionId: string) =>
 
 export const adminListCompanies = (status = 'pending_review') =>
   call<Company[]>('GET', `/admin/companies?status=${status}`, undefined, [{ ...company, status: 'pending_review' }])
-export const adminSetCompanyStatus = (id: string, status: Company['status']) =>
-  call<Company>('PATCH', `/admin/companies/${id}`, { status }, { ...company, id, status })
+export const adminSetCompanyStatus = (id: string, status: Company['status'], reject_reason?: string) =>
+  call<Company>('PATCH', `/admin/companies/${id}`, { status, reject_reason },
+    { ...company, id, status, reject_reason: reject_reason ?? null })
 
 export const getCandidateTest = (token: string) =>
   call<CandidateTest>('GET', `/attempts/${token}`, undefined, candidateTest)
