@@ -39,6 +39,7 @@ MVP di una piattaforma **green** di selezione del personale: il datore crea una 
 | D24 | Certificati: chi supera (score ≥ pass_score) riceve un certificato con codice `CLD-AAAA-XXXXXX`, verificabile da chiunque su `/cert/:code`; sul certificato il punteggio in %. Il candidato quindi scopre l'esito (supera D8 sul punteggio nascosto: resta nascosto il numero a chi non supera) | certificazione = valore per il candidato e marketing per la piattaforma |
 | D25 | **Seed catalogo** con `npm run seed` (backend, idempotente sul titolo): 2 pacchetti (PT 299 €, Fotovoltaico 349 €) + "Prova demo – Personal Trainer" (2 min, soglia 60%). Video **provvisori** CC0 da sostituire con le riprese vere | niente SQL manuale, lo lancia chiunque |
 | D26 | Lorenzo: `feat/fe-player` → `feat/video-spot` → collegamento certificati; poi **mockup + diagramma architettura** (consegne). La scheda energia è già nella dashboard di Devis; il backend energia resta a Mike (D21) | nessun lavoro duplicato, consegne coperte |
+| D27 | Energia **solo simulata per la demo**: stato calcolato al volo (`backend/src/lib/energy.js`), niente collector né scritture su `energy_readings`. `GET /energy` e `POST /energy/cloud` **pubblici** (nessun dato aziendale). Nuvola on → ECO subito, batteria 60→10 % in 60 s → FAILOVER. CO₂ alla consegna: 0 salvo FAILOVER. Pannello di prova: `GET /energy/panel` | focus sulla piattaforma di test; l'architettura energia reale resta nel diagramma/pitch |
 
 ## Regole di validazione (FE e BE devono coincidere)
 - P.IVA: esattamente 11 cifre. ATECO: `NN`, `NN.N`, `NN.NN` o `NN.NN.NN` (es. `93.13`). Piano: `standard` | `platform` | `platform_pack`.
@@ -94,8 +95,9 @@ Base: `VITE_API_URL`. Auth datore: header `Authorization: Bearer <JWT Supabase>`
 | POST | `/attempts/:token/tab-switch` | token | – | ✅ `{ ok: true }` |
 | POST | `/attempts/:token/submit` | token | – | ✅ `SubmitResult` `{ submitted_at, passed, cert_code }` (punteggio numerico NON mostrato) |
 | GET | `/certificates/:code` | pubblico | – | `Certificate` (404 se codice inesistente/formato errato/non superato; mai email, token, risposte) |
-| GET | `/energy` | datore | – | `EnergyState` |
-| POST | `/energy/cloud` | datore (demo) | `{ on: boolean }` | `EnergyState` (pulsante "nuvola") |
+| GET | `/energy` | pubblico | – | ✅ `EnergyState` (simulato, D27) |
+| POST | `/energy/cloud` | pubblico (demo) | `{ on: boolean }` | ✅ `EnergyState` (pulsante "nuvola"); 400 se `on` non boolean |
+| GET | `/energy/panel` | pubblico | – | ✅ pannello HTML di prova energia |
 
 ✅ = implementato su `main`. Tutti gli endpoint "datore attivo" rispondono 403 se l'azienda non è `active` e 404 se non è iscritta.
 
@@ -110,7 +112,7 @@ Dopo il commit iniziale su `main`. Merge request piccole e frequenti; rebase su 
 | 1 – Backend: Mike (Michele Animobono) | Claude | `feat/api-companies` → `feat/api-tests` → `feat/api-attempts` → `feat/energy-api` |
 | 2 – Frontend datore: Devis Cesaretti | Claude (`TOLINE-claude-devis.md`) | `feat/fe-auth` → `feat/fe-dashboard` → `feat/fe-admin` |
 | 3 – Candidato + consegne: Lorenzo Borzi | _da definire_ | `feat/fe-player` → `feat/video-spot` → certificati nel player → mockup + diagramma architettura (D26) |
-| Mike | Claude | `feat/seed` ✅, `feat/certificates`, `feat/energy-api` |
+| Mike | Claude | `feat/seed` ✅, `feat/certificates` ✅, `feat/energy-api` ✅ |
 
 ## Stato
 | Area | Stato |
@@ -125,10 +127,12 @@ Dopo il commit iniziale su `main`. Merge request piccole e frequenti; rebase su 
 | `feat/fe-auth` (merged in `main`) | ✅ |
 | `feat/seed` (catalogo + prova demo nel DB) | ✅ |
 | `feat/fe-dashboard` (merged in `main`, MR !2) — include già la **scheda energia** con "nuvola" | ✅ |
-| `feat/fe-player` (Lorenzo) | 🔄 pronto in locale, MR in arrivo |
+| `feat/fe-player` + `feat/video-spot` (Lorenzo) | 🔄 MR su `origin/feat/video-spot`, da rivedere |
+| `feat/fe-admin` (Devis, MR !4) | ✅ merged in `main` |
+| `feat/energy-api` (simulata, D27) | ✅ merged in `main` |
 | `feat/api-attempts` (merged in `main`, migrazione 003 applicata) | ✅ |
 | Schema concettuale DB (`docs/schema-concettuale-db.png`) | ✅ |
-| `feat/certificates` (serve migrazione 004 su Supabase) | 🔄 |
+| `feat/certificates` (merged in `main`, migrazione 004 applicata) | ✅ |
 | Supabase: provider Email attivo, "Confirm email" disattivato (D17) | ✅ |
 
 ## Punti aperti

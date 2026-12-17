@@ -23,7 +23,6 @@
 - **Verifiche**: `tsc -b` ok, `vite build` ok (in Docker). `oxlint`: 1 warning `set-state-in-effect` su `useEffect(() => { void refresh() })` in Login.tsx. È un falso positivo: tutti i setState avvengono dopo `await`.
 - **Aperto**:
   - Test E2E del contratto (script node nel container, Supabase + backend veri, stesse chiamate di Login.tsx): `/companies/me` 404 prima dell'iscrizione ✅; ATECO `93.13` → 201 `active` ✅; `05.10` → 403 + `reject_reason` "Estrazione di carbone" riletto da `/companies/me` ✅; `35.11` → 201 `pending_review` ✅; password di 5 caratteri rifiutata da Supabase ✅. Il rendering UI nel browser con `VITE_USE_MOCKS=false` non è stato provato.
-  - **Dati di test nel Supabase condiviso**: utenti `e2e-feauth-*@example.com` e aziende "E2E 93.13 / 05.10 / 35.11", da cancellare prima della demo.
   - Coi mock non si vedono gli stati rifiutata/in revisione (il mock `company.json` è `active`).
   - La protezione controlla lo stato solo all'ingresso della pagina: se l'admin cambia lo stato a sessione aperta, il cambio vale al caricamento successivo (il backend blocca comunque con 403).
 - **Push**: `feat/fe-auth` pushato su `origin` (fast-forward: il vecchio `origin/feat/fe-auth` era fermo a `f02b016`, già contenuto in `main`, nessun lavoro perso). 5 commit sopra `origin/main` (`4c75925`). Merge request → `main` aperta con le push options di GitLab (`merge_request.create`); Mike avvisato nella descrizione della MR.
@@ -47,6 +46,19 @@
 - **Aperto**:
   - Acquisto dal catalogo non provato contro il backend vero: il catalogo nel DB è vuoto finché non arriva `feat/seed`. Coi mock funziona.
   - Rendering nel browser non provato a mano; sono provate solo le chiamate API.
-  - **Altri dati di test nel Supabase condiviso**: test "E2E test dashboard", posizione "E2E posizione", 2 inviti `a@` / `b@example.com` (azienda "E2E 93.13"). Da cancellare prima della demo insieme agli utenti `e2e-feauth-*`.
   - Nessun builder manuale dei test (fuori dal compito): con il piano `standard` / `platform` si creano posizioni solo dopo aver creato test via API.
 - **Push**: `feat/fe-dashboard` pushato su `origin` (branch nuovo, da `origin/main` `af22cba`), merge request → `main` aperta con le push options di GitLab.
+
+## 2026-12-17 18:25 – feat/fe-admin
+- **File**:
+  - `frontend/src/pages/Admin.tsx`: "Revisione aziende" + Esci; menu stato (in revisione predefinito / attive / rifiutate); tabella nome, P.IVA, ATECO, piano (+ motivo per le rifiutate); Approva / Rifiuta sulle aziende in revisione; messaggio a lista vuota.
+  - `frontend/src/api/client.ts`: `adminSetCompanyStatus(id, status, reject_reason?)`, terzo parametro facoltativo (retrocompatibile); mock aggiornato.
+- **Decisioni** (e perché):
+  - Motivo del rifiuto con `prompt()` nativo (facoltativo; Annulla = nessuna azione): niente modale per la demo (`ponytail:` nel codice).
+  - Dopo l'azione la riga sparisce dalla lista locale, senza ricaricare. Cambio filtro: le risposte vecchie vengono ignorate.
+  - La protezione di `/admin` resta quella esistente (`RequireAuth admin`).
+- **Impatti su altri agenti**: nessun cambio a backend, `shared/types.ts`, `supabase/`, `.env`. Il backend accettava già `reject_reason`.
+- **Verifiche**: `tsc -b`, `oxlint` (nessun warning nuovo), `vite build` ok in Docker. E2E con le API vere (script nel container backend, service_role): 17/17 ok. Provati: lista pending con admin; 403 per i non admin (GET e PATCH); status non valido → 400; approva (motivo ignorato → `null`); rifiuta con motivo (trim); filtri active / rejected; **acquisto dal catalogo** con `platform_pack` attiva → 201, copia con `company_id` dell'azienda e `price: null`, visibile in `/tests`; acquisto da azienda pending o rifiutata → 403; id non uuid → 404. Utenti `e2e-feadmin-*`, aziende e test copiati cancellati alla fine (0 residui).
+- **Pulizia TOLINE**: tolti gli avvisi "Dati di test nel Supabase condiviso" di fe-auth e fe-dashboard (DB già pulito da Mike). L'acquisto dal catalogo, aperto in fe-dashboard, ora è provato (vedi sopra).
+- **Aperto**: rendering nel browser non provato a mano (solo chiamate API).
+- **Push**: `feat/fe-admin` pushato su `origin` (branch nuovo da `origin/main` `360f0c9`), merge request → `main` aperta con le push options di GitLab.

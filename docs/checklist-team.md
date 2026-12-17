@@ -29,14 +29,15 @@ Regola: un branch per area, merge request piccole e frequenti su `main`, rebase 
 **Sviluppatore 2 – Frontend datore**
 - [x] `feat/fe-auth`: login/registrazione, form iscrizione azienda con messaggio di rifiuto ATECO — fatto e su `main`
 - [x] `feat/fe-dashboard`: posizioni, catalogo pacchetti, generazione link d'invito, classifica candidati (punteggio, tempi, cambi scheda, CO₂); catalogo: "Già acquistato" + pulsante disattivato se esiste un test proprio con lo stesso titolo (D20)
-- [ ] `feat/fe-admin`: lista aziende `pending_review` con approva/rifiuta
+- [x] `feat/fe-admin`: lista aziende `pending_review` con approva/rifiuta — fatto e su `main` (MR !4)
 
 **Sviluppatore 3 – Frontend candidato + energia**
 - [ ] `feat/fe-player`: pagina `/t/:token`, intro, countdown, domande mc/tf/video_mc, salvataggio a ogni risposta, chiusura automatica alla scadenza, conteggio cambi scheda
 - [ ] `feat/video-spot`: player che registra il secondo in cui il candidato mette in pausa
-- [ ] `feat/energy`: inverter simulato (curva solare), scheduler SOLAR/ECO/FAILOVER, endpoint `/energy`, widget dashboard energia con pulsante "nuvola", calcolo `energy_wh` e `co2_g` per tentativo
+- [x] `feat/energy`: inverter simulato (curva solare), scheduler SOLAR/ECO/FAILOVER, endpoint `/energy`, widget dashboard energia con pulsante "nuvola", calcolo `energy_wh` e `co2_g` per tentativo — fatto e su `main` (simulato al volo, D27; pannello di prova `/energy/panel`)
 
 **Condiviso (chi finisce prima)**
+- [x] `feat/certificates`: certificato HTML per chi supera il test (D24), verifica pubblica su `/cert/:code` — fatto e su `main`
 - [x] `feat/seed`: pacchetti Personal Trainer e Installatore fotovoltaico (domande jsonb + video WebM leggeri), un'azienda accettata e una rifiutata per la demo
 - [x] `chore/docker`: docker-compose per avviare tutto con un comando — fatto nel commit iniziale (hot reload, `scripts\dev.ps1`)
 
