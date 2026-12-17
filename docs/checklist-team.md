@@ -28,7 +28,7 @@ Regola: un branch per area, merge request piccole e frequenti su `main`, rebase 
 
 **Sviluppatore 2 – Frontend datore**
 - [x] `feat/fe-auth`: login/registrazione, form iscrizione azienda con messaggio di rifiuto ATECO — fatto e su `main`
-- [ ] `feat/fe-dashboard`: posizioni, catalogo pacchetti, generazione link d'invito, classifica candidati (punteggio, tempi, cambi scheda, CO₂); catalogo: "Già acquistato" + pulsante disattivato se esiste un test proprio con lo stesso titolo (D20)
+- [x] `feat/fe-dashboard`: posizioni, catalogo pacchetti, generazione link d'invito, classifica candidati (punteggio, tempi, cambi scheda, CO₂); catalogo: "Già acquistato" + pulsante disattivato se esiste un test proprio con lo stesso titolo (D20)
 - [ ] `feat/fe-admin`: lista aziende `pending_review` con approva/rifiuta
 
 **Sviluppatore 3 – Frontend candidato + energia**

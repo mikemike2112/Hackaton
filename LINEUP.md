@@ -119,13 +119,16 @@ Dopo il commit iniziale su `main`. Merge request piccole e frequenti; rebase su 
 | `feat/api-companies` (merged in `main`) | ✅ |
 | `feat/api-tests` (merged in `main`) | ✅ |
 | `feat/fe-auth` (merged in `main`) | ✅ |
+| `feat/fe-dashboard` (merged in `main`, MR !2) — include già la **scheda energia** con "nuvola" | ✅ |
 | `feat/fe-player` (Lorenzo) | 🔄 pronto in locale, MR in arrivo |
 | `feat/api-attempts` (merged in `main`, migrazione 003 applicata) | ✅ |
 | Schema concettuale DB (`docs/schema-concettuale-db.png`) | ✅ |
 | Supabase: provider Email attivo, "Confirm email" disattivato (D17) | ✅ |
 
 ## Punti aperti
-- Dati di test di `feat/fe-auth` nel Supabase condiviso (utenti `e2e-feauth-*@example.com`, aziende "E2E …"): Devis li cancella prima della demo.
+- Dati di test di Devis nel Supabase condiviso (utenti `e2e-feauth-*@example.com`, aziende "E2E …", test "E2E test dashboard", posizione "E2E posizione", inviti a@/b@example.com; elenco in `TOLINE-claude-devis.md`): da cancellare prima della demo.
+- `feat/energy` (Lorenzo): la scheda energia è già nella dashboard di Devis → da ridefinire cosa resta a Lorenzo.
+- `feat/seed`: nessun responsabile; il catalogo nel DB è vuoto (serve per provare l'acquisto).
 - Video dei pacchetti PT e Fotovoltaico con il secondo esatto dell'errore: nessun responsabile ancora (serve a `feat/seed`).
 - Migrazione a Supabase locale + DB energia separato: a fine lavoro (D16).
 
