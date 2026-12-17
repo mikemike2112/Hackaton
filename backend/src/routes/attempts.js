@@ -40,12 +40,12 @@ async function finalize(attempt, test) {
   const last = must(await supabase().from('energy_readings').select('mode').order('ts', { ascending: false }).limit(1))[0];
   const green = last?.mode === 'SOLAR' || last?.mode === 'ECO'; // nessuna lettura → rete
   const co2 = green ? 0 : (wh / 1000) * Number(process.env.GRID_CO2_G_PER_KWH || 250);
-  const round2 = (n) => Math.round(n * 100) / 100;
+  const round4 = (n) => Math.round(n * 1e4) / 1e4; // 4 decimali: i test brevi consumano frazioni di Wh
   const upd = must(await supabase().from('attempts').update({
     score: scoreAttempt(test.questions, attempt.answers),
     submitted_at: new Date(end).toISOString(),
-    energy_wh: round2(wh),
-    co2_g: round2(co2),
+    energy_wh: round4(wh),
+    co2_g: round4(co2),
   }).eq('id', attempt.id).is('submitted_at', null).select().maybeSingle());
   if (upd) return upd;
   // consegnato in parallelo: rileggi
