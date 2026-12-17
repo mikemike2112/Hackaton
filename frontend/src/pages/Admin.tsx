@@ -1,8 +1,95 @@
+import { useEffect, useState } from 'react'
+import type { Company, CompanyStatus } from '../../../shared/types'
+import { adminListCompanies, adminSetCompanyStatus } from '../api/client'
+import { supabase } from '../lib/supabase'
+
+const button = 'rounded px-3 py-1 text-sm font-semibold text-white disabled:opacity-50'
+const PLAN_LABEL = { standard: 'Standard', platform: 'Platform', platform_pack: 'Platform + Pack' }
+const STATUS_LABEL: Record<CompanyStatus, string> = { pending_review: 'In revisione', active: 'Attive', rejected: 'Rifiutate' }
+
 export default function Admin() {
+  const [status, setStatus] = useState<CompanyStatus>('pending_review')
+  const [companies, setCompanies] = useState<Company[] | null>(null)
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState('')
+
+  useEffect(() => {
+    let stale = false // cambio filtro veloce: ignora risposte vecchie
+    adminListCompanies(status)
+      .then((c) => { if (!stale) { setCompanies(c); setError('') } })
+      .catch((e: Error) => { if (!stale) setError(e.message) })
+    return () => { stale = true }
+  }, [status])
+
+  const decide = async (c: Company, next: 'active' | 'rejected') => {
+    let reason: string | undefined
+    if (next === 'rejected') {
+      // ponytail: prompt nativo per il motivo → modale se serve un testo più lungo
+      const r = prompt(`Motivo del rifiuto di ${c.name} (facoltativo)`)
+      if (r === null) return
+      reason = r.trim() || undefined
+    }
+    setError('')
+    setBusy(c.id)
+    try {
+      await adminSetCompanyStatus(c.id, next, reason)
+      setCompanies((prev) => prev?.filter((x) => x.id !== c.id) ?? null)
+    } catch (e) {
+      setError((e as Error).message)
+    } finally {
+      setBusy('')
+    }
+  }
+
   return (
-    <main className="mx-auto max-w-xl p-8">
-      <h1 className="text-2xl font-bold text-green-700">Admin</h1>
-      <p className="text-green-900/70">Da implementare in feat/fe-admin</p>
+    <main className="mx-auto max-w-4xl space-y-6 p-6">
+      <header className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="text-2xl font-bold text-green-700">Revisione aziende</h1>
+        {supabase && <button className="text-green-700 underline" onClick={() => supabase?.auth.signOut()}>Esci</button>}
+      </header>
+
+      <label className="flex items-center gap-2 text-green-900">
+        Stato
+        <select className="rounded border border-green-300 px-3 py-2" value={status}
+          onChange={(e) => { setCompanies(null); setStatus(e.target.value as CompanyStatus) }}>
+          {Object.entries(STATUS_LABEL).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+        </select>
+      </label>
+
+      {error && <p role="alert" className="text-red-700">{error}</p>}
+
+      {companies === null ? <p className="text-green-900/70">Caricamento…</p>
+        : companies.length === 0 ? <p className="text-green-900/70">Nessuna azienda in questo stato.</p>
+        : (
+          <table className="w-full rounded-lg border border-green-200 bg-white text-left text-sm">
+            <thead className="bg-green-50 text-green-900">
+              <tr>
+                <th className="p-2">Nome</th><th className="p-2">P.IVA</th><th className="p-2">ATECO</th><th className="p-2">Piano</th>
+                {status === 'rejected' && <th className="p-2">Motivo</th>}
+                {status === 'pending_review' && <th className="p-2"><span className="sr-only">Azioni</span></th>}
+              </tr>
+            </thead>
+            <tbody>
+              {companies.map((c) => (
+                <tr key={c.id} className="border-t border-green-100">
+                  <td className="p-2 font-medium">{c.name}</td>
+                  <td className="p-2">{c.vat}</td>
+                  <td className="p-2">{c.ateco}</td>
+                  <td className="p-2">{PLAN_LABEL[c.plan]}</td>
+                  {status === 'rejected' && <td className="p-2">{c.reject_reason ?? '—'}</td>}
+                  {status === 'pending_review' && (
+                    <td className="space-x-2 whitespace-nowrap p-2 text-right">
+                      <button className={`${button} bg-green-700 hover:bg-green-800`} disabled={busy === c.id}
+                        onClick={() => decide(c, 'active')}>Approva</button>
+                      <button className={`${button} bg-red-700 hover:bg-red-800`} disabled={busy === c.id}
+                        onClick={() => decide(c, 'rejected')}>Rifiuta</button>
+                    </td>
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
     </main>
   )
 }
