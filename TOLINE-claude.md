@@ -23,3 +23,9 @@
 - **Decisioni**: catalogo in `GET /tests` senza soluzioni (D19); gating del piano = 403, validazione = 400; posizioni solo su test propri (catalogo → 400 "acquistalo prima", test altrui → 404); token invito 24 byte `base64url`; `results` senza `token` né `answers`.
 - **Impatti**: nuovo `lib/validateTest.js` (`validateTest`, `normalizeTest`, `disallowedTypes`); formato link inviti `PUBLIC_APP_URL/t/<token>`.
 - **Aperto**: un secondo acquisto dello stesso test crea una seconda copia; seed del catalogo mancante.
+
+## 2026-12-17 – API tentativi (feat/api-attempts)
+- **File**: `backend/src/routes/attempts.js`, `shared/types.ts`, `frontend/src/mocks/candidate-test.json`, `.env.example`.
+- **Decisioni**: scritture risposte/tab-switch via RPC atomiche (migrazione 003); `submit` accettato anche dopo la deadline (`submitted_at = min(now, deadline)`); chiusura automatica del tentativo scaduto al `GET`; media = signed URL da Storage (bucket `media`) oppure URL http(s) diretto lasciato invariato; `energy_wh` = durata × `SESSION_POWER_W`, `co2_g` = 0 se ultima lettura SOLAR/ECO, altrimenti rete (`GRID_CO2_G_PER_KWH`; nessuna lettura → rete); `answers` incluso in `CandidateTest`.
+- **Impatti**: migrazione `003_attempts.sql` da applicare; `shared/types.ts` cambiato (`CandidateTest.answers`) → avvisare Devis e Lorenzo; nuova env `SESSION_POWER_W`.
+- **Aperto**: nulla.
