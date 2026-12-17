@@ -7,7 +7,7 @@
 MVP di una piattaforma **green** di selezione del personale: il datore crea una posizione con un test interattivo e a tempo (anche video), invia un link al candidato, vede la classifica e la CO₂ di ogni test. Server a fotovoltaico, clienti filtrati per ATECO.
 
 ## Coordinatore
-- Coordinatore: **Claude** (sviluppatore di riferimento: _da confermare_)
+- Coordinatore: **Claude** (sviluppatore di riferimento: Mike – Michele Animobono)
 - Agenti: Claude, ChatGPT, _altro_ – uno per sviluppatore.
 
 ## Decisioni prese
@@ -84,9 +84,9 @@ Dopo il commit iniziale su `main`. Merge request piccole e frequenti; rebase su 
 
 | Sviluppatore | Agente | Branch (in ordine) |
 |---|---|---|
-| 1 – Backend: _nome_ | _agente_ | `feat/api-companies` → `feat/api-tests` → `feat/api-attempts` |
-| 2 – Frontend datore: _nome_ | _agente_ | `feat/fe-auth` → `feat/fe-dashboard` → `feat/fe-admin` |
-| 3 – Candidato + energia: _nome_ | _agente_ | `feat/fe-player` → `feat/video-spot` → `feat/energy` |
+| 1 – Backend: Mike (Michele Animobono) | Claude | `feat/api-companies` → `feat/api-tests` → `feat/api-attempts` |
+| 2 – Frontend datore: Devis Cesaretti | _da definire_ | `feat/fe-auth` → `feat/fe-dashboard` → `feat/fe-admin` |
+| 3 – Candidato + energia: Lorenzo Borzi | _da definire_ | `feat/fe-player` → `feat/video-spot` → `feat/energy` |
 | Chi finisce prima | – | `feat/seed`, `chore/docker` |
 
 ## Stato
@@ -96,7 +96,7 @@ Dopo il commit iniziale su `main`. Merge request piccole e frequenti; rebase su 
 | Progetto Supabase creato + migrazioni 001 e 002 applicate | ✅ |
 | Ambiente Docker condiviso verificato (hot reload, health, mock) | ✅ |
 | Repo GitLab | ✅ |
-| `main` protetto su GitLab | ⬜ manuale |
+| `main` protetto su GitLab | ➖ non usato: regola per convenzione (solo merge request o merge del coordinatore) |
 | Tutti i branch sopra | ⬜ |
 
 ## Flusso demo (definizione di "finito")
