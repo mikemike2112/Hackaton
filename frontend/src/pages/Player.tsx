@@ -222,10 +222,8 @@ function Runner({ test, token, onStarted }: { test: CandidateTest; token: string
     setStartErr('')
     try {
       const r = await startAttempt(token, name.trim())
-      // Test già avviato in un'altra scheda: started_at è vecchio, vale l'orologio misurato allora.
-      // ponytail: da un altro browser il countdown risulta troppo lungo (il server chiude comunque in tempo) → ora del server nella risposta di /start
-      const prev = load(token)
-      const o = prev.started_at === r.started_at ? prev.offset : Date.parse(r.started_at) - Date.now()
+      // l'orologio del server è già misurato dal GET (now): started_at può essere vecchio se il test è già avviato altrove
+      const o = MOCKS ? Date.parse(r.started_at) - Date.now() : sRef.current.offset
       clock.current.at = Date.now()
       setNow(Date.now())
       update((p) => ({ ...p, started_at: r.started_at, deadline: r.deadline, offset: Number.isFinite(o) ? o : 0 }))
