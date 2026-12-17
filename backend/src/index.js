@@ -9,13 +9,13 @@ import express from 'express';
 // .env in root repo (cwd = backend/). In Docker le variabili arrivano da env_file.
 dotenv.config({ path: resolve(process.cwd(), '../.env') });
 
-const { default: admin } = await import('./routes/admin');
-const { default: attempts } = await import('./routes/attempts');
-const { default: catalog } = await import('./routes/catalog');
-const { default: companies } = await import('./routes/companies');
-const { default: energy } = await import('./routes/energy');
-const { default: positions } = await import('./routes/positions');
-const { default: tests } = await import('./routes/tests');
+const { default: admin } = await import('./routes/admin.js');
+const { default: attempts } = await import('./routes/attempts.js');
+const { default: catalog } = await import('./routes/catalog.js');
+const { default: companies } = await import('./routes/companies.js');
+const { default: energy } = await import('./routes/energy.js');
+const { default: positions } = await import('./routes/positions.js');
+const { default: tests } = await import('./routes/tests.js');
 
 const app = express();
 app.use(express.json());

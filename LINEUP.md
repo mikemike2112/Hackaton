@@ -14,7 +14,7 @@ MVP di una piattaforma **green** di selezione del personale: il datore crea una 
 | # | Decisione | Motivo |
 |---|---|---|
 | D1 | Frontend React + Vite + TS + Tailwind | richiesto, veloce da avviare |
-| D2 | Backend **Express** + TS (tsx in dev) | il più noto al team; niente Fastify |
+| D2 | Backend **Node.js + Express** in JavaScript (ESM) | il più noto al team; niente Fastify |
 | D3 | Supabase: Postgres + Auth + Storage, **5 tabelle** (`supabase/migrations/001_init.sql`) | schema minimo, RLS su tutto |
 | D4 | Tutte le scritture passano dall'API con `service_role`; il frontend non scrive mai sul DB | le soluzioni non devono arrivare al client |
 | D5 | Candidato senza account, entra con token (`/t/:token`) | UX più semplice |
@@ -39,10 +39,10 @@ docker-compose.yml        avvio backend + frontend
 supabase/migrations/      schema DB
 shared/types.ts           tipi condivisi FE/BE  (modificare solo avvisando)
 backend/                  API Express
-  src/index.ts            avvio http/https, CORS, router
-  src/lib/supabase.ts     client service_role
-  src/middleware/auth.ts  verifica JWT Supabase
-  src/config/             plans.ts, ateco.ts
+  src/index.js            avvio http/https, CORS, router
+  src/lib/supabase.js     client service_role
+  src/middleware/auth.js  verifica JWT Supabase
+  src/config/             plans.js, ateco.js
   src/routes/             companies, tests, catalog, positions, attempts, energy
 frontend/                 React
   src/api/client.ts       chiamate API (o mock)

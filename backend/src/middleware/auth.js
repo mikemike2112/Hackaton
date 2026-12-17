@@ -1,16 +1,7 @@
-import type { NextFunction, Request, Response } from 'express';
-import { supabase } from '../lib/supabase';
+import { supabase } from '../lib/supabase.js';
 
-export interface AuthUser { id: string; role?: string }
-
-declare global {
-  namespace Express {
-    interface Request { user?: AuthUser }
-  }
-}
-
-// Verifica il JWT Supabase (Bearer) e valorizza req.user.
-export async function requireAuth(req: Request, res: Response, next: NextFunction) {
+// Verifica il JWT Supabase (Bearer) e valorizza req.user = { id, role }.
+export async function requireAuth(req, res, next) {
   const token = req.headers.authorization?.match(/^Bearer (.+)$/)?.[1];
   if (!token) return res.status(401).json({ error: 'Token mancante' });
   try {
@@ -23,7 +14,7 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
   }
 }
 
-export function requireAdmin(req: Request, res: Response, next: NextFunction) {
+export function requireAdmin(req, res, next) {
   if (req.user?.role !== 'admin') return res.status(403).json({ error: 'Solo admin' });
   next();
 }

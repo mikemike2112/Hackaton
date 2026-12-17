@@ -1,9 +1,9 @@
-import { createClient, SupabaseClient } from '@supabase/supabase-js';
+import { createClient } from '@supabase/supabase-js';
 
-let client: SupabaseClient | null = null;
+let client = null;
 
 // Lazy: senza env non crasha all'import, solo alla prima chiamata.
-export function supabase(): SupabaseClient {
+export function supabase() {
   if (client) return client;
   const { SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY } = process.env;
   if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {

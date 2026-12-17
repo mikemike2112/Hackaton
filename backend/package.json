@@ -3,10 +3,10 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "tsx watch src/index.ts",
-    "dev:docker": "nodemon -L --watch src --watch ../shared -e ts --exec tsx src/index.ts",
-    "build": "tsc --noEmit",
-    "start": "tsx src/index.ts"
+    "dev": "node --watch src/index.js",
+    "dev:docker": "nodemon -L --watch src --watch ../shared -e js --exec node src/index.js",
+    "start": "node src/index.js",
+    "check": "node --check src/index.js"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.45.0",
@@ -15,11 +15,7 @@
     "express": "^4.21.0"
   },
   "devDependencies": {
-    "@types/cors": "^2.8.17",
-    "@types/express": "^4.17.21",
-    "@types/node": "^22.0.0",
-    "nodemon": "^3.1.14",
-    "tsx": "^4.19.0",
-    "typescript": "^5.6.0"
-  }
+    "nodemon": "^3.1.14"
+  },
+  "main": "src/index.js"
 }

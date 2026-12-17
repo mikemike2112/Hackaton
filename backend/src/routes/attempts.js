@@ -1,7 +1,7 @@
 import { Router } from 'express';
 
 // Auth = token nel path. ponytail: stub 501 → implementare in feat/api-attempts
-const nope = (_req: any, res: any) => res.status(501).json({ error: 'Non implementato: feat/api-attempts' });
+const nope = (_req, res) => res.status(501).json({ error: 'Non implementato: feat/api-attempts' });
 
 const r = Router();
 r.get('/attempts/:token', nope);
