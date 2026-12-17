@@ -51,4 +51,14 @@ html { background: var(--page); color: var(--fg); }
 .bounce-small { animation: bounce-small .7s ease-in-out infinite; }
 @keyframes pop { 0% { transform: scale(.6); opacity: 0 } 100% { transform: scale(1); opacity: 1 } }
 .pop { animation: pop .5s cubic-bezier(.2,1.4,.4,1) both; }
-@media (prefers-reduced-motion: reduce) { .bounce-small, .pop { animation: none; } }
+/* Gioco del quiz (Player) */
+@keyframes hop { 0%,100% { transform: translateY(0) } 40% { transform: translateY(-14px) rotate(-6deg) } 70% { transform: translateY(0) scale(1.08, .92) } }
+.hop { animation: hop .55s ease-out both; }
+@keyframes finish-glow { 0%,100% { filter: drop-shadow(0 0 0 #BFFF00) } 50% { filter: drop-shadow(0 0 10px #BFFF00) } }
+.finish-glow { animation: finish-glow 1.2s ease-in-out infinite; }
+@keyframes timer-pulse { 0%,100% { transform: scale(1) } 50% { transform: scale(1.12) } }
+.timer-pulse { animation: timer-pulse 1s ease-in-out infinite; }
+@keyframes confetti-fall { 0% { transform: translateY(-10vh) rotate(0); opacity: 1 } 100% { transform: translateY(110vh) rotate(720deg); opacity: .8 } }
+.confetti { position: absolute; top: 0; border-radius: 2px; animation: confetti-fall 2.5s cubic-bezier(.25,.6,.5,1) both; }
+
+@media (prefers-reduced-motion: reduce) { .bounce-small, .pop, .hop, .finish-glow, .timer-pulse { animation: none; } .confetti { display: none; } }
