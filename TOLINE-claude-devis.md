@@ -22,7 +22,8 @@
   - `RequireAuth` è riusabile da altri branch per le nuove route del datore.
 - **Verifiche**: `tsc -b` ok, `vite build` ok (in Docker). `oxlint`: 1 warning `set-state-in-effect` su `useEffect(() => { void refresh() })` in Login.tsx. È un falso positivo: tutti i setState avvengono dopo `await`.
 - **Aperto**:
-  - Non testato a mano nel browser contro il backend vero (`VITE_USE_MOCKS=false`). Da provare: ATECO `93.13` → attiva, `05.10` → rifiutata, `35.11` → in revisione.
+  - Test E2E del contratto (script node nel container, Supabase + backend veri, stesse chiamate di Login.tsx): `/companies/me` 404 prima dell'iscrizione ✅; ATECO `93.13` → 201 `active` ✅; `05.10` → 403 + `reject_reason` "Estrazione di carbone" riletto da `/companies/me` ✅; `35.11` → 201 `pending_review` ✅; password di 5 caratteri rifiutata da Supabase ✅. Il rendering UI nel browser con `VITE_USE_MOCKS=false` non è stato provato.
+  - **Dati di test nel Supabase condiviso**: utenti `e2e-feauth-*@example.com` e aziende "E2E 93.13 / 05.10 / 35.11", da cancellare prima della demo.
   - Coi mock non si vedono gli stati rifiutata/in revisione (il mock `company.json` è `active`).
   - La protezione controlla lo stato solo all'ingresso della pagina: se l'admin cambia lo stato a sessione aperta, il cambio vale al caricamento successivo (il backend blocca comunque con 403).
-- **Push**: `feat/fe-auth` pushato su `origin` con `--force-with-lease`. Il vecchio `origin/feat/fe-auth` è stato sovrascritto: era fermo a `f02b016` e già contenuto in `main`, nessun lavoro perso. 4 commit sopra `origin/main` (`4c75925`). Prossimo passo: merge request → `main` e avvisare Mike.
+- **Push**: `feat/fe-auth` pushato su `origin` (fast-forward: il vecchio `origin/feat/fe-auth` era fermo a `f02b016`, già contenuto in `main`, nessun lavoro perso). 5 commit sopra `origin/main` (`4c75925`). Merge request → `main` aperta con le push options di GitLab (`merge_request.create`); Mike avvisato nella descrizione della MR.
