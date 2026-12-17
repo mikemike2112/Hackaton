@@ -105,13 +105,17 @@ export default function PositionCard({ position, test }: { position: Position; t
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
                 <thead className="text-green-900/60">
-                  <tr><th className="py-1">#</th><th>Candidato</th><th>Punteggio</th><th>Tempo</th><th>Cambi scheda</th><th>CO₂</th></tr>
+                  <tr><th className="py-1">#</th><th>Candidato</th><th>Punteggio</th><th>Tempo</th><th>Cambi scheda</th><th>CO₂</th><th>Certificato</th></tr>
                 </thead>
                 <tbody>
                   {results.map((r, i) => (
                     <tr key={r.email + i} className="border-t border-green-100">
                       <td className="py-1">{r.score === null ? '–' : i + 1}</td>
-                      <td>{r.email}</td>
+                      <td>
+                        {r.candidate_name
+                          ? <><span className="font-semibold">{r.candidate_name}</span><br /><span className="text-xs text-green-900/60">{r.email}</span></>
+                          : r.email}
+                      </td>
                       <td>
                         {r.score === null
                           ? <span className="text-green-900/50">{r.submitted_at ? '–' : 'in attesa'}</span>
@@ -120,6 +124,11 @@ export default function PositionCard({ position, test }: { position: Position; t
                       <td>{r.duration_ms === null ? '–' : mmss(r.duration_ms)}</td>
                       <td className={r.tab_switches > 2 ? 'font-semibold text-amber-700' : ''}>{r.tab_switches}</td>
                       <td>{r.co2_g === null ? '–' : `${r.co2_g.toFixed(2)} g`}</td>
+                      <td>
+                        {r.cert_code
+                          ? <a className="text-green-700 underline" href={`/cert/${encodeURIComponent(r.cert_code)}`} target="_blank" rel="noopener noreferrer">Certificato</a>
+                          : '–'}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
