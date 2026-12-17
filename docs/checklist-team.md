@@ -6,23 +6,23 @@ Fonti: CLAUDE.md (architettura e implementazione) e brief-business-plan.md.
 # 1. SVILUPPO
 
 ## 1.1 Primo commit (tutti insieme, su `main`, prima di dividersi)
-- [ ] Creare la repo su GitLab (git.iisve.it) e aggiungere i membri
-- [ ] Struttura cartelle: `frontend/` (Vite + React + TS + Tailwind), `backend/` (Node + Express/Fastify), `supabase/migrations/`, `shared/`
-- [ ] `.gitignore` (node_modules, .env, certificati), `.env.example` con tutte le variabili
-- [ ] Migrazione `001_init.sql`: 5 tabelle (companies, tests, positions, attempts, energy_readings), indici, RLS
-- [ ] `shared/types.ts`: tipi di Test, Question (mc, tf, video_mc, video_spot), Attempt, EnergyState
-- [ ] Contratto API (tabella endpoint di CLAUDE.md) scritto in `LINEUP.md`: da qui ognuno lavora in parallelo
-- [ ] Mock JSON delle risposte API in `frontend/src/mocks/`: il frontend parte senza aspettare il backend
-- [ ] Certificati HTTPS locali con mkcert
-- [ ] `LINEUP.md` con obiettivo, architettura, coordinatore e assegnazione dei branch
-- [ ] Progetto Supabase creato; chiavi solo in `.env` (service_role solo nel backend)
-- [ ] Proteggere `main`: si entra solo tramite merge request
+- [x] Creare la repo su GitLab (git.iisve.it) e aggiungere i membri
+- [x] Struttura cartelle: `frontend/` (Vite + React + TS + Tailwind), `backend/` (Node + Express/Fastify), `supabase/migrations/`, `shared/`
+- [x] `.gitignore` (node_modules, .env, certificati), `.env.example` con tutte le variabili
+- [x] Migrazione `001_init.sql`: 5 tabelle (companies, tests, positions, attempts, energy_readings), indici, RLS (+ `002_grants.sql`)
+- [x] `shared/types.ts`: tipi di Test, Question (mc, tf, video_mc, video_spot), Attempt, EnergyState
+- [x] Contratto API (tabella endpoint di CLAUDE.md) scritto in `LINEUP.md`: da qui ognuno lavora in parallelo
+- [x] Mock JSON delle risposte API in `frontend/src/mocks/`: il frontend parte senza aspettare il backend
+- [ ] Certificati HTTPS locali con mkcert — facoltativo: di default si usa HTTP
+- [x] `LINEUP.md` con obiettivo, architettura, coordinatore e assegnazione dei branch
+- [x] Progetto Supabase creato; chiavi solo in `.env` (service_role solo nel backend)
+- [x] ~~Proteggere `main`~~ — non usato: regola per convenzione (solo merge request o merge del coordinatore)
 
 ## 1.2 Branch (dopo il primo commit)
 Regola: un branch per area, merge request piccole e frequenti su `main`, rebase su `main` almeno ogni 2-3 ore. Nessuno modifica lo schema DB o `shared/types.ts` senza avvisare gli altri.
 
 **Sviluppatore 1 – Backend**
-- [ ] `feat/api-companies`: iscrizione azienda, screening ATECO (block/review/active), verifica JWT Supabase
+- [x] `feat/api-companies`: iscrizione azienda, screening ATECO (block/review/active), verifica JWT Supabase — fatto e su `main`
 - [ ] `feat/api-tests`: lista/creazione test con gating per piano, acquisto pacchetto = copia del test del catalogo, posizioni, inviti con token
 - [ ] `feat/api-attempts`: start (deadline dal server), salvataggio risposta atomico con controllo timer, submit, punteggio lato server (incluso `video_spot` con tolleranza), rimozione delle risposte corrette verso il candidato, classifica
 
@@ -38,7 +38,7 @@ Regola: un branch per area, merge request piccole e frequenti su `main`, rebase 
 
 **Condiviso (chi finisce prima)**
 - [ ] `feat/seed`: pacchetti Personal Trainer e Installatore fotovoltaico (domande jsonb + video WebM leggeri), un'azienda accettata e una rifiutata per la demo
-- [ ] `chore/docker`: docker-compose per avviare tutto con un comando
+- [x] `chore/docker`: docker-compose per avviare tutto con un comando — fatto nel commit iniziale (hot reload, `scripts\dev.ps1`)
 
 ## 1.3 Integrazione e qualità
 - [ ] Sostituire i mock del frontend con le chiamate reali
@@ -46,8 +46,8 @@ Regola: un branch per area, merge request piccole e frequenti su `main`, rebase 
 - [ ] Verificare che nessuna risposta corretta compaia nella rete del browser del candidato
 - [ ] Verificare il rifiuto delle risposte dopo la deadline
 - [ ] Verificare la RLS: un'azienda non vede i dati di un'altra
-- [ ] Nessun segreto nella repo (controllare la cronologia dei commit)
-- [ ] README con istruzioni di avvio
+- [x] Nessun segreto nella repo (controllare la cronologia dei commit)
+- [x] README con istruzioni di avvio
 
 ## 1.4 Flusso demo (deve funzionare dall'inizio alla fine)
 - [ ] Un'azienda si iscrive e viene accettata; una di settore inquinante viene rifiutata
@@ -58,7 +58,7 @@ Regola: un branch per area, merge request piccole e frequenti su `main`, rebase 
 
 ## 1.5 Materiale tecnico da consegnare
 - [ ] Diagramma dell'architettura software (da CLAUDE.md, sezione 3)
-- [ ] Schema del database
+- [x] Schema del database — `docs/schema-concettuale-db.png` (E-R concettuale)
 - [ ] Mockup dell'interfaccia: dashboard datore, player candidato, dashboard energia, iscrizione azienda
 - [ ] Codice su GitLab con tutti i branch integrati in `main`
 

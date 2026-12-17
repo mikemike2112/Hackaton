@@ -97,7 +97,8 @@ Dopo il commit iniziale su `main`. Merge request piccole e frequenti; rebase su 
 | Ambiente Docker condiviso verificato (hot reload, health, mock) | ✅ |
 | Repo GitLab | ✅ |
 | `main` protetto su GitLab | ➖ non usato: regola per convenzione (solo merge request o merge del coordinatore) |
-| Tutti i branch sopra | ⬜ |
+| `feat/api-companies` (merged in `main`) | ✅ |
+| Altri branch | ⬜ in corso |
 
 ## Flusso demo (definizione di "finito")
 1. Un'azienda si iscrive ed è accettata; una di settore inquinante è rifiutata.
