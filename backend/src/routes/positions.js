@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabase.js';
 import { requireAuth } from '../middleware/auth.js';
 import { requireActiveCompany } from '../middleware/company.js';
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const dbError = (res, where, error) => {
   console.error(`[positions] ${where}`, error);
@@ -19,6 +20,29 @@ async function ownPosition(id, companyId) {
   return data ?? null;
 }
 
+// InterviewRequest[] delle posizioni date (già verificate), più recenti prima.
+// Esportata: la usa anche PATCH /interview-requests/:id (boosts.js).
+export async function requestsOf(positions) {
+  const must = ({ data, error }) => { if (error) throw error; return data; };
+  const rows = must(await supabase().from('interview_requests').select('*')
+    .in('position_id', positions.map((p) => p.id)).order('created_at', { ascending: false }));
+  if (!rows.length) return [];
+  const att = must(await supabase().from('attempts').select('cert_code, position_id').in('cert_code', rows.map((x) => x.cert_code)));
+  const certPos = must(await supabase().from('positions').select('id, test_id').in('id', att.map((a) => a.position_id)));
+  const tests = must(await supabase().from('tests').select('id, title, source_id').in('id', certPos.map((p) => p.test_id)));
+  const srcIds = tests.map((t) => t.source_id).filter(Boolean);
+  const src = srcIds.length ? must(await supabase().from('tests').select('id, title').in('id', srcIds)) : [];
+  const title = (code) => {
+    const t = tests.find((x) => x.id === certPos.find((p) => p.id === att.find((a) => a.cert_code === code)?.position_id)?.test_id);
+    return src.find((x) => x.id === t?.source_id)?.title ?? t?.title ?? '';
+  };
+  return rows.map((x) => ({
+    id: x.id, position_id: x.position_id, position_title: positions.find((p) => p.id === x.position_id).title,
+    cert_code: x.cert_code, boost_title: title(x.cert_code), candidate_name: x.candidate_name,
+    email: x.email, message: x.message, status: x.status, created_at: x.created_at,
+  }));
+}
+
 const r = Router();
 
 r.get('/positions', requireAuth, async (req, res) => {
@@ -31,15 +55,45 @@ r.get('/positions', requireAuth, async (req, res) => {
 r.post('/positions', requireAuth, requireActiveCompany, async (req, res) => {
   const { title, test_id } = req.body ?? {};
   if (typeof title !== 'string' || !title.trim()) return res.status(400).json({ error: 'Titolo obbligatorio' });
+  const { accepted_boosts = [], requirements = null, city = null } = req.body ?? {};
+  if (!Array.isArray(accepted_boosts) || accepted_boosts.length > 10 || accepted_boosts.some((x) => typeof x !== 'string' || !UUID.test(x))) {
+    return res.status(400).json({ error: 'accepted_boosts: massimo 10 id di test del catalogo' });
+  }
+  if (requirements !== null && (typeof requirements !== 'string' || requirements.length > 200)) {
+    return res.status(400).json({ error: 'requirements: massimo 200 caratteri' });
+  }
+  if (city !== null && (typeof city !== 'string' || city.length > 80)) {
+    return res.status(400).json({ error: 'city: massimo 80 caratteri' });
+  }
+  const boosts = [...new Set(accepted_boosts.map((x) => x.toLowerCase()))];
+  if (boosts.length) {
+    const { data: cat, error: e0 } = await supabase().from('tests').select('id').in('id', boosts).is('company_id', null);
+    if (e0) return dbError(res, 'boosts', e0);
+    if (cat.length !== boosts.length) return res.status(400).json({ error: 'accepted_boosts: id non presente nel catalogo' });
+  }
   const { data: t, error } = await supabase().from('tests').select('id, company_id').eq('id', test_id ?? '').maybeSingle();
   if (error && error.code !== '22P02') return dbError(res, 'test', error);
   if (!t) return res.status(404).json({ error: 'Test non trovato' });
   if (t.company_id === null) return res.status(400).json({ error: 'Test del catalogo: acquistalo prima' });
   if (t.company_id !== req.company.id) return res.status(404).json({ error: 'Test non trovato' });
   const { data, error: e2 } = await supabase().from('positions')
-    .insert({ company_id: req.company.id, test_id: t.id, title: title.trim() }).select().single();
+    .insert({
+      company_id: req.company.id, test_id: t.id, title: title.trim(), accepted_boosts: boosts,
+      requirements: requirements?.trim() || null, city: city?.trim() || null,
+    }).select().single();
   if (e2) return dbError(res, 'insert', e2);
   res.status(201).json(data);
+});
+
+// Richieste di colloquio ricevute per la posizione, con titolo del boost (pacchetto di catalogo se il test ne deriva)
+r.get('/positions/:id/requests', requireAuth, async (req, res) => {
+  try {
+    const pos = await ownPosition(req.params.id, req.user.id);
+    if (!pos) return res.status(404).json({ error: 'Posizione non trovata' });
+    res.json(await requestsOf([pos]));
+  } catch (e) {
+    dbError(res, 'requests', e);
+  }
 });
 
 r.post('/positions/:id/invites', requireAuth, requireActiveCompany, async (req, res) => {

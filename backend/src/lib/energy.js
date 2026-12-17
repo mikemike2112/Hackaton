@@ -1,5 +1,8 @@
-// Inverter SIMULATO per la demo (D11): stato calcolato al volo, niente collector né energy_readings.
-// ponytail: in produzione → collector Modbus + tabella energy_readings (vedi CLAUDE.md).
+// Inverter SIMULATO per la demo (D11): stato calcolato al volo; il collector lo scrive ogni 30 s
+// nel DB energia locale (SQLite, lib/energyStore.js), separato da Supabase.
+// ponytail: inverter simulato → in produzione lettura Modbus/SunSpec al posto di getEnergyState().
+import { insertReading, prune, solarShare } from './energyStore.js';
+
 let cloudSince = null; // ms epoch da quando è attiva la "nuvola"; null = sole
 
 export const setCloud = (on) => { cloudSince = on ? (cloudSince ?? Date.now()) : null; };
@@ -17,5 +20,19 @@ export function getEnergyState(now = new Date()) {
     mode = battery_pct > 20 ? 'ECO' : 'FAILOVER';
     solar_share_pct = 87 - Math.round(12 * t);
   }
+  solar_share_pct = solarShare() ?? solar_share_pct; // dalle letture reali del DB locale, se ce ne sono
   return { ts: now.toISOString(), pv_w: Math.round(pv_w), battery_pct: Math.round(battery_pct), load_w, mode, solar_share_pct };
+}
+
+// Collector: una lettura subito e poi ogni 30 s; pulizia (>30 giorni) una volta all'ora.
+export function startCollector() {
+  const tick = () => {
+    try {
+      const { solar_share_pct, ...reading } = getEnergyState();
+      insertReading(reading);
+    } catch (e) { console.error('[energy] collector', e); }
+  };
+  tick();
+  setInterval(tick, 30_000).unref();
+  setInterval(() => { try { prune(30); } catch (e) { console.error('[energy] prune', e); } }, 3600_000).unref();
 }

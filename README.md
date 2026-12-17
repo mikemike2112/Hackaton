@@ -30,7 +30,7 @@ Stesso ambiente di sviluppo per tutti (hot reload). Il DB è **un solo progetto 
 
 ## Demo
 Account, link dei pannelli, cosa provare e copione: **`DEMO.md`**.
-- `docker compose up` avvia anche il servizio `seed` (catalogo + dati demo, idempotente): riporta la demo allo stato iniziale e poi termina.
+- `docker compose --profile demo up` avvia anche il servizio `seed` (catalogo + dati demo, idempotente): riporta la demo allo stato iniziale e poi termina. Il semplice `docker compose up` NON lo avvia.
 - Account demo creati solo se `DEMO_PASSWORD` è nel `.env`.
 - Test automatico del flusso demo: `docker compose exec backend npm run e2e -- --runs 3`.
 - Documenti: `docs/architettura.md`, `docs/business-plan.md`, `docs/pitch.md`, screenshot in `docs/mockup/`.

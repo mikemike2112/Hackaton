@@ -1,5 +1,5 @@
 // Seed della DEMO: account, aziende, posizioni, classifica e inviti pronti da provare.
-// Uso: npm run seed:demo (dopo npm run seed)  |  Docker: parte da solo col servizio `seed` di docker-compose.
+// Uso: npm run seed:demo (dopo npm run seed)  |  Docker: `docker compose --profile demo up` (servizio `seed`).
 // Idempotente e "di reset": ogni avvio riporta i dati demo allo stato iniziale
 // (aziende in revisione di nuovo in revisione, inviti dei candidati demo di nuovo da fare).
 // Password di tutti gli account demo: DEMO_PASSWORD nel .env (vuota = account demo non creati).
@@ -20,15 +20,17 @@ const db = supabase();
 const must = ({ data, error }) => { if (error) throw error; return data; };
 
 // --- Account ---
+// Nomi chiaramente fittizi ("Demo …"): nessun riferimento ad attività reali.
 const ADMIN = 'admin.clauders@example.com';
 const COMPANIES = [
   // email, azienda, P.IVA, ATECO, piano. Lo stato lo decide screenAteco come nell'iscrizione vera.
-  { email: 'datore.greenfit@example.com', name: 'GreenFit Palestre Srl', vat: '04120350421', ateco: '93.13', plan: 'platform_pack' },
-  { email: 'datore.solare@example.com', name: 'Solare Adriatico Srl', vat: '02871640423', ateco: '35.11', plan: 'platform' },
-  { email: 'datore.vento@example.com', name: 'Vento Appennino Energia Srl', vat: '03345870428', ateco: '35.11', plan: 'standard' },
-  { email: 'datore.fossile@example.com', name: 'Carbonfossile Estrazioni Spa', vat: '05519230421', ateco: '05.10', plan: 'platform' },
+  { email: 'datore.greenfit@example.com', name: 'Demo Fit Palestre Srl', vat: '04120350421', ateco: '93.13', plan: 'platform_pack' },
+  { email: 'datore.solare@example.com', name: 'Demo Solare Srl', vat: '02871640423', ateco: '35.11', plan: 'platform' },
+  { email: 'datore.vento@example.com', name: 'Demo Vento Srl', vat: '03345870428', ateco: '35.11', plan: 'standard' },
+  { email: 'datore.fossile@example.com', name: 'Demo Carbone Estrazioni Spa', vat: '05519230421', ateco: '05.10', plan: 'platform' },
+  { email: 'datore.gym@example.com', name: 'Demo Gym Ancona Srl', vat: '04120350432', ateco: '93.13', plan: 'platform_pack' },
+  { email: 'datore.hotel@example.com', name: 'Demo Hotel Senigallia Srl', vat: '04120350443', ateco: '55.10', plan: 'platform_pack' },
 ];
-
 let allUsers = null;
 async function findUser(email) {
   if (!allUsers) {
@@ -62,28 +64,52 @@ for (const c of COMPANIES) {
   console.log(`[seed-demo] ${c.name}: ${status}`);
 }
 const greenfit = ids['datore.greenfit@example.com'];
+const gym = ids['datore.gym@example.com'];
+const hotel = ids['datore.hotel@example.com'];
 
-// --- GreenFit: pacchetti acquistati (copia del catalogo, come POST /catalog/:id/buy) ---
-async function ownCopy(title) {
-  const found = must(await db.from('tests').select('id').eq('company_id', greenfit).eq('title', title).maybeSingle());
-  if (found) return found.id;
+// --- Pacchetti acquistati (copia del catalogo con source_id, come POST /catalog/:id/buy) ---
+const catalogId = {}; // titolo → id del test di catalogo
+async function ownCopy(company_id, title) {
   const t = must(await db.from('tests').select('*').is('company_id', null).eq('title', title).maybeSingle());
   if (!t) throw new Error(`Catalogo senza "${title}": lancia prima npm run seed`);
+  catalogId[title] = t.id;
+  const found = must(await db.from('tests').select('id').eq('company_id', company_id).eq('title', title).maybeSingle());
+  if (found) {
+    must(await db.from('tests').update({ source_id: t.id }).eq('id', found.id));
+    return found.id;
+  }
   const { title: tt, sector, duration_sec, pass_score, questions } = t;
-  return must(await db.from('tests').insert({ company_id: greenfit, title: tt, sector, duration_sec, pass_score, questions, price: null })
+  return must(await db.from('tests').insert({ company_id, source_id: t.id, title: tt, sector, duration_sec, pass_score, questions, price: null })
     .select('id').single()).id;
 }
 
-async function ensurePosition(title, test_id) {
-  const found = must(await db.from('positions').select('id').eq('company_id', greenfit).eq('title', title).maybeSingle());
-  if (found) return found.id;
-  return must(await db.from('positions').insert({ company_id: greenfit, title, test_id }).select('id').single()).id;
+// extra = { accepted_boosts, requirements, city }: aggiornati a ogni giro (reset della demo)
+async function ensurePosition(company_id, title, test_id, extra = {}) {
+  const found = must(await db.from('positions').select('id').eq('company_id', company_id).eq('title', title).maybeSingle());
+  if (found) {
+    must(await db.from('positions').update(extra).eq('id', found.id));
+    return found.id;
+  }
+  return must(await db.from('positions').insert({ company_id, title, test_id, ...extra }).select('id').single()).id;
 }
 
-const ptTest = await ownCopy('Personal Trainer – Tecnica degli esercizi');
-const demoTest = await ownCopy('Prova demo – Personal Trainer');
-const posPT = await ensurePosition('Personal trainer – sede di Jesi', ptTest);
-const posDemo = await ensurePosition('Istruttore sala pesi – prova rapida', demoTest);
+const PT = 'Personal Trainer – Tecnica degli esercizi';
+const FV = 'Installatore fotovoltaico – Sicurezza e cablaggio';
+const ptTest = await ownCopy(greenfit, PT);
+const demoTest = await ownCopy(greenfit, 'Prova demo – Personal Trainer');
+const ptGym = await ownCopy(gym, PT);
+const ptHotel = await ownCopy(hotel, PT);
+const fvHotel = await ownCopy(hotel, FV);
+const posPT = await ensurePosition(greenfit, 'Personal trainer – sede di Jesi', ptTest,
+  { accepted_boosts: [catalogId[PT]], requirements: 'Diploma ISEF o attestato PT, 1 anno di esperienza', city: 'Jesi' });
+const posDemo = await ensurePosition(greenfit, 'Istruttore sala pesi – prova rapida', demoTest,
+  { accepted_boosts: [catalogId[PT]], requirements: 'Conoscenza dei fondamentali di sala pesi', city: 'Jesi' });
+await ensurePosition(gym, 'Istruttore fitness – Ancona', ptGym,
+  { accepted_boosts: [catalogId[PT]], requirements: 'Disponibilità serale e weekend', city: 'Ancona' });
+const posHotelPT = await ensurePosition(hotel, 'Animatore fitness – resort', ptHotel,
+  { accepted_boosts: [catalogId[PT]], requirements: 'Esperienza con gruppi, inglese base', city: 'Senigallia' });
+await ensurePosition(hotel, 'Tecnico impianto fotovoltaico – manutenzione', fvHotel,
+  { accepted_boosts: [catalogId[FV]], requirements: 'Patentino sicurezza in quota', city: 'Senigallia' });
 
 // --- Classifica già pronta (candidati che hanno consegnato) + inviti da fare ---
 const ago = (min) => new Date(Date.now() - min * 60_000).toISOString();
@@ -109,10 +135,28 @@ const ATTEMPTS = [
 ];
 must(await db.from('attempts').upsert(ATTEMPTS, { onConflict: 'token' }));
 
+// --- Messaggi e richiesta di colloquio demo (rigenerati a ogni giro) ---
+const CODES = ['CLD-2026-A7F3C1', 'CLD-2026-B19E42'];
+const msg = (cert_code, company_name, body, minAgo, from_company = true) => ({ cert_code, company_name, body, from_company, sent_at: ago(minAgo) });
+must(await db.from('messages').delete().in('cert_code', CODES));
+must(await db.from('messages').insert([
+  msg('CLD-2026-A7F3C1', 'Demo Gym Ancona Srl', 'Ciao Anna, ha esperienza come istruttore in sala?', 300),
+  msg('CLD-2026-A7F3C1', 'Demo Gym Ancona Srl', 'Sì, due anni in una palestra di Jesi.', 280, false),
+  msg('CLD-2026-A7F3C1', 'Demo Gym Ancona Srl', 'Perfetto. Possiamo sentirci per un colloquio questa settimana?', 260),
+  msg('CLD-2026-B19E42', 'Demo Hotel Senigallia Srl', 'Buongiorno Luca, il suo certificato ci interessa per il resort.', 200),
+  msg('CLD-2026-B19E42', 'Demo Hotel Senigallia Srl', 'È disponibile da giugno?', 190),
+  msg('CLD-2026-B19E42', 'Demo Gym Ancona Srl', 'Possiamo sentirci per un colloquio?', 120),
+]));
+must(await db.from('interview_requests').delete().in('cert_code', CODES));
+must(await db.from('interview_requests').insert({
+  position_id: posHotelPT, cert_code: 'CLD-2026-B19E42', candidate_name: 'Luca Verdi', email: 'luca.verdi@example.com',
+  message: 'Sono interessato alla posizione, disponibile da giugno.', status: 'pending',
+}));
+
 console.log(`[seed-demo] pronto. Password di tutti gli account: DEMO_PASSWORD del .env
   Home               ${APP}/
   Admin CLAUDERS     ${APP}/login  →  ${ADMIN}
-  Azienda GreenFit   ${APP}/login  →  datore.greenfit@example.com
+  Azienda Demo Fit   ${APP}/login  →  datore.greenfit@example.com
   Candidato (10 min) ${APP}/t/demo-marco-rossi
   Candidato (2 min)  ${APP}/t/demo-prova
   Certificato        ${APP}/cert/CLD-2026-A7F3C1`);

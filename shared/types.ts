@@ -49,6 +49,60 @@ export interface Position {
   company_id: string;
   test_id: string;
   title: string;
+  accepted_boosts: string[]; // id di test del CATALOGO accettati come idonei (005)
+  requirements: string | null; // "Richiede: …" sulla card colloquio
+  city: string | null;
+}
+
+// --- Boost (005): certificato riutilizzabile. Il candidato non ha account: si identifica coi suoi codici CLD-…
+// GET /boosts?codes=A,B
+export interface Boost {
+  code: string; // CLD-AAAA-XXXXXX
+  boost_id: string; // id del pacchetto di catalogo d'origine (o del test, se proprio dell'azienda)
+  title: string;
+  sector: string | null;
+  company_name: string; // azienda che ha emesso il certificato
+  candidate_name: string;
+  score: number; // %
+  issued_at: string;
+}
+
+// GET /jobs?codes=A,B – posizioni pubbliche di aziende attive
+export interface Job {
+  id: string;
+  title: string;
+  company_name: string;
+  sector: string | null;
+  city: string | null;
+  requirements: string | null;
+  accepted_boosts: { id: string; title: string }[];
+  matching_codes: string[]; // miei codici che questa posizione accetta (vuoto = nessuno)
+  request_status: InterviewStatus | null; // mia richiesta già inviata
+}
+
+export type InterviewStatus = 'pending' | 'accepted' | 'declined';
+
+// POST /interview-requests (pubblico) · GET /positions/:id/requests (datore) · PATCH /interview-requests/:id (datore)
+export interface InterviewRequest {
+  id: string;
+  position_id: string;
+  position_title: string;
+  cert_code: string;
+  boost_title: string;
+  candidate_name: string;
+  email: string;
+  message: string | null;
+  status: InterviewStatus;
+  created_at: string;
+}
+
+// GET /messages?codes=A,B – chat demo (solo lettura)
+export interface Message {
+  id: string;
+  company_name: string;
+  body: string;
+  from_company: boolean;
+  sent_at: string;
 }
 
 // Risposta: v = indice opzione (mc), boolean (tf), secondi (video_spot); ms = tempo impiegato.
@@ -125,5 +179,8 @@ export interface EnergyState {
   battery_pct: number;
   load_w: number;
   mode: EnergyMode;
-  solar_share_pct: number; // % servita dal sole nelle ultime 24h
+  solar_share_pct: number; // % servita dal sole nelle ultime 24h (dalle letture del DB energia locale)
 }
+
+// GET /energy/history?hours=24 – letture del DB energia locale (SQLite), una ogni 30 s
+export type EnergyReading = Omit<EnergyState, 'solar_share_pct'>;

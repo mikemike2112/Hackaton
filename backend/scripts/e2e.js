@@ -78,7 +78,7 @@ async function run(n) {
     r = await api(a.token, 'POST', `/catalog/${pt.id}/buy`);
     ok(r.status === 201 && r.data.company_id === a.id, `2. pacchetto PT acquistato (${r.status})`);
     const copy = r.data;
-    r = await api(a.token, 'POST', '/positions', { title: `${tag} PT`, test_id: copy.id });
+    r = await api(a.token, 'POST', '/positions', { title: `${tag} PT`, test_id: copy.id, accepted_boosts: [pt.id], city: 'Jesi' });
     ok(r.status === 201, `2. posizione creata (${r.status})`);
     const pos = r.data.id;
 
@@ -112,6 +112,13 @@ async function run(n) {
     ok(r.status === 409, `3. risposta dopo la consegna → 409 (${r.status})`);
     r = await api(null, 'GET', `/certificates/${cert}`);
     ok(r.status === 200 && r.data.candidate_name === 'Bravo Candidato' && !r.text.includes('@'), `3. certificato pubblico, senza email (${r.status})`);
+
+    // Boost e colloqui (005): il certificato è un boost, la posizione lo accetta
+    r = await api(null, 'GET', `/boosts?codes=${cert}`);
+    ok(r.status === 200 && r.data.length === 1 && r.data[0].boost_id === pt.id, `3. boost dal certificato (${r.status})`);
+    r = await api(null, 'GET', `/jobs?codes=${cert}`);
+    const job = r.data?.find((j) => j.id === pos);
+    ok(r.status === 200 && job?.matching_codes.includes(cert) && !/company_id|test_id|token/.test(r.text), '3. /jobs: posizione con boost corrispondente, senza campi interni');
 
     // Deadline: risposta dopo la scadenza rifiutata, test chiuso da solo
     r = await api(null, 'POST', `/attempts/${tok.lento}/start`, { name: 'Lento Candidato' });

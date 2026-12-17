@@ -1,15 +1,32 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { FutureBanner } from '../components/app/ui'
 
-const card = 'rounded-lg border border-green-200 bg-white p-6 space-y-3'
-const button = 'rounded bg-green-700 px-4 py-2 font-semibold text-white hover:bg-green-800'
+const Sec = ({ id, title, children, tone = 'dark' }: { id: string; title: string; children: ReactNode; tone?: 'dark' | 'light' }) => (
+  <section id={id} className={`scroll-mt-24 px-5 py-20 ${tone === 'light' ? 'bg-white text-ink' : ''}`}>
+    <div className="mx-auto max-w-6xl space-y-8">
+      <h2 className="display text-3xl sm:text-5xl">{title}</h2>
+      {children}
+    </div>
+  </section>
+)
+const Card = ({ title, children, accent }: { title: string; children: ReactNode; accent?: boolean }) => (
+  <div className={`rounded-[20px] p-6 ${accent ? 'bg-lime text-ink' : 'bg-white/10 backdrop-blur'}`}>
+    <h3 className="text-xl font-semibold">{title}</h3>
+    <div className="mt-2 text-sm font-light leading-relaxed">{children}</div>
+  </div>
+)
 
-// Ingresso unico: aziende (login Supabase) e candidati (senza account, D5: entrano col link d'invito).
+const TEAM = ['Michele Animobono', 'Amira Guendouz', 'Lorenzo Borzi', 'Devis Cesaretti', 'Amir Ghouzlani', 'Alessandro Urbani']
+const DOCENTI = ['Prof.ssa Elisabetta Zingaretti', 'Prof. Matteo Arcangeli', 'Prof. Nicola Falcionelli']
+
+// Landing della startup. Mantiene l'ingresso candidato col link/codice d'invito (→ /t/:token).
 export default function Home() {
   const navigate = useNavigate()
   const [error, setError] = useState('')
+  const [cert, setCert] = useState('')
 
-  const onCandidate = (e: FormEvent<HTMLFormElement>) => {
+  const onInvite = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     const raw = String(new FormData(e.currentTarget).get('code')).trim()
     // accetta il link intero (…/t/<token>) o solo il codice
@@ -17,37 +34,144 @@ export default function Home() {
     if (!token) return setError("Incolla il link o il codice dell'invito")
     navigate(`/t/${encodeURIComponent(token)}`)
   }
+  const onCert = (e: FormEvent) => {
+    e.preventDefault()
+    const c = cert.trim()
+    if (c) navigate(`/cert/${encodeURIComponent(c)}`)
+  }
 
   return (
-    <main className="mx-auto max-w-4xl space-y-8 p-6">
-      <header className="space-y-1 text-center">
-        <h1 className="text-3xl font-bold text-green-700">CLAUDERS</h1>
-        <p className="text-green-900/70">Selezione del personale con prove pratiche, su server alimentati dal sole.</p>
+    <div className="wallpaper min-h-screen text-white">
+      <header className="sticky top-3 z-30 px-3">
+        <nav aria-label="Principale" className="mx-auto flex max-w-6xl items-center justify-between gap-3 rounded-full bg-white/15 py-2 pl-5 pr-2 shadow-[0_2px_20px_#0000001a] backdrop-blur-md">
+          <a href="#top" className="display text-lg">CLAUDERS</a>
+          <div className="hidden items-center gap-5 text-sm font-medium md:flex">
+            {[['come-funziona', 'Come funziona'], ['boosts', 'Boosts'], ['green', 'Green'], ['piani', 'Piani'], ['chi-siamo', 'Chi siamo']].map(([h, l]) => <a key={h} href={`#${h}`} className="hover:text-lime">{l}</a>)}
+          </div>
+          <div className="flex gap-2">
+            <Link to="/app" className="rounded-full bg-brand px-4 py-2 text-sm font-bold">Candidati</Link>
+            <Link to="/login" className="rounded-full bg-lime px-4 py-2 text-sm font-bold text-ink">Aziende</Link>
+          </div>
+        </nav>
       </header>
 
-      <div className="grid gap-6 md:grid-cols-2">
-        <section className={card}>
-          <h2 className="text-xl font-semibold text-green-800">Area aziende</h2>
-          <p className="text-sm text-green-900/70">
-            Accedi o registra la tua azienda: crea posizioni, invia i test ai candidati e guarda classifica e CO₂.
-          </p>
-          <Link to="/login" className={`${button} inline-block`}>Accedi come azienda</Link>
+      <main id="top">
+        {/* HERO */}
+        <section className="mx-auto grid max-w-6xl items-center gap-10 px-5 pb-20 pt-16 lg:grid-cols-[1.4fr_1fr]">
+          <div className="space-y-6">
+            <h1 className="display text-[clamp(2.5rem,8vw,6rem)] leading-[0.95]">Le competenze si dimostrano, non si dichiarano.</h1>
+            <p className="max-w-xl text-lg font-light text-white/85">Test pratici e a tempo per selezionare il personale in ogni settore, su server alimentati dal sole. Chi li supera ottiene un Boost: un certificato che vale anche presso altre aziende.</p>
+            <div className="flex flex-wrap gap-3">
+              <Link to="/login" className="display-med rounded-full bg-lime px-8 py-4 text-lg text-ink">Sono un'azienda</Link>
+              <Link to="/app" className="display-med rounded-full bg-brand px-8 py-4 text-lg">Sono un candidato</Link>
+            </div>
+            <form onSubmit={onInvite} className="max-w-md space-y-2">
+              <label htmlFor="code" className="text-sm text-white/80">Hai ricevuto un invito? Incolla link o codice</label>
+              <div className="flex gap-2">
+                <input id="code" name="code" placeholder="https://…/t/codice oppure codice" onChange={() => setError('')}
+                  className="min-w-0 flex-1 rounded-full bg-white px-4 py-3 text-ink outline-none placeholder:text-muted focus:ring-2 focus:ring-lime" />
+                <button className="rounded-full bg-white/20 px-5 font-bold backdrop-blur">Inizia</button>
+              </div>
+              {error && <p role="alert" className="text-sm text-red-300">{error}</p>}
+            </form>
+          </div>
+          <div className="mx-auto w-[260px] rounded-[40px] border-4 border-white/30 bg-black p-3 shadow-2xl">
+            <div className="wallpaper flex h-[460px] flex-col items-center justify-center gap-4 rounded-[28px] p-4 text-center">
+              <img src="/figma/nav-boosts.png" alt="" className="bounce-small h-14 w-auto invert" />
+              <p className="display text-2xl">Boost ottenuto!</p>
+              <div className="h-2 w-full overflow-hidden rounded-full bg-white/20"><div className="h-full w-full bg-lime" /></div>
+              <p className="text-xs text-white/70">Il tuo futuro è la nostra impresa</p>
+            </div>
+          </div>
         </section>
 
-        <form className={card} onSubmit={onCandidate}>
-          <h2 className="text-xl font-semibold text-green-800">Area candidati</h2>
-          <p className="text-sm text-green-900/70">Non serve un account: incolla il link o il codice che hai ricevuto.</p>
-          <label htmlFor="code" className="sr-only">Link o codice dell'invito</label>
-          <input id="code" name="code" className="w-full rounded border border-green-300 px-3 py-2"
-            placeholder="https://…/t/codice oppure codice" onChange={() => setError('')} />
-          {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
-          <button className={button}>Inizia il test</button>
-        </form>
-      </div>
+        <Sec id="problema" title="Il problema">
+          <div className="grid gap-4 md:grid-cols-3">
+            <Card title="I CV non provano nulla">Ognuno scrive di saper fare tutto. Chi assume deve fidarsi di parole.</Card>
+            <Card title="I colloqui costano tempo">Decine di incontri per scoprire, alla fine, chi sa davvero lavorare.</Card>
+            <Card title="Il candidato riparte da zero">Ogni azienda rifà il suo test: la stessa competenza va dimostrata mille volte.</Card>
+          </div>
+        </Sec>
 
-      <p className="text-center text-sm text-green-900/60">
-        Hai un codice certificato? Verificalo su <code>/cert/&lt;codice&gt;</code>.
-      </p>
-    </main>
+        <Sec id="come-funziona" title="Come funziona">
+          <ol className="grid gap-4 md:grid-cols-3">
+            {[['1', 'L’azienda crea il test', 'Quiz o prove con video, a tempo. Oppure sceglie un pacchetto pronto.'], ['2', 'Il candidato riceve un link', 'Nessun account: apre il link e svolge il test, con timer deciso dal server.'], ['3', 'Classifica e certificato', 'Il datore vede la classifica e la CO₂ del test; chi supera la soglia ottiene il Boost.']].map(([n, t, d]) => (
+              <li key={n}><Card title={`${n}. ${t}`}>{d}</Card></li>
+            ))}
+          </ol>
+        </Sec>
+
+        <Sec id="video" title="Ferma il video sull'errore">
+          <div className="grid items-center gap-6 md:grid-cols-2">
+            <p className="text-lg font-light text-white/85">Il candidato guarda un video di lavoro vero, un montaggio o un esercizio, e mette in pausa nell’istante in cui vede l’errore. Se è entro 1,5 secondi dal momento giusto, la risposta è corretta. Una prova pratica che nessun CV può simulare.</p>
+            <div className="rounded-[20px] bg-white/10 p-5 backdrop-blur">
+              <div className="flex h-32 items-center justify-center rounded-xl bg-black/50 text-sm text-white/60">▶ video di montaggio</div>
+              <div className="relative mt-4 h-2 rounded-full bg-white/20"><span className="absolute left-[62%] top-1/2 h-5 w-5 -translate-y-1/2 rounded-full bg-lime" /></div>
+              <p className="mt-3 text-center text-sm font-semibold">Errore qui!</p>
+            </div>
+          </div>
+        </Sec>
+
+        <Sec id="boosts" title="Boosts: lo superi una volta, lo usi ovunque">
+          <div className="grid items-center gap-6 md:grid-cols-2">
+            <div className="space-y-3 text-lg font-light text-white/85">
+              <p>Superato il test, ricevi un certificato con codice. Il codice è il tuo portafoglio: niente account da creare.</p>
+              <p>Altre aziende possono accettare il tuo Boost come requisito: ti candidi al colloquio con un tocco, senza rifare il test.</p>
+              <Link to="/app" className="display-med inline-block rounded-full bg-lime px-6 py-3 text-ink">Apri l’app candidato</Link>
+            </div>
+            <FutureBanner />
+          </div>
+        </Sec>
+
+        <Sec id="green" title="Green, davvero">
+          <div className="grid gap-4 md:grid-cols-3">
+            <Card title="Server a energia solare" accent>Fotovoltaico + batteria. SOLAR: col sole girano anche i lavori pesanti. ECO: a batteria, solo i test in corso. FAILOVER: batteria critica, il traffico passa su un cloud 100% rinnovabile.</Card>
+            <Card title="Clienti selezionati">All’iscrizione screening ESG su P.IVA e codice ATECO: i settori inquinanti sono rifiutati con motivo, i casi dubbi li valuta un admin.</Card>
+            <Card title="CO₂ per ogni test">Misuriamo energia e CO₂ di ogni tentativo e le mostriamo al cliente, con il badge «servito al X% dal sole».</Card>
+          </div>
+        </Sec>
+
+        <Sec id="pacchetti" title="Pacchetti pronti">
+          <div className="grid gap-4 md:grid-cols-2">
+            <Card title="Personal Trainer · 299 €">Video di esercizi, scelta multipla a 10 opzioni di cui una «Nessun errore».</Card>
+            <Card title="Installatore fotovoltaico · 349 €">Video di montaggio: riconosci gli errori di sicurezza e di cablaggio.</Card>
+          </div>
+        </Sec>
+
+        <Sec id="piani" title="Piani">
+          <div className="grid gap-4 md:grid-cols-3">
+            <Card title="Standard · 45 €/mese">Quiz uguale per tutti i settori: domande a scelta multipla e vero/falso.</Card>
+            <Card title="Piattaforma · 139 €/mese" accent>Builder completo, domande con video e «ferma il video sull’errore».</Card>
+            <Card title="Piattaforma + pacchetti">139 €/mese + 299–349 € a pacchetto. Acquisti i nostri test pronti.</Card>
+          </div>
+        </Sec>
+
+        <Sec id="chi-siamo" title="Chi siamo">
+          <p className="max-w-2xl text-lg font-light text-white/85">Progetto nato in 24 ore all’hackathon. Team CLAUDERS, IIS “Marconi Pieralisi”, Jesi – Lab. Informatica 1.</p>
+          <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            {TEAM.map((m) => <li key={m} className="rounded-full bg-white/10 px-4 py-2 backdrop-blur">{m}</li>)}
+          </ul>
+          <p className="text-sm text-white/70">Docenti: {DOCENTI.join(' · ')}</p>
+        </Sec>
+      </main>
+
+      <footer className="border-t border-white/15 px-5 py-10">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-end justify-between gap-6">
+          <form onSubmit={onCert} className="space-y-2">
+            <label htmlFor="cert" className="text-sm text-white/80">Verifica un certificato</label>
+            <div className="flex gap-2">
+              <input id="cert" value={cert} onChange={(e) => setCert(e.target.value)} placeholder="CLD-2026-ABC123"
+                className="rounded-full bg-white px-4 py-2 text-ink outline-none placeholder:text-muted" />
+              <button className="rounded-full bg-lime px-4 font-bold text-ink">Verifica</button>
+            </div>
+          </form>
+          <nav aria-label="Link" className="flex gap-4 text-sm">
+            <Link to="/login" className="hover:text-lime">Area aziende</Link>
+            <Link to="/app" className="hover:text-lime">App candidato</Link>
+          </nav>
+          <p className="display text-sm">CLAUDERS</p>
+        </div>
+      </footer>
+    </div>
   )
 }

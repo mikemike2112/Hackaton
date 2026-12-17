@@ -1,1 +1,31 @@
 @import "tailwindcss";
+
+@theme {
+  --color-ink: #111015;
+  --color-brand: #2547E7;
+  --color-lime: #BFFF00;
+  --color-sky: #04CBF9;
+  --color-muted: #C3C3C3;
+  --font-display: "Archivo", system-ui, sans-serif;
+  --font-sans: "Archivo", system-ui, sans-serif;
+}
+
+/* Titoli "SF Pro Expanded": Archivo con asse larghezza al massimo */
+.display { font-family: var(--font-display); font-stretch: 125%; font-weight: 900; letter-spacing: -0.01em; }
+.display-thin { font-family: var(--font-display); font-stretch: 125%; font-weight: 100; }
+.display-reg { font-family: var(--font-display); font-stretch: 125%; font-weight: 400; }
+.display-med { font-family: var(--font-display); font-stretch: 125%; font-weight: 500; }
+
+/* Sfondo schermate candidato */
+.wallpaper {
+  background: linear-gradient(to bottom, transparent 46%, #000 100%), url(/figma/wallpaper.jpg) center / cover fixed, #000;
+}
+.fade-x { mask-image: linear-gradient(to right, transparent 0, #000 16px, #000 calc(100% - 24px), transparent 100%); }
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+
+@keyframes bounce-small { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-8px) } }
+.bounce-small { animation: bounce-small .7s ease-in-out infinite; }
+@keyframes pop { 0% { transform: scale(.6); opacity: 0 } 100% { transform: scale(1); opacity: 1 } }
+.pop { animation: pop .5s cubic-bezier(.2,1.4,.4,1) both; }
+@media (prefers-reduced-motion: reduce) { .bounce-small, .pop { animation: none; } }

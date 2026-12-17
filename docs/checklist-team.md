@@ -120,3 +120,8 @@ Copione, risposte e proposta dei ruoli: `docs/pitch.md`. Copione della demo: `DE
 - [ ] Divisione dei ruoli sul palco
 - [ ] Almeno 2 prove complete cronometrate (15 min totali)
 - [ ] PC della demo pronto: servizi avviati, dati di seed caricati, connessione verificata
+- [ ] Demo con un database verosimile (aziende, posizioni, candidati e risultati realistici) e reso persistente prima della presentazione: niente reset automatico del seed
+
+# 4. PUNTI DA INSERIRE NELLA PRESENTAZIONE
+
+- [ ] Evidenziare la sicurezza con JWT: token di Supabase Auth verificato dal backend su ogni endpoint protetto, scadenza breve, `service_role` solo lato server, RLS su ogni tabella, candidato senza account con token d'invito monouso

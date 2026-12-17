@@ -16,7 +16,9 @@ const { default: attempts } = await import('./routes/attempts.js');
 const { default: catalog } = await import('./routes/catalog.js');
 const { default: certificates } = await import('./routes/certificates.js');
 const { default: companies } = await import('./routes/companies.js');
+const { default: boosts } = await import('./routes/boosts.js');
 const { default: energy } = await import('./routes/energy.js');
+const { startCollector } = await import('./lib/energy.js');
 const { default: positions } = await import('./routes/positions.js');
 const { default: tests } = await import('./routes/tests.js');
 
@@ -28,6 +30,8 @@ app.use((_req, res, next) => {
 });
 // Pentest M2: il codice certificato è corto (3 byte) → niente forza bruta sull'endpoint pubblico
 app.use('/certificates', rateLimit(30, 60_000));
+// Come M2: Boost/colloqui/messaggi sono pubblici e accettano codici certificato → stesso freno alla forza bruta
+app.use(['/boosts', '/jobs', '/messages', '/interview-requests'], rateLimit(60, 60_000));
 // Pentest M1: la nuvola cambia lo stato energia di tutti → solo utenti autenticati (GET resta pubblico)
 app.post('/energy/cloud', rateLimit(20, 60_000), requireAuth);
 app.use(express.json());
@@ -35,7 +39,9 @@ app.use(express.json());
 app.use(cors({ origin: process.env.CORS_ORIGIN?.split(',').map((s) => s.trim()) }));
 
 app.get('/health', (_req, res) => res.json({ ok: true }));
-for (const r of [companies, tests, catalog, positions, admin, attempts, certificates, energy]) app.use(r);
+for (const r of [companies, tests, catalog, positions, admin, attempts, certificates, boosts, energy]) app.use(r);
+
+startCollector();
 
 const port = Number(process.env.PORT) || 3001;
 const { TLS_CERT, TLS_KEY } = process.env;

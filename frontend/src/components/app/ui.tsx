@@ -1,0 +1,153 @@
+import { type ReactNode } from 'react'
+import type { Boost, Job } from '../../../../shared/types'
+
+export const IMG = '/figma/'
+
+export function Ring({ pct, color = '#2547E7', size = 28 }: { pct: number; color?: string; size?: number }) {
+  const r = 11, c = 2 * Math.PI * r
+  return (
+    <svg width={size} height={size} viewBox="0 0 28 28" role="img" aria-label={`${pct}%`} className="shrink-0">
+      <circle cx="14" cy="14" r={r} fill="none" stroke="#d9d9d9" strokeWidth="3.5" />
+      <circle cx="14" cy="14" r={r} fill="none" stroke={color} strokeWidth="3.5" strokeLinecap="round"
+        strokeDasharray={`${(c * pct) / 100} ${c}`} transform="rotate(-90 14 14)" />
+    </svg>
+  )
+}
+
+export function SearchBar({ value, onChange, placeholder }: { value: string; onChange: (v: string) => void; placeholder: string }) {
+  return (
+    <label className="flex h-12 items-center gap-3 rounded-full bg-white/90 px-4 shadow backdrop-blur">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2547E7" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true">
+        <circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" />
+      </svg>
+      <span className="sr-only">Cerca</span>
+      <input value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder}
+        className="min-w-0 flex-1 bg-transparent text-base text-ink outline-none placeholder:text-muted" />
+    </label>
+  )
+}
+
+const COLORS = ['#2547E7', '#0E8F6B', '#C2410C', '#7C3AED', '#BE185D', '#0369A1']
+export function Avatar({ name, size = 56 }: { name: string; size?: number }) {
+  const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase() || '?'
+  const bg = COLORS[[...name].reduce((a, c) => a + c.charCodeAt(0), 0) % COLORS.length]
+  return (
+    <div aria-hidden="true" className="flex shrink-0 items-center justify-center rounded-full font-semibold text-white"
+      style={{ width: size, height: size, background: bg, fontSize: size / 2.6 }}>{initials}</div>
+  )
+}
+
+export const CATS = [
+  { label: 'Ristorazione', img: 'cat-ristorazione.jpg', key: 'ristor' },
+  { label: 'Elettricità', img: 'cat-elettricita.jpg', key: 'elettric' },
+  { label: 'Sanità', img: 'cat-sanita.jpg', key: 'sanit' },
+  { label: 'Informatica', img: 'cat-informatica.jpg', key: 'inform' },
+  { label: 'Fitness', img: 'cat-5.jpg', key: 'fitness' },
+  { label: 'Energia', img: 'cat-6.jpg', key: 'energia' },
+]
+
+export function CategoryRow({ active, onPick }: { active: string; onPick: (key: string) => void }) {
+  return (
+    <div className="fade-x no-scrollbar -mx-5 flex gap-3 overflow-x-auto px-5 pb-1">
+      {CATS.map((c) => (
+        <button key={c.key} type="button" aria-pressed={active === c.key} onClick={() => onPick(active === c.key ? '' : c.key)}
+          className={`w-[89px] shrink-0 overflow-hidden rounded-[9px] bg-white text-left ${active === c.key ? 'ring-2 ring-lime' : ''}`}>
+          <img src={IMG + c.img} alt="" className="h-[44px] w-full object-cover" loading="lazy" />
+          <span className="block py-1 text-center text-[11px] font-semibold text-sky">{c.label}</span>
+        </button>
+      ))}
+    </div>
+  )
+}
+
+export function jobPhoto(j: Job, i = 0) {
+  const t = `${j.title} ${j.sector ?? ''}`.toLowerCase()
+  if (/camerier|sala|ristor/.test(t)) return 'job-cameriere.jpg'
+  if (/cuoc|cucina|chef/.test(t)) return 'job-aiutocuoco.jpg'
+  if (/elettric|fotovolt|energia|install/.test(t)) return 'job-elettricista.jpg'
+  if (/commess|vendit|negozio/.test(t)) return 'job-commesso.jpg'
+  return ['job-commesso.jpg', 'job-cameriere.jpg', 'job-aiutocuoco.jpg', 'job-elettricista.jpg'][i % 4]
+}
+
+const STATUS = { pending: 'Richiesta inviata', accepted: 'Accettata', declined: 'Rifiutata' }
+
+export function JobCard({ job, index, onApply }: { job: Job; index: number; onApply: (j: Job) => void }) {
+  const ok = job.matching_codes.length > 0
+  const pct = ok ? 100 : 10 + ((job.id.length * 7 + index * 9) % 21)
+  const st = job.request_status
+  return (
+    <article className="flex h-[296px] w-[137px] shrink-0 flex-col overflow-hidden rounded-[10px] bg-white shadow-[0_4px_4.5px_#00000057]">
+      <div className="relative h-[61%] shrink-0">
+        <img src={IMG + jobPhoto(job, index)} alt="" className="h-full w-full object-cover shadow-[inset_0_-20px_20px_-10px_#0006]" loading="lazy" />
+        <div className="absolute right-2 top-2 flex flex-col items-end gap-1 text-[11px] text-white">
+          <span className="flex items-center gap-1"><img src={IMG + 'heart-white.svg'} alt="" className="h-3" />{12 + index * 5}</span>
+          <span className="flex items-center gap-1"><img src={IMG + 'share.png'} alt="" className="h-3 invert" />{3 + index}</span>
+        </div>
+      </div>
+      <div className="flex flex-1 flex-col gap-0.5 p-2 text-ink">
+        <div className="flex items-start gap-1">
+          <h3 className="line-clamp-2 flex-1 text-[14px] font-semibold leading-tight">{job.title}</h3>
+          <Ring pct={pct} size={22} />
+        </div>
+        <p className="line-clamp-1 text-[10px] font-light"><b className="font-semibold">Richiede:</b> {job.requirements ?? job.accepted_boosts.map((b) => b.title).join(', ')}</p>
+        <p className="flex items-center gap-1 text-[11px] font-light"><img src={IMG + 'pin.png'} alt="" className="h-3" />{job.city ?? '—'}</p>
+        <button type="button" onClick={() => onApply(job)} disabled={!ok && !st}
+          className="mt-auto h-7 rounded-[5px] bg-brand text-[13px] font-bold text-white disabled:bg-brand/40">
+          {st ? STATUS[st] : 'Candidati'}
+        </button>
+      </div>
+    </article>
+  )
+}
+
+export function dm(iso: string) {
+  const d = new Date(iso)
+  return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`
+}
+
+export function BoostCard({ boost }: { boost: Boost }) {
+  return (
+    <div>
+      <p className="display-reg mb-1 text-xl text-white">{dm(boost.issued_at)}</p>
+      <article className="flex h-[120px] overflow-hidden rounded-[20px] bg-white">
+        <img src={IMG + 'boost.png'} alt="" className="w-[36%] object-cover" />
+        <div className="flex min-w-0 flex-1 flex-col p-3 text-ink">
+          <div className="flex items-start gap-2">
+            <div className="min-w-0 flex-1">
+              <h3 className="line-clamp-2 text-base font-semibold leading-tight">{boost.title}</h3>
+              <p className="truncate text-[10px] font-light">{boost.company_name}{boost.sector ? ` · ${boost.sector}` : ''}</p>
+            </div>
+            <div className="flex flex-col items-end text-[11px]">
+              <span className="flex items-center gap-1"><img src={IMG + 'heart-dark.svg'} alt="" className="h-3" />{boost.score}%</span>
+              <span className="flex items-center gap-1"><img src={IMG + 'people.png'} alt="" className="h-3" />1</span>
+            </div>
+          </div>
+          <a href={`/cert/${encodeURIComponent(boost.code)}`} className="mt-auto flex h-8 items-center justify-center gap-1 rounded-[9px] bg-lime text-xs font-bold text-ink">
+            <img src={IMG + 'download.png'} alt="" className="h-4" />Scarica
+          </a>
+        </div>
+      </article>
+    </div>
+  )
+}
+
+export function Section({ title, light, children }: { title: string; light?: boolean; children: ReactNode }) {
+  return (
+    <section className="space-y-3">
+      <h2 className={`text-2xl text-white ${light ? 'font-light' : 'font-semibold'}`}>{title}</h2>
+      {children}
+    </section>
+  )
+}
+
+export const input = 'w-full rounded-full bg-white px-4 py-3 text-base text-ink outline-none placeholder:text-muted focus:ring-2 focus:ring-lime'
+
+// Banner "Il tuo futuro è la nostra impresa" (testo del design Figma) senza l'immagine originale, che conteneva un marchio reale
+export function FutureBanner() {
+  return (
+    <div className="relative flex aspect-[3/2] w-full items-end overflow-hidden rounded-[20px] bg-[url(/figma/wallpaper.jpg)] bg-cover bg-center p-6 shadow-lg">
+      <img src={`${IMG}nav-boosts.png`} alt="" className="absolute right-4 top-4 w-24 opacity-90 invert" />
+      <p className="display text-3xl leading-tight text-white sm:text-4xl">Il tuo futuro è la nostra impresa</p>
+    </div>
+  )
+}
