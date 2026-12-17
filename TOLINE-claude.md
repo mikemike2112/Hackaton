@@ -17,3 +17,9 @@
 - **Decisioni**: le aziende `rejected` vengono comunque salvate (traccia ESG e anti-retry: 1 account = 1 azienda, P.IVA unica); `requireActiveCompany` condiviso, da riusare in `feat/api-tests`; validazione input a mano (niente librerie).
 - **Impatti**: nuovo middleware `requireActiveCompany` (dopo `requireAuth`, valorizza `req.company`). Admin = `app_metadata.role = 'admin'`, assegnabile via SQL: `update auth.users set raw_app_meta_data = raw_app_meta_data || '{"role":"admin"}' where email = '<email>';`
 - **Aperto**: P.IVA validata solo come 11 cifre, senza cifra di controllo.
+
+## 2026-12-17 – API test, catalogo, posizioni (feat/api-tests)
+- **File**: `backend/src/lib/validateTest.js` (nuovo), `backend/src/routes/tests.js`, `catalog.js`, `positions.js`.
+- **Decisioni**: catalogo in `GET /tests` senza soluzioni (D19); gating del piano = 403, validazione = 400; posizioni solo su test propri (catalogo → 400 "acquistalo prima", test altrui → 404); token invito 24 byte `base64url`; `results` senza `token` né `answers`.
+- **Impatti**: nuovo `lib/validateTest.js` (`validateTest`, `normalizeTest`, `disallowedTypes`); formato link inviti `PUBLIC_APP_URL/t/<token>`.
+- **Aperto**: un secondo acquisto dello stesso test crea una seconda copia; seed del catalogo mancante.
