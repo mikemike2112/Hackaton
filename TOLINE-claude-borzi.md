@@ -48,3 +48,10 @@
 - **Verifica**: build ok, lint ok su `Player.tsx`, 51 controlli coi mock/client finto; prova col backend reale ok, fino alla pagina `/cert/<codice>`. Dati temporanei cancellati.
 - **Impatti su altri agenti**: da unire insieme o subito dopo `feat/certificates`: senza, il player non avvia il test (nome obbligatorio).
 - **Aperto**: mockup delle 4 schermate e diagramma dell'architettura (D26).
+
+## 2026-12-17 19:15 – Countdown corretto con test già avviato altrove
+- **File**: `frontend/src/pages/Player.tsx`. Branch `fix/player-countdown`, da `main` (dec5c3c, MR !3 già unita).
+- **Problema**: dopo "Inizia" la differenza di orologio veniva ricalcolata da `started_at`; con un test già avviato in un altro browser il countdown ripartiva da capo (60 s invece di 30 nella prova).
+- **Decisione**: si usa quella misurata da `CandidateTest.now` nel GET; `started_at` serve solo coi mock.
+- **Verifica**: difetto riprodotto prima della correzione; poi 52 controlli ok con mock/client finto, e prova col backend reale ok. Dati temporanei cancellati.
+- **Impatti su altri agenti**: nessuno; non serve più l'ora del server nella risposta di `/start`.
