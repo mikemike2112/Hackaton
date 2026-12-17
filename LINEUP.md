@@ -36,12 +36,9 @@ MVP di una piattaforma **green** di selezione del personale: il datore crea una 
 | D21 | `feat/energy` diviso: **backend a Mike** (`energy_wh`/`co2_g` in `feat/api-attempts`; simulatore, modalità, `GET /energy`, `POST /energy/cloud` in `feat/energy-api`), **frontend a Lorenzo** (scheda energia + pulsante "nuvola") | backend tutto da una parte |
 | D22 | Gli agenti scrivono **solo** nel proprio `TOLINE-<agente>.md` (es. `TOLINE-claude-devis.md`); `LINEUP.md` lo modifica solo il coordinatore | niente conflitti sul file comune |
 | D23 | `/attempts`: `media` = signed URL (bucket privato `media`) o URL http(s) diretto; `submit` accettato una volta anche dopo la deadline; il GET chiude da solo i test scaduti; `CandidateTest.answers` = risposte già salvate | richieste di feat/fe-player |
-<<<<<<< HEAD
 | D24 | Certificati: chi supera (score ≥ pass_score) riceve un certificato con codice `CLD-AAAA-XXXXXX`, verificabile da chiunque su `/cert/:code`; sul certificato il punteggio in %. Il candidato quindi scopre l'esito (supera D8 sul punteggio nascosto: resta nascosto il numero a chi non supera) | certificazione = valore per il candidato e marketing per la piattaforma |
-=======
 | D25 | **Seed catalogo** con `npm run seed` (backend, idempotente sul titolo): 2 pacchetti (PT 299 €, Fotovoltaico 349 €) + "Prova demo – Personal Trainer" (2 min, soglia 60%). Video **provvisori** CC0 da sostituire con le riprese vere | niente SQL manuale, lo lancia chiunque |
 | D26 | Lorenzo: `feat/fe-player` → `feat/video-spot` → collegamento certificati; poi **mockup + diagramma architettura** (consegne). La scheda energia è già nella dashboard di Devis; il backend energia resta a Mike (D21) | nessun lavoro duplicato, consegne coperte |
->>>>>>> main
 
 ## Regole di validazione (FE e BE devono coincidere)
 - P.IVA: esattamente 11 cifre. ATECO: `NN`, `NN.N`, `NN.NN` o `NN.NN.NN` (es. `93.13`). Piano: `standard` | `platform` | `platform_pack`.
@@ -56,7 +53,7 @@ LINEUP.md                 questo file
 TOLINE-<agente>.md        diario di ogni agente
 .env.example              tutte le variabili
 docker-compose.yml        avvio backend + frontend
-supabase/migrations/      001_init.sql (schema + RLS), 002_grants.sql (permessi Data API), 003_attempts.sql (RPC atomiche), 004_certificates.sql (nome candidato + codice certificato), seed_demo.sql (test demo, non è una migrazione)
+supabase/migrations/      001_init.sql (schema + RLS), 002_grants.sql (permessi Data API), 003_attempts.sql (RPC atomiche), 004_certificates.sql (nome candidato + codice certificato)
 shared/types.ts           tipi condivisi FE/BE  (modificare solo avvisando)
 backend/                  API Express (JavaScript ESM)
   src/index.js            avvio http/https, CORS, router
