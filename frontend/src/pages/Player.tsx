@@ -88,15 +88,6 @@ function Confetti() {
     </div>
   )
 }
-// Conto alla rovescia prima del via: parte PRIMA di avviare il test, quindi non consuma tempo del candidato.
-function Countdown({ n }: { n: number }) {
-  return (
-    <div role="status" aria-live="assertive" className="fixed inset-0 z-50 grid place-items-center bg-black/60 backdrop-blur-sm">
-      <span key={n} className="pop display text-[140px] leading-none text-lime">{n}</span>
-    </div>
-  )
-}
-
 const msg = (e: unknown) => (e instanceof Error ? e.message : 'Errore imprevisto')
 
 // Ordine casuale ma stabile per seed (token): sopravvive al refresh, cambia tra candidati. Hash FNV-1a + mulberry32.
@@ -199,7 +190,6 @@ function Runner({ test, token, onStarted }: { test: CandidateTest; token: string
   const [saveErr, setSaveErr] = useState('')
   const [submitErr, setSubmitErr] = useState('')
   const [confirming, setConfirming] = useState(false)
-  const [count, setCount] = useState<number | null>(null) // 3-2-1 prima del via
   const chain = useRef<Promise<void>>(Promise.resolve())
   const queued = useRef(new Set<string>()) // salvataggi in coda non ancora partiti
   const submitting = useRef(false)
@@ -302,11 +292,6 @@ function Runner({ test, token, onStarted }: { test: CandidateTest; token: string
     setBusy(true)
     setStartErr('')
     try {
-      for (const n of [3, 2, 1]) {
-        setCount(n)
-        await new Promise((r) => setTimeout(r, 650))
-      }
-      setCount(null)
       const r = await startAttempt(token, name.trim())
       // l'orologio del server è già misurato dal GET (now): started_at può essere vecchio se il test è già avviato altrove
       const o = sRef.current.offset
@@ -317,7 +302,6 @@ function Runner({ test, token, onStarted }: { test: CandidateTest; token: string
     } catch (e) {
       setStartErr(msg(e))
     } finally {
-      setCount(null)
       setBusy(false)
     }
   }
@@ -383,7 +367,6 @@ function Runner({ test, token, onStarted }: { test: CandidateTest; token: string
   if (!started)
     return (
       <section className="mx-auto max-w-xl space-y-5 pt-4">
-        {count !== null && <Countdown n={count} />}
         <h1 className="display text-[32px] leading-tight">{test.title}</h1>
         <p className="display-reg text-lg">{Math.round(test.duration_sec / 60)} minuti · {qs.length} domande</p>
         <ul className="list-disc space-y-1 pl-5 text-fg/85">

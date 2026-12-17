@@ -34,7 +34,8 @@ app.use('/certificates', rateLimit(30, 60_000));
 // Come M2: Boost/colloqui/messaggi sono pubblici e accettano codici certificato → stesso freno alla forza bruta
 app.use(['/boosts', '/jobs', '/messages', '/interview-requests'], rateLimit(60, 60_000));
 // Pentest M1: la nuvola cambia lo stato energia di tutti → solo utenti autenticati (GET resta pubblico)
-app.post('/jobs/:id/apply', rateLimit(10, 60_000)); // crea righe in attempts: freno più stretto
+app.post('/jobs/:id/apply', rateLimit(10, 60_000));
+app.post('/candidates/login', rateLimit(10, 60_000)); // email + codice: freno al tentativo a tappeto // crea righe in attempts: freno più stretto
 app.post('/energy/cloud', rateLimit(20, 60_000), requireAuth);
 app.use(express.json());
 // CORS_ORIGIN: lista separata da virgole

@@ -95,6 +95,10 @@ export const getJobs = (codes: string[]) => call<Job[]>('GET', `/jobs?codes=${q(
 export const requestInterview = (b: { position_id: string; cert_code: string; email: string; message?: string }) =>
   call<InterviewRequest>('POST', '/interview-requests', b)
 
+// Accedi da un altro dispositivo: email + un codice certificato → nome e tutti i codici di quell'email
+export const loginCandidate = (b: { email: string; code: string }) =>
+  call<{ name: string; email: string; codes: string[] }>('POST', '/candidates/login', b)
+
 // candidatura con test: apre il tentativo e torna il token del player /t/:token
 export const applyToJob = (positionId: string, b: { name: string; email: string }) =>
   call<{ token: string }>('POST', `/jobs/${positionId}/apply`, b)

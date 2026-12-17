@@ -11,6 +11,7 @@ export type AppCtx = {
   reload: () => void
   add: (code: string) => Promise<string | null> // null = ok, altrimenti messaggio d'errore
   resetWallet: () => void
+  syncCodes: () => void // rilegge il portafoglio (dopo Accedi)
 }
 export const useApp = () => useOutletContext<AppCtx>()
 
@@ -48,6 +49,7 @@ export default function AppLayout() {
     codes, boosts, jobs, loading, error, add,
     reload: () => setTick((t) => t + 1),
     resetWallet: () => setCodes([]),
+    syncCodes: () => setCodes(getCodes()),
   }
 
   return (

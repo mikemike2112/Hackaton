@@ -129,6 +129,32 @@ r.post('/jobs/:id/apply', async (req, res) => {
   }
 });
 
+// Accedi (altro dispositivo): niente password, l'identità è email + un certificato valido emesso a quell'email.
+// Torna nome e tutti i codici superati con la stessa email. Errore unico: non dice se esiste l'email o il codice.
+r.post('/candidates/login', async (req, res) => {
+  try {
+    const { email, code } = req.body ?? {};
+    const em = typeof email === 'string' ? email.trim().toLowerCase() : '';
+    const cd = typeof code === 'string' ? code.trim().toUpperCase() : '';
+    const no = () => res.status(401).json({ error: 'Email o codice non corretti' });
+    if (em.length > 200 || !EMAIL.test(em) || !CODE.test(cd)) return no();
+    const db = supabase();
+    // email del certificato: quella del tentativo, o quella usata per una richiesta di colloquio (link anonimi)
+    const [att] = must(await db.from('attempts').select('email').eq('cert_code', cd).limit(1));
+    const viaReq = att && att.email !== em
+      ? must(await db.from('interview_requests').select('id').eq('cert_code', cd).eq('email', em).limit(1)).length > 0
+      : false;
+    if (!att || (att.email !== em && !viaReq)) return no();
+    const others = must(await db.from('attempts').select('cert_code').eq('email', em).not('cert_code', 'is', null).limit(10));
+    const boosts = await resolveBoosts([...new Set([cd, ...others.map((a) => a.cert_code)])].slice(0, 10));
+    const mine = boosts.find((b) => b.code === cd);
+    if (!mine) return no(); // certificato non superato
+    res.json({ name: mine.candidate_name, email: em, codes: boosts.map((b) => b.code) });
+  } catch (e) {
+    fail(res, 'login')(e);
+  }
+});
+
 r.post('/interview-requests', async (req, res) => {
   try {
     const { position_id, cert_code, email, message = null } = req.body ?? {};

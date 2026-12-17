@@ -68,3 +68,10 @@
 - **Impatti**: nuovo endpoint pubblico `POST /jobs/:id/apply {name,email}` → `{token}`. Nessun cambio di schema.
 - **Verificato**: giro via API (apply 201, ripetizione 409, test superato, Boost accettato da un'altra azienda, richiesta 201, riga nella classifica); righe di prova cancellate. tsc, lint, vite build ok. UI non verificata nel browser (estensione Chrome non collegata).
 - **Aperto**: nel DB ci sono aziende `e2e-flow-…` attive rimaste dai test e2e, visibili negli annunci pubblici.
+
+## 2026-12-18 – Player senza 3-2-1, "Accedi" candidato
+- **File**: frontend/src/pages/Player.tsx, pages/app/{Home,AppLayout}.tsx, api/client.ts, backend/src/routes/boosts.js, backend/src/index.js.
+- **Cosa**: tolto il conto alla rovescia 3-2-1 prima del test. Card candidato con schede Registrati / Accedi.
+- **Accedi**: nessuna password (il candidato non ha account): `POST /candidates/login {email, code}` verifica che il certificato superato appartenga a quell'email (email del tentativo, o di una richiesta di colloquio fatta con quel codice) e torna nome + tutti i codici superati con quell'email (max 10). Errore unico 401 "Email o codice non corretti" (non rivela cosa esiste). Rate limit 10/min.
+- **Verificato**: API (ok, email sbagliata 401, codice inesistente 401, input non valido 401) e UI con Playwright (Accedi → profilo e Boost ripristinati).
+- **Limite**: chi non ha ancora un Boost non può "accedere"; si registra di nuovo (nome + email).
