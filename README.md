@@ -9,7 +9,7 @@ Node 24, npm, Docker Desktop (per l'ambiente condiviso), un progetto Supabase cl
 ## Setup locale (senza Docker)
 1. `copy .env.example .env` e compila le chiavi.
 2. (opzionale) `scripts/certs.ps1` per HTTPS locale con mkcert.
-3. Applica `supabase/migrations/001_init.sql` dal SQL editor di Supabase.
+3. Applica dal SQL editor di Supabase, in ordine: `supabase/migrations/001_init.sql`, poi `002_grants.sql`.
 4. `cd backend && npm install && npm run dev` (porta 3001)
 5. `cd frontend && npm install && npm run dev` (porta 5173; `VITE_USE_MOCKS=true` = nessun backend necessario)
 
