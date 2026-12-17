@@ -38,3 +38,13 @@
 - **Esito**: ok con API e Supabase condivisi: `video_mc`, `video_spot`, `tf`, risposte riprese dal server dopo aver svuotato il browser, cambio scheda contato, punteggio 100 con risposte giuste, consegna automatica alla scadenza, `energy_wh` e `co2_g` salvati.
 - **Dati di test**: azienda, test, posizioni, inviti e utente temporanei, tutti cancellati a fine prova.
 - **Nota**: `feat/fe-player` e `feat/video-spot` arrivano in un'unica merge request, da `feat/video-spot`: toccano lo stesso file.
+
+## 2026-12-17 18:28 – Certificati nel player (D24)
+- **File**: `frontend/src/pages/Player.tsx`. Branch `feat/fe-certificates` = `feat/video-spot` + `feat/certificates`.
+- **Decisioni** (e perché):
+  - Nome e cognome obbligatorio nell'intro (2-80 caratteri, senza spazi ai lati), passato a `startAttempt(token, name)`.
+  - Pagina finale: "Vedi il tuo certificato" solo se `passed` e `cert_code` presenti, anche dopo refresh. Se non superato, nessun esito e nessun punteggio.
+  - `localStorage` resta, ridotto: risposte non ancora inviate, posizione, differenza di orologio e mock.
+- **Verifica**: build ok, lint ok su `Player.tsx`, 51 controlli coi mock/client finto; prova col backend reale ok, fino alla pagina `/cert/<codice>`. Dati temporanei cancellati.
+- **Impatti su altri agenti**: da unire insieme o subito dopo `feat/certificates`: senza, il player non avvia il test (nome obbligatorio).
+- **Aperto**: mockup delle 4 schermate e diagramma dell'architettura (D26).

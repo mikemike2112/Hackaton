@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState, type Ref } from 'react'
-import { useParams } from 'react-router-dom'
+import { useEffect, useRef, useState, type FormEvent, type Ref } from 'react'
+import { Link, useParams } from 'react-router-dom'
 import type { Answer, CandidateTest, PublicQuestion } from '../../../shared/types'
 import { getCandidateTest, MOCKS, saveAnswer, startAttempt, submitAttempt, tabSwitch } from '../api/client'
 
@@ -7,8 +7,9 @@ import { getCandidateTest, MOCKS, saveAnswer, startAttempt, submitAttempt, tabSw
 type Stored = {
   started_at: string | null; deadline: string | null; offset: number
   answers: Record<string, Answer>; pending: string[]; index: number; submitted_at: string | null
+  passed: boolean | null; cert_code: string | null
 }
-const EMPTY: Stored = { started_at: null, deadline: null, offset: 0, answers: {}, pending: [], index: 0, submitted_at: null }
+const EMPTY: Stored = { started_at: null, deadline: null, offset: 0, answers: {}, pending: [], index: 0, submitted_at: null, passed: null, cert_code: null }
 
 function load(token: string): Stored {
   try {
@@ -90,6 +91,7 @@ function restore(test: CandidateTest, token: string): Stored {
   return {
     ...l, pending,
     started_at: test.started_at, deadline: test.deadline, submitted_at: test.submitted_at,
+    passed: test.passed, cert_code: test.cert_code,
     answers: { ...test.answers, ...unsent },
   }
 }
@@ -98,6 +100,7 @@ function Runner({ test, token, onStarted }: { test: CandidateTest; token: string
   const [s, setS] = useState<Stored>(() => restore(test, token))
   const sRef = useRef(s)
   const [now, setNow] = useState(Date.now)
+  const [name, setName] = useState('')
   const [busy, setBusy] = useState(false)
   const [startErr, setStartErr] = useState('')
   const [saveErr, setSaveErr] = useState('')
@@ -173,7 +176,7 @@ function Runner({ test, token, onStarted }: { test: CandidateTest; token: string
         if (sRef.current.pending.length) throw new Error('Alcune risposte non sono state salvate. Riprova.')
       }
       const r = await submitAttempt(token)
-      update((p) => ({ ...p, submitted_at: r.submitted_at ?? new Date().toISOString() }))
+      update((p) => ({ ...p, submitted_at: r.submitted_at, passed: r.passed, cert_code: r.cert_code }))
     } catch (e) {
       setSubmitErr(msg(e))
     } finally {
@@ -190,11 +193,13 @@ function Runner({ test, token, onStarted }: { test: CandidateTest; token: string
     // eslint-disable-next-line react-hooks/exhaustive-deps
   })
 
-  async function start() {
+  async function start(e: FormEvent) {
+    e.preventDefault()
+    if (name.trim().length < 2) return setStartErr('Inserisci nome e cognome (almeno 2 caratteri).')
     setBusy(true)
     setStartErr('')
     try {
-      const r = await startAttempt(token)
+      const r = await startAttempt(token, name.trim())
       // Test già avviato in un'altra scheda: started_at è vecchio, vale l'orologio misurato allora.
       // ponytail: da un altro browser il countdown risulta troppo lungo (il server chiude comunque in tempo) → ora del server nella risposta di /start
       const prev = load(token)
@@ -238,6 +243,9 @@ function Runner({ test, token, onStarted }: { test: CandidateTest; token: string
       <section>
         <h1 className="text-2xl font-bold text-green-700">Test consegnato</h1>
         <p className="mt-2 text-green-900/80">Grazie per aver completato il test. Puoi chiudere questa pagina.</p>
+        {s.passed && s.cert_code && (
+          <Link className={`${btn} mt-6 inline-block`} to={`/cert/${s.cert_code}`}>Vedi il tuo certificato</Link>
+        )}
       </section>
     )
 
@@ -253,8 +261,15 @@ function Runner({ test, token, onStarted }: { test: CandidateTest; token: string
           <li>I cambi di scheda vengono conteggiati.</li>
           <li>Hai un solo tentativo.</li>
         </ul>
-        {startErr && <p role="alert" className="mt-4 text-red-600">{startErr}</p>}
-        <button className={`${btn} mt-6`} disabled={busy} onClick={start}>Inizia</button>
+        <form onSubmit={start} className="mt-6 space-y-4">
+          <label className="block">
+            Nome e cognome (compare sul certificato)
+            <input className="mt-1 block w-full rounded border border-green-300 px-3 py-2" name="name" autoComplete="name"
+              required minLength={2} maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />
+          </label>
+          {startErr && <p role="alert" className="text-red-600">{startErr}</p>}
+          <button className={btn} disabled={busy}>Inizia</button>
+        </form>
       </section>
     )
 
