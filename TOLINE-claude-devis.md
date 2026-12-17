@@ -189,3 +189,10 @@
 - **Aperto**: le aziende già attive prima del cambio (es. "Porconare") restano attive. Il pannello admin ha Approva/Rifiuta solo per quelle in revisione: per revocarne una serve un pulsante nel filtro "Attive" (l'API `PATCH /admin/companies/:id` lo permette già).
 - **Push**: `feat/upgrade-revisione` pushato e unito in `main` (fast-forward).
 
+## 2026-12-18 00:15 – fix/upgrade-popup (popup al posto dell'alert)
+- **Perché** (richiesta di Devis): la conferma del passaggio a Platform + Pack usava il `confirm()` del browser.
+- **File**: `frontend/src/pages/Dashboard.tsx`: popup con `<dialog>` nativo (`showModal`: focus, Esc e sfondo scuro li gestisce il browser), titolo, cosa sblocca, avviso "pagamento simulato", «Annulla» / «Conferma e attiva» (diventa «Attivazione…» durante la chiamata), errori mostrati nel popup.
+- **Verifiche**: `tsc`, lint (nessun warning nuovo). Browser con un'azienda Standard di prova: il popup si apre e nessun alert nativo compare; «Annulla» chiude senza cambiare piano; «Conferma e attiva» chiude il popup, il pulsante sparisce e «Acquista» si attiva. Dati di prova cancellati.
+- **Impatti su altri agenti**: nessuno.
+- **Push**: `fix/upgrade-popup` pushato e unito in `main` (fast-forward).
+

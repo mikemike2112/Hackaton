@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import type { Company, EnergyMode, EnergyReading, EnergyState, Position, Test } from '../../../shared/types'
 import { buyCatalogTest, createPosition, getEnergy, getEnergyHistory, getMyCompany, listPositions, listTests, setCloud, upgradePlan } from '../api/client'
 import PositionCard from '../components/PositionCard'
@@ -75,10 +75,12 @@ export default function Dashboard() {
     setTests((prev) => [...prev, copy])
   })
 
-  const onUpgrade = () => {
-    if (!confirm('Passare al piano Platform + Pack? Sblocca l\'acquisto dei pacchetti del catalogo. (Pagamento simulato)')) return
-    act('upgrade', async () => setCompany(await upgradePlan()))
-  }
+  // popup di conferma: <dialog> nativo (focus, Esc e sfondo li gestisce il browser)
+  const upgradeDialog = useRef<HTMLDialogElement>(null)
+  const onUpgrade = () => act('upgrade', async () => {
+    setCompany(await upgradePlan())
+    upgradeDialog.current?.close()
+  })
 
   const onCloud = () => act('cloud', async () => {
     const e = await setCloud(!cloud)
@@ -186,7 +188,7 @@ export default function Dashboard() {
         {!canBuy && company && (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-300 bg-amber-50 p-3">
             <p className="text-sm text-amber-800">L'acquisto dei pacchetti richiede il piano Platform + Pack (hai {PLAN_LABEL[company.plan]}).</p>
-            <button className={button} disabled={busy === 'upgrade'} onClick={onUpgrade}>Passa a Platform + Pack</button>
+            <button className={button} onClick={() => { setError(''); upgradeDialog.current?.showModal() }}>Passa a Platform + Pack</button>
           </div>
         )}
         {catalog.length === 0 && <p className="text-sm text-green-900/60">Catalogo vuoto.</p>}
@@ -213,6 +215,27 @@ export default function Dashboard() {
           })}
         </div>
       </section>
+      <dialog ref={upgradeDialog} aria-labelledby="upgrade-title"
+        className="m-auto w-[min(92vw,28rem)] rounded-xl border border-green-200 bg-panel p-0 shadow-xl backdrop:bg-black/50">
+        <div className="space-y-4 p-6">
+          <h2 id="upgrade-title" className="text-xl font-bold text-leaf">Passa a Platform + Pack</h2>
+          <ul className="list-disc space-y-1 pl-5 text-sm">
+            <li>Sblocca l'acquisto dei pacchetti del catalogo green jobs.</li>
+            <li>Mantieni test video e builder del piano Platform.</li>
+          </ul>
+          <p className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-800">
+            Pagamento simulato: nella demo non viene addebitato nulla.
+          </p>
+          {error && <p role="alert" className="text-sm text-danger">{error}</p>}
+          <div className="flex justify-end gap-2">
+            <button type="button" className="rounded border border-green-300 px-4 py-2" disabled={busy === 'upgrade'}
+              onClick={() => upgradeDialog.current?.close()}>Annulla</button>
+            <button type="button" className={button} disabled={busy === 'upgrade'} onClick={onUpgrade}>
+              {busy === 'upgrade' ? 'Attivazione…' : 'Conferma e attiva'}
+            </button>
+          </div>
+        </div>
+      </dialog>
     </main>
   )
 }
