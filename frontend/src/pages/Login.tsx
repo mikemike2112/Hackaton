@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import type { Company, Plan } from '../../../shared/types'
 import { createCompany, getMyCompany } from '../api/client'
 import { supabase } from '../lib/supabase'
@@ -96,8 +96,8 @@ export default function Login() {
   return (
     <main className="mx-auto max-w-md space-y-6 p-8">
       <header>
-        <h1 className="text-3xl font-bold text-green-700">CLAUDERS</h1>
-        <p className="text-green-900/70">Selezione del personale, alimentata dal sole.</p>
+        <h1 className="text-3xl font-bold text-green-700"><Link to="/">CLAUDERS</Link></h1>
+        <p className="text-green-900/70">Area aziende · selezione del personale, alimentata dal sole.</p>
       </header>
 
       {step === 'loading' && <p className="text-green-900/70">Caricamento…</p>}

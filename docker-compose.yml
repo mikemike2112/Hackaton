@@ -17,6 +17,19 @@ services:
       retries: 12
       start_period: 5s
 
+  # Una volta a ogni avvio: catalogo + dati demo (idempotente; riporta la demo allo stato iniziale, vedi DEMO.md).
+  seed:
+    build: { context: ., dockerfile: backend/Dockerfile }
+    env_file: [{ path: .env, required: false }]
+    command: sh -c "npm run seed && npm run seed:demo"
+    restart: "no"
+    depends_on:
+      backend: { condition: service_healthy }
+    volumes:
+      - ./backend:/app/backend
+      - ./shared:/app/shared
+      - backend_node_modules:/app/backend/node_modules
+
   frontend:
     build: { context: ., dockerfile: frontend/Dockerfile }
     env_file: [{ path: .env, required: false }]
