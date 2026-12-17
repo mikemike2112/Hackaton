@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { Router } from 'express';
 import { scoreAttempt, stripSolutions } from '../lib/questions.js';
+import { getEnergyState } from '../lib/energy.js';
 import { supabase } from '../lib/supabase.js';
 
 // Auth = token nel path (nessun requireAuth): il token è la credenziale.
@@ -42,8 +43,7 @@ async function finalize(attempt, test) {
   const end = attempt.deadline ? Math.min(now, new Date(attempt.deadline).getTime()) : now;
   const durH = Math.max(0, end - new Date(attempt.started_at).getTime()) / 3.6e6;
   const wh = durH * Number(process.env.SESSION_POWER_W || 3);
-  const last = must(await supabase().from('energy_readings').select('mode').order('ts', { ascending: false }).limit(1))[0];
-  const green = last?.mode === 'SOLAR' || last?.mode === 'ECO'; // nessuna lettura → rete
+  const green = getEnergyState().mode !== 'FAILOVER'; // inverter simulato (D27): FAILOVER → rete
   const co2 = green ? 0 : (wh / 1000) * Number(process.env.GRID_CO2_G_PER_KWH || 250);
   const round4 = (n) => Math.round(n * 1e4) / 1e4; // 4 decimali: i test brevi consumano frazioni di Wh
   const score = scoreAttempt(test.questions, attempt.answers);
