@@ -11,7 +11,7 @@ import tests from '../mocks/tests.json'
 
 const BASE = import.meta.env.VITE_API_URL
 // Senza VITE_API_URL (es. .env mancante) si usano comunque i mock.
-const MOCKS = import.meta.env.VITE_USE_MOCKS === 'true' || !BASE
+export const MOCKS = import.meta.env.VITE_USE_MOCKS === 'true' || !BASE
 
 async function call<T>(method: string, path: string, body?: unknown, mock?: unknown): Promise<T> {
   if (MOCKS) return mock as T
@@ -25,7 +25,10 @@ async function call<T>(method: string, path: string, body?: unknown, mock?: unkn
     body: body === undefined ? undefined : JSON.stringify(body),
   })
   const data = await res.json().catch(() => null)
-  if (!res.ok || data === null) throw new Error(data?.error ?? `Errore ${res.status}: risposta non JSON`)
+  if (!res.ok || data === null) {
+    // status sull'errore: serve a distinguere es. 404 "azienda non registrata"
+    throw Object.assign(new Error(data?.error ?? `Errore ${res.status}: risposta non JSON`), { status: res.status })
+  }
   return data as T
 }
 

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { EnergyState, Position } from '../../../shared/types'
 import { getEnergy, listPositions } from '../api/client'
+import { supabase } from '../lib/supabase'
 
 export default function Dashboard() {
   const [positions, setPositions] = useState<Position[]>([])
@@ -15,7 +16,10 @@ export default function Dashboard() {
 
   return (
     <main className="mx-auto max-w-xl space-y-4 p-8">
-      <h1 className="text-2xl font-bold text-green-700">Dashboard</h1>
+      <header className="flex items-center justify-between">
+        <h1 className="text-2xl font-bold text-green-700">Dashboard</h1>
+        {supabase && <button className="text-green-700 underline" onClick={() => supabase?.auth.signOut()}>Esci</button>}
+      </header>
       <p className="text-green-900/70">Da implementare in feat/fe-dashboard</p>
       {error && <p className="text-red-600">{error}</p>}
       {energy && (
