@@ -27,7 +27,7 @@ Regola: un branch per area, merge request piccole e frequenti su `main`, rebase 
 - [ ] `feat/api-attempts`: start (deadline dal server), salvataggio risposta atomico con controllo timer, submit, punteggio lato server (incluso `video_spot` con tolleranza), rimozione delle risposte corrette verso il candidato, classifica
 
 **Sviluppatore 2 – Frontend datore**
-- [ ] `feat/fe-auth`: login/registrazione, form iscrizione azienda con messaggio di rifiuto ATECO
+- [x] `feat/fe-auth`: login/registrazione, form iscrizione azienda con messaggio di rifiuto ATECO — fatto e su `main`
 - [ ] `feat/fe-dashboard`: posizioni, catalogo pacchetti, generazione link d'invito, classifica candidati (punteggio, tempi, cambi scheda, CO₂); catalogo: "Già acquistato" + pulsante disattivato se esiste un test proprio con lo stesso titolo (D20)
 - [ ] `feat/fe-admin`: lista aziende `pending_review` con approva/rifiuta
 
