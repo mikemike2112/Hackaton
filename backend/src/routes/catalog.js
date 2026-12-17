@@ -21,6 +21,7 @@ r.post('/catalog/:id/buy', requireAuth, requireActiveCompany, async (req, res) =
   if (!t) return res.status(404).json({ error: 'Test del catalogo non trovato' });
   const { data, error: e2 } = await supabase().from('tests').insert({
     company_id: req.company.id,
+    source_id: t.id, // pacchetto d'origine: identità del boost
     title: t.title,
     sector: t.sector,
     duration_sec: t.duration_sec,

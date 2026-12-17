@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import type { Company, EnergyMode, EnergyState, Position, Test } from '../../../shared/types'
-import { buyCatalogTest, createPosition, getEnergy, getMyCompany, listPositions, listTests, setCloud } from '../api/client'
+import type { Company, EnergyMode, EnergyReading, EnergyState, Position, Test } from '../../../shared/types'
+import { buyCatalogTest, createPosition, getEnergy, getEnergyHistory, getMyCompany, listPositions, listTests, setCloud } from '../api/client'
 import PositionCard from '../components/PositionCard'
 import { supabase } from '../lib/supabase'
 
@@ -16,12 +16,29 @@ const MODE: Record<EnergyMode, { label: string; cls: string; desc: string }> = {
 }
 const ENERGY_POLL_MS = 30_000 // stesso passo del collector
 
+// Mini grafico della produzione FV nelle ultime 24 h (SVG, niente librerie)
+function Sparkline({ data }: { data: EnergyReading[] }) {
+  if (data.length < 2) return null
+  const max = Math.max(...data.map((d) => d.pv_w), 1)
+  const pts = data.map((d, i) => `${(i / (data.length - 1)) * 200},${40 - (d.pv_w / max) * 36}`).join(' ')
+  return (
+    <figure className="mt-3">
+      <svg viewBox="0 0 200 40" className="h-12 w-full" role="img" aria-label="Produzione fotovoltaica nelle ultime 24 ore">
+        <polyline points={`0,40 ${pts} 200,40`} fill="#facc1555" stroke="none" />
+        <polyline points={pts} fill="none" stroke="#ca8a04" strokeWidth="1.5" />
+      </svg>
+      <figcaption className="text-xs text-green-900/60">Produzione FV, ultime 24 h (picco {Math.round(max)} W)</figcaption>
+    </figure>
+  )
+}
+
 export default function Dashboard() {
   const [company, setCompany] = useState<Company | null>(null)
   const [tests, setTests] = useState<Test[]>([])
   const [positions, setPositions] = useState<Position[]>([])
   const [energy, setEnergy] = useState<EnergyState | null>(null)
   const [energyError, setEnergyError] = useState('')
+  const [history, setHistory] = useState<EnergyReading[]>([])
   const [cloud, setCloudOn] = useState(false)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState('')
@@ -39,6 +56,8 @@ export default function Dashboard() {
     const id = setInterval(load, ENERGY_POLL_MS)
     return () => clearInterval(id)
   }, [])
+
+  useEffect(() => { getEnergyHistory(24).then(setHistory).catch(() => {}) }, [])
 
   const catalog = tests.filter((t) => t.company_id === null)
   const own = tests.filter((t) => t.company_id !== null)
@@ -66,7 +85,12 @@ export default function Dashboard() {
     const form = e.currentTarget
     const f = new FormData(form)
     act('position', async () => {
-      const p = await createPosition({ title: String(f.get('title')).trim(), test_id: String(f.get('test_id')) })
+      const p = await createPosition({
+        title: String(f.get('title')).trim(), test_id: String(f.get('test_id')),
+        accepted_boosts: f.getAll('boost').map(String),
+        requirements: String(f.get('requirements') ?? '').trim() || undefined,
+        city: String(f.get('city') ?? '').trim() || undefined,
+      })
       setPositions((prev) => [...prev, p])
       form.reset()
     })
@@ -111,6 +135,7 @@ export default function Dashboard() {
                 </div>
               ))}
             </dl>
+            <Sparkline data={history} />
             <p className="mt-2 text-xs text-green-900/60">Aggiornato {new Date(energy.ts).toLocaleTimeString('it-IT')}</p>
           </>
         )}
@@ -125,12 +150,24 @@ export default function Dashboard() {
             <option value="" disabled>Scegli il test…</option>
             {own.map((t) => <option key={t.id} value={t.id}>{t.title}</option>)}
           </select>
+          <input name="requirements" maxLength={200} placeholder="Requisiti (es. patentino, 1 anno di esperienza)" aria-label="Requisiti" className={`${input} min-w-0 flex-1`} />
+          <input name="city" maxLength={60} placeholder="Città" aria-label="Città" className={`${input} w-32`} />
+          {catalog.length > 0 && (
+            <fieldset className="w-full rounded border border-green-200 p-2">
+              <legend className="px-1 text-sm font-semibold">Boost accettati (certificati che danno accesso al colloquio)</legend>
+              <div className="flex flex-wrap gap-x-4 gap-y-1">
+                {catalog.map((t) => (
+                  <label key={t.id} className="flex items-center gap-1 text-sm"><input type="checkbox" name="boost" value={t.id} />{t.title}</label>
+                ))}
+              </div>
+            </fieldset>
+          )}
           <button className={button} disabled={busy === 'position' || !own.length}>Crea</button>
         </form>
         {!own.length && <p className="text-sm text-green-900/60">Non hai ancora test: acquista un pacchetto dal catalogo qui sotto.</p>}
         {positions.length === 0 && <p className="text-sm text-green-900/60">Nessuna posizione.</p>}
         <div className="space-y-2">
-          {positions.map((p) => <PositionCard key={p.id} position={p} test={tests.find((t) => t.id === p.test_id)} />)}
+          {positions.map((p) => <PositionCard key={p.id} position={p} test={tests.find((t) => t.id === p.test_id)} catalog={catalog} />)}
         </div>
       </section>
 

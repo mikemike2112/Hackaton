@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
-import type { Position, ResultRow, Test } from '../../../shared/types'
-import { createInvites, getResults } from '../api/client'
+import type { InterviewRequest, Position, ResultRow, Test } from '../../../shared/types'
+import { createInvites, getPositionRequests, getResults, setRequestStatus } from '../api/client'
 import { mmss } from '../lib/format'
 
 const button = 'rounded bg-green-700 px-3 py-1.5 text-sm font-semibold text-white hover:bg-green-800 disabled:opacity-50'
@@ -8,14 +8,23 @@ const ghost = 'rounded border border-green-300 px-2 py-1 text-sm text-green-800 
 
 
 // Una posizione: inviti + classifica. I risultati si caricano alla prima apertura.
-export default function PositionCard({ position, test }: { position: Position; test?: Test }) {
+export default function PositionCard({ position, test, catalog = [] }: { position: Position; test?: Test; catalog?: Test[] }) {
   const [results, setResults] = useState<ResultRow[] | null>(null)
   const [links, setLinks] = useState<{ email: string; link: string }[]>([])
+  const [requests, setRequests] = useState<InterviewRequest[] | null>(null)
   const [copied, setCopied] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
   const loadResults = () => getResults(position.id).then(setResults).catch((e: Error) => setError(e.message))
+
+  const loadRequests = () => getPositionRequests(position.id).then(setRequests).catch((e: Error) => setError(e.message))
+  const decide = async (id: string, status: 'accepted' | 'declined') => {
+    try {
+      const r = await setRequestStatus(id, status)
+      setRequests((prev) => prev?.map((x) => (x.id === id ? { ...x, status: r.status } : x)) ?? null)
+    } catch (e) { setError((e as Error).message) }
+  }
 
   const onInvite = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
@@ -47,10 +56,17 @@ export default function PositionCard({ position, test }: { position: Position; t
 
   return (
     <details className="rounded-lg border border-green-200 bg-white"
-      onToggle={(e) => { if (e.currentTarget.open && !results) loadResults() }}>
+      onToggle={(e) => { if (e.currentTarget.open && !results) { loadResults(); loadRequests() } }}>
       <summary className="cursor-pointer p-3 font-semibold">
         {position.title}
         <span className="font-normal text-green-900/60"> · {test?.title ?? 'test'}</span>
+        {position.accepted_boosts?.length > 0 && (
+          <span className="ml-2 inline-flex flex-wrap gap-1 align-middle">
+            {position.accepted_boosts.map((id) => (
+              <span key={id} className="rounded-full bg-lime px-2 py-0.5 text-xs font-semibold text-ink">{catalog.find((t) => t.id === id)?.title ?? 'Boost'}</span>
+            ))}
+          </span>
+        )}
       </summary>
 
       <div className="space-y-5 border-t border-green-100 p-3">
@@ -88,6 +104,37 @@ export default function PositionCard({ position, test }: { position: Position; t
             </ul>
           </section>
         )}
+
+        <section className="space-y-2">
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-semibold">Richieste di colloquio</h3>
+            <button type="button" className={ghost} onClick={() => loadRequests()}>Aggiorna</button>
+          </div>
+          {requests?.length === 0 && <p className="text-sm text-green-900/60">Nessuna richiesta.</p>}
+          <ul className="space-y-2">
+            {requests?.map((r) => (
+              <li key={r.id} className="rounded border border-green-100 p-2 text-sm">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span><b>{r.candidate_name}</b> · Boost: {r.boost_title}</span>
+                  <span className={r.status === 'accepted' ? 'font-semibold text-green-700' : r.status === 'declined' ? 'text-red-600' : 'text-amber-700'}>
+                    {{ pending: 'In attesa', accepted: 'Accettata', declined: 'Rifiutata' }[r.status]}
+                  </span>
+                </div>
+                <p className="text-xs text-green-900/60">
+                  <a className="underline" href={`mailto:${r.email}`}>{r.email}</a> · {new Date(r.created_at).toLocaleDateString('it-IT')} ·{' '}
+                  <a className="underline" href={`/cert/${encodeURIComponent(r.cert_code)}`} target="_blank" rel="noopener noreferrer">certificato</a>
+                </p>
+                {r.message && <p className="mt-1 italic">“{r.message}”</p>}
+                {r.status === 'pending' && (
+                  <div className="mt-2 flex gap-2">
+                    <button type="button" className={button} onClick={() => decide(r.id, 'accepted')}>Accetta</button>
+                    <button type="button" className={ghost} onClick={() => decide(r.id, 'declined')}>Rifiuta</button>
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
 
         <section className="space-y-2">
           <div className="flex items-center justify-between">

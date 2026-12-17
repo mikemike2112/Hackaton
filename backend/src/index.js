@@ -14,7 +14,9 @@ const { default: attempts } = await import('./routes/attempts.js');
 const { default: catalog } = await import('./routes/catalog.js');
 const { default: certificates } = await import('./routes/certificates.js');
 const { default: companies } = await import('./routes/companies.js');
+const { default: boosts } = await import('./routes/boosts.js');
 const { default: energy } = await import('./routes/energy.js');
+const { startCollector } = await import('./lib/energy.js');
 const { default: positions } = await import('./routes/positions.js');
 const { default: tests } = await import('./routes/tests.js');
 
@@ -24,7 +26,9 @@ app.use(express.json());
 app.use(cors({ origin: process.env.CORS_ORIGIN?.split(',').map((s) => s.trim()) }));
 
 app.get('/health', (_req, res) => res.json({ ok: true }));
-for (const r of [companies, tests, catalog, positions, admin, attempts, certificates, energy]) app.use(r);
+for (const r of [companies, tests, catalog, positions, admin, attempts, certificates, boosts, energy]) app.use(r);
+
+startCollector();
 
 const port = Number(process.env.PORT) || 3001;
 const { TLS_CERT, TLS_KEY } = process.env;

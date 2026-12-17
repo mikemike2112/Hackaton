@@ -1,0 +1,7 @@
+[
+  { "id": "j1", "title": "Personal Trainer – sede Jesi", "company_name": "Palestra Verde Jesi", "sector": "fitness", "city": "Jesi", "requirements": "Certificato Personal Trainer, 1 anno di esperienza", "accepted_boosts": [{ "id": "t-pt", "title": "Personal Trainer – Tecnica esercizi" }] },
+  { "id": "j2", "title": "Installatore fotovoltaico", "company_name": "SolarJesi Srl", "sector": "energia elettricità", "city": "Ancona", "requirements": "Patentino, lavoro in quota", "accepted_boosts": [{ "id": "t-fv", "title": "Installatore fotovoltaico – Sicurezza e cablaggio" }] },
+  { "id": "j3", "title": "Istruttore sala pesi", "company_name": "FitPoint", "sector": "fitness", "city": "Senigallia", "requirements": "Diploma ISEF o equivalente", "accepted_boosts": [{ "id": "t-pt", "title": "Personal Trainer – Tecnica esercizi" }] },
+  { "id": "j4", "title": "Cameriere di sala", "company_name": "Osteria del Borgo", "sector": "ristorazione", "city": "Jesi", "requirements": "Esperienza in sala, inglese base", "accepted_boosts": [{ "id": "t-ristorazione", "title": "Sala e servizio – HACCP" }] },
+  { "id": "j5", "title": "Tecnico informatico junior", "company_name": "Rete Verde Srl", "sector": "informatica", "city": "Osimo", "requirements": "Reti e assistenza utenti", "accepted_boosts": [{ "id": "t-it", "title": "Assistenza IT di base" }] }
+]

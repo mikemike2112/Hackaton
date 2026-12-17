@@ -6,8 +6,8 @@ Tutti i pannelli si aprono da un solo PC con Docker. I dati demo stanno nel Supa
 1. Docker Desktop acceso; `.env` nella root (lo passa il coordinatore) con:
    - `VITE_USE_MOCKS=false`
    - `DEMO_PASSWORD=<password degli account demo>` (almeno 6 caratteri; vuota = account demo non creati)
-2. `docker compose up --build` (oppure `scripts/dev.ps1`).
-3. Aspetta nel log la riga `[seed-demo] pronto` del servizio `seed`, che poi termina: è normale.
+2. Prima volta o per resettare la demo: `docker compose --profile demo up --build` (avvia anche il servizio `seed`). Poi basta `docker compose up` (oppure `scripts/dev.ps1`): il seed NON riparte da solo.
+3. Con il profilo `demo`, aspetta nel log la riga `[seed-demo] pronto` del servizio `seed`, che poi termina: è normale.
 4. Apri <http://localhost:5173>.
 
 Password di **tutti** gli account demo: il valore di `DEMO_PASSWORD` nel `.env`. Non è nella repo.
@@ -16,7 +16,7 @@ Password di **tutti** gli account demo: il valore di `DEMO_PASSWORD` nel `.env`.
 | # | Pannello | Dove | Accesso |
 |---|---|---|---|
 | 1 | **Admin CLAUDERS** (la nostra piattaforma) | <http://localhost:5173/login> → `/admin` | `admin.clauders@example.com` |
-| 2 | **Admin di un'azienda fittizia**: GreenFit Palestre Srl, piano Platform + Pack | <http://localhost:5173/login> → `/dashboard` | `datore.greenfit@example.com` |
+| 2 | **Admin di un'azienda fittizia**: Demo Fit Palestre Srl, piano Platform + Pack | <http://localhost:5173/login> → `/dashboard` | `datore.greenfit@example.com` |
 | 3 | **Utente fittizio**: candidato Marco Rossi (test completo, 10 min) | <http://localhost:5173/t/demo-marco-rossi> | nessun account (link d'invito) |
 | 3b | Candidato per la prova rapida (2 min, porta al certificato) | <http://localhost:5173/t/demo-prova> | nessun account |
 | 4 | **Login utente** (area candidati) | <http://localhost:5173/> → "Area candidati": incolla `demo-marco-rossi` o il link intero | nessun account |
@@ -25,9 +25,9 @@ Password di **tutti** gli account demo: il valore di `DEMO_PASSWORD` nel `.env`.
 Altri account e pagine:
 | Cosa | Accesso |
 |---|---|
-| Azienda in revisione (Solare Adriatico, ATECO 35.11) | `datore.solare@example.com` → "Iscrizione in revisione" |
-| Seconda azienda in revisione (Vento Appennino, 35.11) | `datore.vento@example.com` |
-| Azienda rifiutata (Carbonfossile, ATECO 05.10) | `datore.fossile@example.com` → "Iscrizione rifiutata" con motivo |
+| Azienda in revisione (Demo Solare, ATECO 35.11) | `datore.solare@example.com` → "Iscrizione in revisione" |
+| Seconda azienda in revisione (Demo Vento, 35.11) | `datore.vento@example.com` |
+| Azienda rifiutata (Demo Carbone, ATECO 05.10) | `datore.fossile@example.com` → "Iscrizione rifiutata" con motivo |
 | Certificato pubblico | <http://localhost:5173/cert/CLD-2026-A7F3C1> |
 | Pannello di prova energia | <http://localhost:3001/energy/panel> |
 
@@ -35,12 +35,12 @@ Gli screenshot di tutti i pannelli sono in `docs/mockup/`.
 
 ## Cosa provare (test umano)
 **1. Admin CLAUDERS**
-- [ ] Filtro "In revisione": Solare Adriatico e Vento Appennino.
+- [ ] Filtro "In revisione": Demo Solare e Demo Vento.
 - [ ] Approva Solare → sparisce; filtro "Attive" → c'è. Login come `datore.solare@…` → entra in dashboard.
 - [ ] Rifiuta Vento con un motivo → filtro "Rifiutate" → motivo visibile. Login come `datore.vento@…` → "Iscrizione rifiutata".
 - [ ] Esci.
 
-**2. Azienda GreenFit**
+**2. Azienda Demo Fit**
 - [ ] Intestazione con piano e ATECO; scheda energia SOLAR.
 - [ ] "Passa una nuvola" → ECO subito, dopo circa 60 s FAILOVER; di nuovo il pulsante → SOLAR.
 - [ ] Posizione "Personal trainer – sede di Jesi": classifica con Anna (92%, certificato), Luca (75%, certificato), Sara (42%, 5 cambi scheda, CO₂ 0,13 g) e 2 link "Non ancora iniziato" (uno è quello di Marco Rossi).
@@ -54,7 +54,7 @@ Gli screenshot di tutti i pannelli sono in `docs/mockup/`.
 - [ ] Ricarica la pagina a metà: le risposte restano.
 - [ ] Cambia scheda: il conteggio sale (lo vede il datore).
 - [ ] Consegna → esito; se superato, codice del certificato.
-- [ ] Torna su GreenFit → "Aggiorna" la classifica: Marco con punteggio, tempo e CO₂.
+- [ ] Torna su Demo Fit → "Aggiorna" la classifica: Marco con punteggio, tempo e CO₂.
 
 **4. Login utente (candidato)**
 - [ ] Home → incolla `demo-prova` → si apre il test. Con un codice inesistente → messaggio d'errore del player.
@@ -65,12 +65,12 @@ Gli screenshot di tutti i pannelli sono in `docs/mockup/`.
 
 ## Copione della demo (5 punti, circa 75 secondi)
 1. **Iscrizione**: login azienda → registra un'azienda con ATECO `93.13` (accettata); mostra `datore.fossile@…` rifiutata.
-2. **Posizione**: in GreenFit crea una posizione con il pacchetto PT o Fotovoltaico.
+2. **Posizione**: in Demo Fit crea una posizione con il pacchetto PT o Fotovoltaico.
 3. **Candidato**: dal secondo PC o da una finestra anonima apri `/t/demo-prova` → test video a tempo con "ferma il video sull'errore" → certificato.
-4. **Classifica e CO₂**: su GreenFit apri la posizione "Istruttore sala pesi – prova rapida" → "Aggiorna".
+4. **Classifica e CO₂**: su Demo Fit apri la posizione "Istruttore sala pesi – prova rapida" → "Aggiorna".
 5. **Energia**: "Passa una nuvola" → SOLAR → ECO → FAILOVER.
 
 ## Reset e controlli
-- **Riportare la demo allo stato iniziale** (inviti di nuovo da fare, aziende di nuovo in revisione): `docker compose up seed` oppure `docker compose exec backend npm run seed:demo`. Le aziende registrate a mano durante le prove restano: cancellarle da Supabase se serve.
+- **Riportare la demo allo stato iniziale** (inviti di nuovo da fare, aziende di nuovo in revisione): `docker compose --profile demo up seed` oppure `docker compose exec backend npm run seed:demo`. Le aziende registrate a mano durante le prove restano: cancellarle da Supabase se serve.
 - **Test automatico del flusso** (crea e cancella dati temporanei): `docker compose exec backend npm run e2e -- --runs 3`; con `-- --energia` verifica anche il FAILOVER (circa 60 s in più).
 - **Da un altro PC del laboratorio**: vedi README, "Da altri PC del laboratorio" (`CORS_ORIGIN`, `VITE_API_URL` e `PUBLIC_APP_URL` con l'IP del PC che ospita).
