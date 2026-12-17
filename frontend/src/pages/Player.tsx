@@ -4,7 +4,7 @@ import type { Answer, CandidateTest, PublicQuestion } from '../../../shared/type
 import { getCandidateTest, saveAnswer, startAttempt, submitAttempt, tabSwitch } from '../api/client'
 import ThemeToggle from '../components/ThemeToggle'
 import { mmss } from '../lib/format'
-import { addCode } from '../lib/wallet'
+import { addCode, getName } from '../lib/wallet'
 
 // Il server è la fonte di verità. localStorage serve per: risposte non ancora inviate, posizione, differenza di orologio.
 type Stored = {
@@ -139,7 +139,7 @@ function Runner({ test, token, onStarted }: { test: CandidateTest; token: string
   const [s, setS] = useState<Stored>(() => restore(test, token))
   const sRef = useRef(s)
   const [now, setNow] = useState(Date.now)
-  const [name, setName] = useState('')
+  const [name, setName] = useState(getName) // precompilato dalla registrazione in /app
   const [busy, setBusy] = useState(false)
   const [startErr, setStartErr] = useState('')
   const [saveErr, setSaveErr] = useState('')
@@ -291,13 +291,14 @@ function Runner({ test, token, onStarted }: { test: CandidateTest; token: string
         <p className="text-fg/80">Hai superato il test. Il certificato è nel tuo portafoglio e puoi usarlo per candidarti ad altre aziende.</p>
         <div className="flex flex-col gap-3">
           {s.cert_code && <Link className={btn} to={`/cert/${s.cert_code}`}>Vedi certificato</Link>}
-          <Link className={btn2} to="/app/boosts">Vai ai tuoi Boosts</Link>
+          <Link className={btn2} to="/app/colloqui">Candidati alle aziende che lo accettano</Link>
         </div>
       </section>
     ) : (
       <section className="mx-auto max-w-xl space-y-3 pt-6">
         <h1 className="display text-3xl">Test consegnato</h1>
-        <p className="text-fg/80">Grazie per aver completato il test. Puoi chiudere questa pagina.</p>
+        <p className="text-fg/80">Grazie per aver completato il test. Questa volta niente Boost: prova un altro colloquio.</p>
+        <Link className={btn2} to="/app/colloqui">Torna ai colloqui</Link>
       </section>
     )
 

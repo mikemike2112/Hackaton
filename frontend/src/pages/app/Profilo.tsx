@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Avatar } from '../../components/app/ui'
-import { clearWallet, getEmail } from '../../lib/wallet'
+import { clearWallet, getEmail, getName } from '../../lib/wallet'
 import { useApp } from './AppLayout'
 
 function Big({ title, color, h, chip, children, disabled }: { title: string; color: string; h: number; chip?: ReactNode; children?: ReactNode; disabled?: boolean }) {
@@ -22,7 +22,7 @@ export default function Profilo() {
   const { boosts, jobs, resetWallet } = useApp()
   const nav = useNavigate()
   const [confirm, setConfirm] = useState(false)
-  const name = boosts[0]?.candidate_name ?? 'Candidato'
+  const name = getName() || boosts[0]?.candidate_name || 'Candidato'
   const colloqui = jobs.filter((j) => j.request_status).length
 
   return (
@@ -48,7 +48,7 @@ export default function Profilo() {
       </div>
       {confirm ? (
         <div role="alertdialog" className="space-y-2 rounded-2xl bg-white p-4 text-ink">
-          <p className="text-sm">Esci e cancella i Boosts salvati su questo dispositivo? Potrai riaggiungerli con i codici.</p>
+          <p className="text-sm">Esci e cancella profilo e Boosts salvati su questo dispositivo? Potrai riaggiungerli con i codici.</p>
           <div className="flex gap-2">
             <button onClick={() => { clearWallet(); resetWallet(); nav('/app') }} className="h-10 flex-1 rounded-full bg-red-600 font-bold text-white">Esci</button>
             <button onClick={() => setConfirm(false)} className="h-10 flex-1 rounded-full bg-black/10 font-bold">Annulla</button>

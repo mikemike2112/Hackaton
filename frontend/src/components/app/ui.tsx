@@ -71,7 +71,8 @@ export function jobPhoto(j: Job, i = 0) {
 
 const STATUS = { pending: 'Richiesta inviata', accepted: 'Accettata', declined: 'Rifiutata' }
 
-export function JobCard({ job, index, onApply }: { job: Job; index: number; onApply: (j: Job) => void }) {
+// tested = test già aperto da questo dispositivo (portafoglio): il pulsante lo riprende
+export function JobCard({ job, index, onApply, tested }: { job: Job; index: number; onApply: (j: Job) => void; tested?: boolean }) {
   const ok = job.matching_codes.length > 0
   const pct = ok ? 100 : 10 + ((job.id.length * 7 + index * 9) % 21)
   const st = job.request_status
@@ -91,9 +92,9 @@ export function JobCard({ job, index, onApply }: { job: Job; index: number; onAp
         </div>
         <p className="line-clamp-1 text-[10px] font-light md:text-xs"><b className="font-semibold">Richiede:</b> {job.requirements ?? job.accepted_boosts.map((b) => b.title).join(', ')}</p>
         <p className="flex items-center gap-1 text-[11px] font-light md:text-xs"><img src={IMG + 'pin.png'} alt="" className="h-3" />{job.city ?? '—'}</p>
-        <button type="button" onClick={() => onApply(job)} disabled={!ok && !st}
+        <button type="button" onClick={() => onApply(job)}
           className="mt-auto h-7 rounded-[5px] md:h-9 bg-brand text-[13px] font-bold text-white disabled:bg-brand/40">
-          {st ? STATUS[st] : 'Candidati'}
+          {st ? STATUS[st] : ok ? 'Candidati' : tested ? 'Riprendi test' : 'Fai il test'}
         </button>
       </div>
     </article>

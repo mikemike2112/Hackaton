@@ -3,6 +3,7 @@ import type { Job } from '../../../../shared/types'
 import { CardRow, CategoryRow, JobCard, SearchBar, Section } from '../../components/app/ui'
 import { useApp } from './AppLayout'
 import ApplySheet from './ApplySheet'
+import { getTests } from '../../lib/wallet'
 
 export default function Colloqui() {
   const { jobs, loading } = useApp()
@@ -18,9 +19,10 @@ export default function Colloqui() {
   const mine = shown.filter((j) => j.matching_codes.length)
   const others = shown.filter((j) => !j.matching_codes.length)
 
+  const tests = getTests()
   const row = (list: Job[]) => (
     <CardRow>
-      {list.map((j, i) => <JobCard key={j.id} job={j} index={i} onApply={setSel} />)}
+      {list.map((j, i) => <JobCard key={j.id} job={j} index={i} onApply={setSel} tested={!!tests[j.id]} />)}
     </CardRow>
   )
 
@@ -35,9 +37,7 @@ export default function Colloqui() {
       </Section>
       <Section title="Altri colloqui" light>
         {others.length ? row(others) : <p className="text-sm text-fg/70">Nessun altro colloquio.</p>}
-        {others.length > 0 && (
-          <p className="text-xs text-fg/60">Serve un boost: {[...new Set(others.flatMap((j) => j.accepted_boosts.map((b) => b.title)))].slice(0, 3).join(', ')}…</p>
-        )}
+        {others.length > 0 && <p className="text-xs text-fg/60">Fai il test dell’azienda: se lo superi ottieni il Boost e lo riusi con le altre.</p>}
       </Section>
       {sel && <ApplySheet job={sel} onClose={() => setSel(null)} />}
     </div>
