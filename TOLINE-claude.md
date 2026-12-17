@@ -29,3 +29,9 @@
 - **Decisioni**: scritture risposte/tab-switch via RPC atomiche (migrazione 003); `submit` accettato anche dopo la deadline (`submitted_at = min(now, deadline)`); chiusura automatica del tentativo scaduto al `GET`; media = signed URL da Storage (bucket `media`) oppure URL http(s) diretto lasciato invariato; `energy_wh` = durata × `SESSION_POWER_W`, `co2_g` = 0 se ultima lettura SOLAR/ECO, altrimenti rete (`GRID_CO2_G_PER_KWH`; nessuna lettura → rete); `answers` incluso in `CandidateTest`.
 - **Impatti**: migrazione `003_attempts.sql` da applicare; `shared/types.ts` cambiato (`CandidateTest.answers`) → avvisare Devis e Lorenzo; nuova env `SESSION_POWER_W`.
 - **Aperto**: nulla.
+
+## 2026-12-17 – Certificati di competenza (feat/certificates)
+- **File**: `supabase/migrations/004_certificates.sql`, `supabase/seed_demo.sql`, `backend/src/routes/certificates.js` (nuovo), `attempts.js`, `positions.js`, `index.js`, `shared/types.ts`, `frontend/src/pages/Certificate.tsx` + `certificate.css`, `App.tsx`, `api/client.ts`, mock (`certificate.json`, `candidate-test.json`, `results.json`), `LINEUP.md` (D24, eccezione approvata dal coordinatore).
+- **Decisioni**: D24 – chi supera (score ≥ pass_score) riceve il codice `CLD-AAAA-XXXXXX` (generato alla consegna, retry su collisione unique); `GET /certificates/:code` pubblico, 404 se non superato; sul certificato il punteggio in %; il candidato vede solo `passed` e `cert_code`, mai il numero.
+- **Impatti**: `POST start` richiede `{ name }` al primo avvio (400 altrimenti) → Lorenzo deve aggiungere il campo nome nell'intro e il link `/cert/:code` a fine test (se `passed`); `shared/types.ts` cambiato (`SubmitResult`, `Certificate`, `CandidateTest.passed/cert_code`, `ResultRow.cert_code/candidate_name`); `startAttempt(token, name)` nel client; migrazione 004 e `seed_demo.sql` da applicare su Supabase.
+- **Aperto**: Player.tsx non toccato (placeholder).

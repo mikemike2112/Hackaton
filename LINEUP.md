@@ -36,6 +36,7 @@ MVP di una piattaforma **green** di selezione del personale: il datore crea una 
 | D21 | `feat/energy` diviso: **backend a Mike** (`energy_wh`/`co2_g` in `feat/api-attempts`; simulatore, modalità, `GET /energy`, `POST /energy/cloud` in `feat/energy-api`), **frontend a Lorenzo** (scheda energia + pulsante "nuvola") | backend tutto da una parte |
 | D22 | Gli agenti scrivono **solo** nel proprio `TOLINE-<agente>.md` (es. `TOLINE-claude-devis.md`); `LINEUP.md` lo modifica solo il coordinatore | niente conflitti sul file comune |
 | D23 | `/attempts`: `media` = signed URL (bucket privato `media`) o URL http(s) diretto; `submit` accettato una volta anche dopo la deadline; il GET chiude da solo i test scaduti; `CandidateTest.answers` = risposte già salvate | richieste di feat/fe-player |
+| D24 | Certificati: chi supera (score ≥ pass_score) riceve un certificato con codice `CLD-AAAA-XXXXXX`, verificabile da chiunque su `/cert/:code`; sul certificato il punteggio in %. Il candidato quindi scopre l'esito (supera D8 sul punteggio nascosto: resta nascosto il numero a chi non supera) | certificazione = valore per il candidato e marketing per la piattaforma |
 | D25 | **Seed catalogo** con `npm run seed` (backend, idempotente sul titolo): 2 pacchetti (PT 299 €, Fotovoltaico 349 €) + "Prova demo – Personal Trainer" (2 min, soglia 60%). Video **provvisori** CC0 da sostituire con le riprese vere | niente SQL manuale, lo lancia chiunque |
 | D26 | Lorenzo: `feat/fe-player` → `feat/video-spot` → collegamento certificati; poi **mockup + diagramma architettura** (consegne). La scheda energia è già nella dashboard di Devis; il backend energia resta a Mike (D21) | nessun lavoro duplicato, consegne coperte |
 
@@ -52,7 +53,7 @@ LINEUP.md                 questo file
 TOLINE-<agente>.md        diario di ogni agente
 .env.example              tutte le variabili
 docker-compose.yml        avvio backend + frontend
-supabase/migrations/      001_init.sql (schema + RLS), 002_grants.sql (permessi Data API), 003_attempts.sql (RPC atomiche)
+supabase/migrations/      001_init.sql (schema + RLS), 002_grants.sql (permessi Data API), 003_attempts.sql (RPC atomiche), 004_certificates.sql (nome candidato + codice certificato)
 shared/types.ts           tipi condivisi FE/BE  (modificare solo avvisando)
 backend/                  API Express (JavaScript ESM)
   src/index.js            avvio http/https, CORS, router
@@ -61,11 +62,11 @@ backend/                  API Express (JavaScript ESM)
   src/middleware/auth.js  requireAuth (JWT Supabase), requireAdmin
   src/middleware/company.js requireActiveCompany (dopo requireAuth; mette req.company)
   src/config/             plans.js, ateco.js
-  src/routes/             companies, admin, tests, catalog, positions, attempts, energy
+  src/routes/             companies, admin, tests, catalog, positions, attempts, certificates, energy
 frontend/                 React
   src/api/client.ts       chiamate API (o mock)
   src/mocks/              risposte finte allineate a shared/types.ts
-  src/pages/              Login, Dashboard, Admin, Player
+  src/pages/              Login, Dashboard, Admin, Player, Certificate
 docs/                     business plan, checklist, template TOLINE, schema-concettuale-db.png
 scripts/                  dev.ps1 (avvio Docker), reset.ps1 (ricrea node_modules), certs.ps1 (HTTPS)
 ```
@@ -84,14 +85,15 @@ Base: `VITE_API_URL`. Auth datore: header `Authorization: Bearer <JWT Supabase>`
 | GET | `/positions` | datore | – | ✅ `Position[]` |
 | POST | `/positions` | datore attivo | `{ title, test_id }` | ✅ 201 `Position`; il test deve essere **dell'azienda** (catalogo → acquistarlo prima) |
 | POST | `/positions/:id/invites` | datore attivo | `{ emails: string[], expires_in_h?: number }` | ✅ 201 `{ email, link }[]` (link = `PUBLIC_APP_URL/t/<token>`) |
-| GET | `/positions/:id/results` | datore | – | ✅ `ResultRow[]` per punteggio decrescente, non consegnati in fondo |
+| GET | `/positions/:id/results` | datore | – | ✅ `ResultRow[]` (con `cert_code` e `candidate_name`) per punteggio decrescente, non consegnati in fondo |
 | GET | `/admin/companies?status=pending_review` | admin | – | ✅ `Company[]` (default `pending_review`) |
 | PATCH | `/admin/companies/:id` | admin | `{ status: 'active'\|'rejected', reject_reason? }` | ✅ `Company`; 404 se non esiste |
-| GET | `/attempts/:token` | token | – | ✅ `CandidateTest` (MAI soluzioni) |
-| POST | `/attempts/:token/start` | token | – | ✅ `{ started_at, deadline }` |
+| GET | `/attempts/:token` | token | – | ✅ `CandidateTest` (MAI soluzioni né punteggio; `passed` e `cert_code` dopo la consegna) |
+| POST | `/attempts/:token/start` | token | `{ name }` (nome e cognome, 2-80 car., obbligatorio al primo avvio) | ✅ `{ started_at, deadline }`; 400 se name non valido |
 | PATCH | `/attempts/:token/answers` | token | `{ question_id, answer: Answer }` | ✅ `{ ok: true }` (409 se scaduto/consegnato) |
 | POST | `/attempts/:token/tab-switch` | token | – | ✅ `{ ok: true }` |
-| POST | `/attempts/:token/submit` | token | – | ✅ `{ submitted_at }` (punteggio NON mostrato al candidato) |
+| POST | `/attempts/:token/submit` | token | – | ✅ `SubmitResult` `{ submitted_at, passed, cert_code }` (punteggio numerico NON mostrato) |
+| GET | `/certificates/:code` | pubblico | – | `Certificate` (404 se codice inesistente/formato errato/non superato; mai email, token, risposte) |
 | GET | `/energy` | datore | – | `EnergyState` |
 | POST | `/energy/cloud` | datore (demo) | `{ on: boolean }` | `EnergyState` (pulsante "nuvola") |
 
@@ -126,6 +128,7 @@ Dopo il commit iniziale su `main`. Merge request piccole e frequenti; rebase su 
 | `feat/fe-player` (Lorenzo) | 🔄 pronto in locale, MR in arrivo |
 | `feat/api-attempts` (merged in `main`, migrazione 003 applicata) | ✅ |
 | Schema concettuale DB (`docs/schema-concettuale-db.png`) | ✅ |
+| `feat/certificates` (serve migrazione 004 su Supabase) | 🔄 |
 | Supabase: provider Email attivo, "Confirm email" disattivato (D17) | ✅ |
 
 ## Punti aperti

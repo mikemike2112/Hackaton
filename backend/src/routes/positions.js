@@ -77,10 +77,12 @@ r.get('/positions/:id/results', requireAuth, async (req, res) => {
     const pos = await ownPosition(req.params.id, req.user.id);
     if (!pos) return res.status(404).json({ error: 'Posizione non trovata' });
     const { data, error } = await supabase().from('attempts')
-      .select('email, score, started_at, submitted_at, tab_switches, co2_g').eq('position_id', pos.id);
+      .select('email, candidate_name, cert_code, score, started_at, submitted_at, tab_switches, co2_g').eq('position_id', pos.id);
     if (error) return dbError(res, 'results', error);
     const rows = data.map((a) => ({
       email: a.email,
+      candidate_name: a.candidate_name,
+      cert_code: a.cert_code,
       score: a.score,
       submitted_at: a.submitted_at,
       duration_ms: a.started_at && a.submitted_at ? new Date(a.submitted_at) - new Date(a.started_at) : null,

@@ -1,6 +1,6 @@
 {
   "title": "Personal Trainer – Tecnica esercizi", "duration_sec": 600,
-  "started_at": null, "deadline": null, "submitted_at": null, "answers": {},
+  "started_at": null, "deadline": null, "submitted_at": null, "answers": {}, "passed": null, "cert_code": null,
   "questions": [
     { "id": "q1", "type": "video_mc", "prompt": "Quale errore commette l'atleta nello squat?", "media": "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.webm", "points": 10,
       "options": ["Ginocchia in valgo", "Talloni sollevati", "Schiena arrotondata", "Sguardo verso il basso", "Profondità insufficiente", "Piedi troppo larghi", "Piedi troppo stretti", "Bacino in retroversione", "Gomiti troppo alti", "Nessun errore"] },
