@@ -13,6 +13,7 @@ const dbError = (res, where, error) => {
 
 // Posizione dell'azienda o null (id non uuid = null). Lancia sugli altri errori DB.
 async function ownPosition(id, companyId) {
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return null; // pentest B3: id malformati → 404, non 500
   const { data, error } = await supabase().from('positions').select('*')
     .eq('id', id).eq('company_id', companyId).maybeSingle();
   if (error && error.code !== '22P02') throw error;
