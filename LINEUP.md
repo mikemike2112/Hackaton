@@ -32,6 +32,7 @@ MVP di una piattaforma **green** di selezione del personale: il datore crea una 
 | D17 | Auth Supabase: login **email + password** (provider Email attivo), **"Confirm email" disattivato** per la demo, password minima 6 caratteri | registrazioni immediate in demo |
 | D18 | Aziende rifiutate dallo screening **vengono salvate** (`status = 'rejected'`) | traccia ESG; impedisce di riprovare cambiando solo l'ATECO |
 | D19 | Il catalogo in `GET /tests` arriva **senza soluzioni** (`stripSolutions`); le soluzioni si vedono solo sulla copia acquistata | non regalare le risposte dei pacchetti |
+| D20 | Acquisto doppio: il backend NON lo blocca (2 copie). **`feat/fe-dashboard` mostra "Già acquistato" e disattiva il pulsante** se tra i test propri ce n'è uno con lo stesso `title` del pacchetto | soluzione minima per la demo; blocco lato DB (`source_id` + unique) rimandato |
 
 ## Regole di validazione (FE e BE devono coincidere)
 - P.IVA: esattamente 11 cifre. ATECO: `NN`, `NN.N`, `NN.NN` o `NN.NN.NN` (es. `93.13`). Piano: `standard` | `platform` | `platform_pack`.
@@ -72,13 +73,13 @@ Base: `VITE_API_URL`. Auth datore: header `Authorization: Bearer <JWT Supabase>`
 | GET | `/health` | – | – | `{ ok: true }` |
 | POST | `/companies` | datore | `{ name, vat, ateco, plan }` | ✅ 201 `Company` (`active` o `pending_review`); 403 `{ error, reject_reason, company }` se rifiutata; 409 se l'utente ha già un'azienda o P.IVA già usata; 400 dati non validi |
 | GET | `/companies/me` | datore | – | ✅ `Company`; **404 se non ancora iscritta** → il FE mostra il form di iscrizione |
-| GET | `/tests` | datore | – | `Test[]` (propri completi + catalogo **senza soluzioni**) |
-| POST | `/tests` | datore attivo | `Omit<Test,'id'\|'company_id'>` | 201 `Test`; 403 se tipi domanda non ammessi dal piano; 400 domande non valide |
-| POST | `/catalog/:id/buy` | datore attivo (`platform_pack`) | – | 201 `Test` (copia nell'azienda); 403 altro piano; 404 non è un test del catalogo |
-| GET | `/positions` | datore | – | `Position[]` |
-| POST | `/positions` | datore attivo | `{ title, test_id }` | 201 `Position`; il test deve essere **dell'azienda** (catalogo → acquistarlo prima) |
-| POST | `/positions/:id/invites` | datore attivo | `{ emails: string[], expires_in_h?: number }` | 201 `{ email, link }[]` (link = `PUBLIC_APP_URL/t/<token>`) |
-| GET | `/positions/:id/results` | datore | – | `ResultRow[]` per punteggio decrescente, non consegnati in fondo |
+| GET | `/tests` | datore | – | ✅ `Test[]` (propri completi + catalogo **senza soluzioni**) |
+| POST | `/tests` | datore attivo | `Omit<Test,'id'\|'company_id'>` | ✅ 201 `Test`; 403 se tipi domanda non ammessi dal piano; 400 domande non valide |
+| POST | `/catalog/:id/buy` | datore attivo (`platform_pack`) | – | ✅ 201 `Test` (copia nell'azienda); 403 altro piano; 404 non è un test del catalogo |
+| GET | `/positions` | datore | – | ✅ `Position[]` |
+| POST | `/positions` | datore attivo | `{ title, test_id }` | ✅ 201 `Position`; il test deve essere **dell'azienda** (catalogo → acquistarlo prima) |
+| POST | `/positions/:id/invites` | datore attivo | `{ emails: string[], expires_in_h?: number }` | ✅ 201 `{ email, link }[]` (link = `PUBLIC_APP_URL/t/<token>`) |
+| GET | `/positions/:id/results` | datore | – | ✅ `ResultRow[]` per punteggio decrescente, non consegnati in fondo |
 | GET | `/admin/companies?status=pending_review` | admin | – | ✅ `Company[]` (default `pending_review`) |
 | PATCH | `/admin/companies/:id` | admin | `{ status: 'active'\|'rejected', reject_reason? }` | ✅ `Company`; 404 se non esiste |
 | GET | `/attempts/:token` | token | – | `CandidateTest` (MAI soluzioni) |
@@ -113,7 +114,8 @@ Dopo il commit iniziale su `main`. Merge request piccole e frequenti; rebase su 
 | Repo GitLab | ✅ |
 | `main` protetto su GitLab | ➖ non usato: regola per convenzione (solo merge request o merge del coordinatore) |
 | `feat/api-companies` (merged in `main`) | ✅ |
-| `feat/api-tests` (Mike) | 🔄 in corso |
+| `feat/api-tests` (merged in `main`) | ✅ |
+| `feat/api-attempts` (Mike) | ⬜ prossimo |
 | `feat/fe-auth` (Devis), `feat/fe-player` (Borzi) | 🔄 in corso |
 | Schema concettuale DB (`docs/schema-concettuale-db.png`) | ✅ |
 | Supabase: provider Email attivo, "Confirm email" disattivato (D17) | ✅ |

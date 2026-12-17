@@ -23,12 +23,12 @@ Regola: un branch per area, merge request piccole e frequenti su `main`, rebase 
 
 **Sviluppatore 1 – Backend**
 - [x] `feat/api-companies`: iscrizione azienda, screening ATECO (block/review/active), verifica JWT Supabase — fatto e su `main`
-- [ ] `feat/api-tests`: lista/creazione test con gating per piano, acquisto pacchetto = copia del test del catalogo, posizioni, inviti con token
+- [x] `feat/api-tests`: lista/creazione test con gating per piano, acquisto pacchetto = copia del test del catalogo, posizioni, inviti con token — fatto e su `main`
 - [ ] `feat/api-attempts`: start (deadline dal server), salvataggio risposta atomico con controllo timer, submit, punteggio lato server (incluso `video_spot` con tolleranza), rimozione delle risposte corrette verso il candidato, classifica
 
 **Sviluppatore 2 – Frontend datore**
 - [ ] `feat/fe-auth`: login/registrazione, form iscrizione azienda con messaggio di rifiuto ATECO
-- [ ] `feat/fe-dashboard`: posizioni, catalogo pacchetti, generazione link d'invito, classifica candidati (punteggio, tempi, cambi scheda, CO₂)
+- [ ] `feat/fe-dashboard`: posizioni, catalogo pacchetti, generazione link d'invito, classifica candidati (punteggio, tempi, cambi scheda, CO₂); catalogo: "Già acquistato" + pulsante disattivato se esiste un test proprio con lo stesso titolo (D20)
 - [ ] `feat/fe-admin`: lista aziende `pending_review` con approva/rifiuta
 
 **Sviluppatore 3 – Frontend candidato + energia**
