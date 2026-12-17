@@ -142,3 +142,10 @@
 - **Aperto**: la copia negli appunti su `http://<ip>` (non HTTPS) può non funzionare nei browser: resta la selezione manuale del link, già gestita.
 - **Push**: `fix/invite-link-lan` pushato e unito in `main` (fast-forward).
 
+## 2026-12-17 22:30 – LINEUP.md aggiornato (su richiesta di Devis)
+- **Perché**: Devis ha chiesto di allineare `LINEUP.md` a ciò che è già su `main`. Eccezione a D22 decisa dallo sviluppatore: Mike può rivedere o correggere.
+- **File**: `LINEUP.md`.
+- **Cosa ho integrato**: nuove decisioni D28 (inviti senza email), D29 (demo: seed demo, e2e, `DEMO_PASSWORD`, home `/`), D30 (correzioni del pentest), D31 (proxy `/api`, link da altri dispositivi), D32 (Boost, dal TOLINE di Mike); D27 aggiornata (nuvola con login, DB energia locale). Regole inviti (`count`) e codici Boost; struttura repo; contratto API (inviti, `/positions/:id/requests`, Boost/colloqui/messaggi, `/energy/history`, nuvola con login, base `/api`); branch e stato (tutti i merge fino a `fix/invite-link-lan`); punti aperti (sicurezza in produzione, prezzo d'asta, consegna).
+- **Impatti su altri agenti**: nessun cambio di codice. **Mike**: controlla in particolare D32 e le righe Boost del contratto, riassunte dal tuo TOLINE.
+- **Push**: unito in `main` senza conflitti.
+
