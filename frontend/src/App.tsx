@@ -1,6 +1,7 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import RequireAuth from './components/RequireAuth'
 import Admin from './pages/Admin'
+import Certificate from './pages/Certificate'
 import Dashboard from './pages/Dashboard'
 import Login from './pages/Login'
 import Player from './pages/Player'
@@ -13,6 +14,7 @@ export default function App() {
         <Route path="/dashboard" element={<RequireAuth><Dashboard /></RequireAuth>} />
         <Route path="/admin" element={<RequireAuth admin><Admin /></RequireAuth>} />
         <Route path="/t/:token" element={<Player />} />
+        <Route path="/cert/:code" element={<Certificate />} />
         <Route path="*" element={<Navigate to="/dashboard" replace />} />
       </Routes>
     </BrowserRouter>
