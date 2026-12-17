@@ -54,9 +54,10 @@ export const buyCatalogTest = (id: string) =>
 export const listPositions = () => call<Position[]>('GET', '/positions', undefined, positions)
 export const createPosition = (b: { title: string; test_id: string }) =>
   call<Position>('POST', '/positions', b, { id: 'p-new', company_id: company.id, ...b })
-export const createInvites = (positionId: string, b: { emails: string[]; expires_in_h?: number }) =>
+// N link anonimi: nessuna email, il nome lo scrive il candidato all'inizio del test
+export const createInvites = (positionId: string, b: { count: number; expires_in_h?: number }) =>
   call<{ email: string; link: string }[]>('POST', `/positions/${positionId}/invites`, b,
-    b.emails.map((email) => ({ email, link: `${location.origin}/t/mock-token` })))
+    Array.from({ length: b.count }, (_, i) => ({ email: '', link: `${location.origin}/t/mock-token-${i + 1}` })))
 export const getResults = (positionId: string) =>
   call<ResultRow[]>('GET', `/positions/${positionId}/results`, undefined, results)
 

@@ -99,3 +99,14 @@
   - **Mike**: in `LINEUP.md` da integrare: servizio `seed`, `seed:demo`, `e2e`, `DEMO_PASSWORD`, rotta `/`; D26 (mockup + diagramma) coperta.
 - **Aperto** (umano): prova dei pannelli seguendo `DEMO.md`; slide (insieme al sito di presentazione); 2 prove cronometrate; video di riserva; conferma ruoli; prezzo d'asta reale nel business plan; video veri dei pacchetti (ancora CC0 provvisori).
 - **Push**: `feat/demo-ready` pushato e unito in `main` (fast-forward), su richiesta di Devis di avere tutto allineato su `main`.
+
+## 2026-12-17 19:50 – feat/invite-link-only (inviti senza email)
+- **Perché**: il candidato non ha account e nessuna email viene spedita, quindi chiedere l'email per generare il link era incoerente (segnalato da Devis provando la demo).
+- **File**:
+  - `backend/src/routes/positions.js`: `POST /positions/:id/invites` accetta `{ count: 1-50, expires_in_h? }` → N link anonimi (`email = ''`, la colonna è NOT NULL: nessuna migrazione). `{ emails }` resta accettato per compatibilità, con le stesse regole di prima.
+  - `frontend/src/api/client.ts`: `createInvites(positionId, { count })` (mock aggiornato).
+  - `frontend/src/components/PositionCard.tsx`: campo "quanti link" al posto delle email, riga di spiegazione, link numerati "Link 1…N", "Copia tutti" copia solo i link; in classifica senza nome e senza email → "Non ancora iniziato", l'email compare solo se c'è.
+  - `backend/scripts/seed-demo.js`: tentativi demo senza email; `backend/scripts/e2e.js`: inviti con `count` (+ `count: 0` → 400); `DEMO.md` e `docs/mockup/` aggiornati.
+- **Verifiche**: `tsc`, `oxlint` (2 warning noti), `npm run check`, E2E tutto ok; screenshot della dashboard rigenerato.
+- **Impatti su altri agenti**: **Mike**, contratto in `LINEUP.md` da aggiornare: body inviti `{ count, expires_in_h? }` (oppure `{ emails }`), risposta `{ email, link }[]` con `email: ''` per i link anonimi; `ResultRow.email` può essere `''`.
+- **Push**: `feat/invite-link-only` pushato e unito in `main` (fast-forward) su richiesta di Devis.

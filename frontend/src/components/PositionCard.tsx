@@ -19,16 +19,12 @@ export default function PositionCard({ position, test }: { position: Position; t
 
   const onInvite = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
-    const form = e.currentTarget
-    // Separatori: virgola, punto e virgola, spazi, a capo. Duplicati tolti. Il formato email lo valida il backend.
-    const emails = [...new Set(String(new FormData(form).get('emails')).split(/[\s,;]+/).filter(Boolean))]
-    if (!emails.length) return setError("Inserisci almeno un'email")
-    if (emails.length > 50) return setError('Massimo 50 email per volta')
+    const count = Number(new FormData(e.currentTarget).get('count'))
+    if (!Number.isInteger(count) || count < 1 || count > 50) return setError('Da 1 a 50 link per volta')
     setError('')
     setBusy(true)
     try {
-      setLinks(await createInvites(position.id, { emails }))
-      form.reset()
+      setLinks(await createInvites(position.id, { count }))
       loadResults()
     } catch (err) {
       setError((err as Error).message)
@@ -59,11 +55,13 @@ export default function PositionCard({ position, test }: { position: Position; t
 
       <div className="space-y-5 border-t border-green-100 p-3">
         <form onSubmit={onInvite} className="space-y-2">
-          <label htmlFor={`emails-${position.id}`} className="block text-sm font-semibold">Invita candidati</label>
-          <textarea id={`emails-${position.id}`} name="emails" rows={2} required
-            placeholder="anna@example.com, luca@example.com"
-            className="w-full rounded border border-green-300 px-3 py-2 text-sm" />
-          <button className={button} disabled={busy}>Genera link</button>
+          <label htmlFor={`count-${position.id}`} className="block text-sm font-semibold">Invita candidati</label>
+          <p className="text-xs text-green-900/60">Un link per candidato: lo mandi tu (email, chat…). Il nome lo scrive il candidato all'inizio del test.</p>
+          <div className="flex items-center gap-2">
+            <input id={`count-${position.id}`} name="count" type="number" min={1} max={50} defaultValue={1} required
+              aria-label="Quanti link" className="w-20 rounded border border-green-300 px-3 py-2 text-sm" />
+            <button className={button} disabled={busy}>Genera link</button>
+          </div>
         </form>
 
         {links.length > 0 && (
@@ -71,15 +69,15 @@ export default function PositionCard({ position, test }: { position: Position; t
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-semibold">Link d'invito (validi 72 h)</h3>
               <button type="button" className={ghost}
-                onClick={() => copy(links.map((l) => `${l.email}\t${l.link}`).join('\n'), 'all')}>
+                onClick={() => copy(links.map((l) => l.link).join('\n'), 'all')}>
                 {copied === 'all' ? 'Copiati' : 'Copia tutti'}
               </button>
             </div>
             <ul className="space-y-1">
-              {links.map((l) => (
+              {links.map((l, i) => (
                 <li key={l.link} className="flex items-center gap-2 text-sm">
-                  <span className="w-44 truncate" title={l.email}>{l.email}</span>
-                  <input readOnly value={l.link} aria-label={`Link per ${l.email}`}
+                  <span className="w-16 shrink-0">Link {i + 1}</span>
+                  <input readOnly value={l.link} aria-label={`Link ${i + 1}`}
                     onFocus={(e) => e.currentTarget.select()}
                     className="min-w-0 flex-1 rounded border border-green-200 bg-green-50 px-2 py-1 font-mono text-xs" />
                   <button type="button" className={ghost} onClick={() => copy(l.link, l.link)}>
@@ -110,8 +108,8 @@ export default function PositionCard({ position, test }: { position: Position; t
                       <td className="py-1">{r.score === null ? '–' : i + 1}</td>
                       <td>
                         {r.candidate_name
-                          ? <><span className="font-semibold">{r.candidate_name}</span><br /><span className="text-xs text-green-900/60">{r.email}</span></>
-                          : r.email}
+                          ? <><span className="font-semibold">{r.candidate_name}</span>{r.email && <><br /><span className="text-xs text-green-900/60">{r.email}</span></>}</>
+                          : r.email || <span className="text-green-900/50">Non ancora iniziato</span>}
                       </td>
                       <td>
                         {r.score === null

@@ -81,9 +81,12 @@ async function run(n) {
     const pos = r.data.id;
 
     // 3. Link d'invito e quiz video a tempo
-    r = await api(a.token, 'POST', `/positions/${pos}/invites`, { emails: ['bravo@example.com', 'lento@example.com'] });
-    ok(r.status === 201 && r.data.length === 2, `3. 2 link d'invito (${r.status})`);
-    const tok = Object.fromEntries(r.data.map((x) => [x.email.split('@')[0], x.link.split('/t/')[1]]));
+    r = await api(a.token, 'POST', `/positions/${pos}/invites`, { count: 0 });
+    ok(r.status === 400, `3. 0 link → 400 (${r.status})`);
+    r = await api(a.token, 'POST', `/positions/${pos}/invites`, { count: 2 });
+    ok(r.status === 201 && r.data.length === 2 && r.data.every((x) => x.email === ''), `3. 2 link d'invito senza email (${r.status})`);
+    const [bravo, lento] = r.data.map((x) => x.link.split('/t/')[1]);
+    const tok = { bravo, lento };
 
     r = await api(null, 'GET', `/attempts/${tok.bravo}`);
     ok(r.status === 200 && !SOLUTION_KEYS.test(r.text), '3. nessuna soluzione nella risposta al candidato (1.3)');

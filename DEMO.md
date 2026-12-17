@@ -43,9 +43,9 @@ Gli screenshot di tutti i pannelli sono in `docs/mockup/`.
 **2. Azienda GreenFit**
 - [ ] Intestazione con piano e ATECO; scheda energia SOLAR.
 - [ ] "Passa una nuvola" → ECO subito, dopo circa 60 s FAILOVER; di nuovo il pulsante → SOLAR.
-- [ ] Posizione "Personal trainer – sede di Jesi": classifica con Anna (92%, certificato), Luca (75%, certificato), Sara (42%, 5 cambi scheda, CO₂ 0,13 g), Giulia e Marco "in attesa".
+- [ ] Posizione "Personal trainer – sede di Jesi": classifica con Anna (92%, certificato), Luca (75%, certificato), Sara (42%, 5 cambi scheda, CO₂ 0,13 g) e 2 link "Non ancora iniziato" (uno è quello di Marco Rossi).
 - [ ] Link "Certificato" → si apre in una nuova scheda.
-- [ ] "Genera link" con 1–2 email → link copiabili.
+- [ ] "Genera link" con il numero di link (nessuna email) → link copiabili; aprine uno in una finestra anonima, inserisci un nome, fai il test → "Aggiorna": compare in classifica col nome scritto.
 - [ ] Catalogo: PT e Prova demo "Già acquistato"; "Acquista" il pacchetto Fotovoltaico → compare tra i test; crea una posizione con quel test.
 
 **3. Candidato Marco Rossi**

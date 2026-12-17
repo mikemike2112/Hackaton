@@ -88,14 +88,14 @@ const posDemo = await ensurePosition('Istruttore sala pesi – prova rapida', de
 // --- Classifica già pronta (candidati che hanno consegnato) + inviti da fare ---
 const ago = (min) => new Date(Date.now() - min * 60_000).toISOString();
 const done = (email, candidate_name, score, minAgo, durMin, extra = {}) => ({
-  position_id: posPT, email, token: `demo-done-${email.split('@')[0]}`, candidate_name,
+  position_id: posPT, email: '', token: `demo-done-${email.split('@')[0]}`, candidate_name, // link senza email, come dalla dashboard
   expires_at: ago(-60 * 24 * 30), started_at: ago(minAgo + durMin), deadline: ago(minAgo + durMin - 10),
   submitted_at: ago(minAgo), answers: {}, score, tab_switches: 0, energy_wh: durMin * 0.05, co2_g: 0, // 3 W per sessione (SESSION_POWER_W)
   cert_code: null, ...extra,
 });
 // ponytail: risposte vuote nei tentativi finti (la classifica mostra solo i totali) → generarle se servono statistiche per domanda
 const fresh = (position_id, email, token) => ({
-  position_id, email, token, candidate_name: null, expires_at: ago(-60 * 24 * 30),
+  position_id, email: '', token, candidate_name: null, expires_at: ago(-60 * 24 * 30),
   started_at: null, deadline: null, submitted_at: null, answers: {}, score: null,
   tab_switches: 0, energy_wh: null, co2_g: null, cert_code: null,
 });

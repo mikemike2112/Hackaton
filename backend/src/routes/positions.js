@@ -45,13 +45,22 @@ r.post('/positions/:id/invites', requireAuth, requireActiveCompany, async (req, 
   try {
     const pos = await ownPosition(req.params.id, req.company.id);
     if (!pos) return res.status(404).json({ error: 'Posizione non trovata' });
-    const { emails, expires_in_h = 72 } = req.body ?? {};
-    if (!Array.isArray(emails) || emails.length < 1 || emails.length > 50) {
-      return res.status(400).json({ error: 'Servono da 1 a 50 email' });
+    // { count }: N link anonimi (il nome lo scrive il candidato allo start). { emails }: compatibilità.
+    const { emails, count, expires_in_h = 72 } = req.body ?? {};
+    let clean;
+    if (emails === undefined) {
+      if (!Number.isInteger(count) || count < 1 || count > 50) {
+        return res.status(400).json({ error: 'count deve essere un intero tra 1 e 50' });
+      }
+      clean = Array(count).fill(''); // email NOT NULL nello schema: '' = nessuna email
+    } else {
+      if (!Array.isArray(emails) || emails.length < 1 || emails.length > 50) {
+        return res.status(400).json({ error: 'Servono da 1 a 50 email' });
+      }
+      clean = emails.map((e) => (typeof e === 'string' ? e.trim() : ''));
+      const badEmail = clean.find((e) => !EMAIL.test(e));
+      if (badEmail !== undefined) return res.status(400).json({ error: `Email non valida: ${badEmail}` });
     }
-    const clean = emails.map((e) => (typeof e === 'string' ? e.trim() : ''));
-    const badEmail = clean.find((e) => !EMAIL.test(e));
-    if (badEmail !== undefined) return res.status(400).json({ error: `Email non valida: ${badEmail}` });
     if (!Number.isInteger(expires_in_h) || expires_in_h < 1 || expires_in_h > 720) {
       return res.status(400).json({ error: 'expires_in_h deve essere un intero tra 1 e 720' });
     }
