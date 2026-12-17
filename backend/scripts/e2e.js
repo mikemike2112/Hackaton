@@ -87,6 +87,55 @@ async function run(n) {
     ok(r.status === 201, `2. posizione creata (${r.status})`);
     const pos = r.data.id;
 
+    // 2b. Boost personalizzato: video caricato + test proprio con domande, accettato in una posizione
+    const up = async (tok, type, bytes) => {
+      const res = await fetch(`${BASE}/media`, { method: 'POST', headers: { Authorization: `Bearer ${tok}`, 'Content-Type': type }, body: bytes });
+      return { status: res.status, data: await res.json().catch(() => null) };
+    };
+    r = await up(a.token, 'video/webm', Buffer.from('e2e-video'));
+    ok(r.status === 201 && r.data.path.startsWith(`${a.id}/`) && r.data.url, `2b. video caricato (${r.status})`);
+    const video = r.data?.path;
+    r = await up(a.token, 'image/png', Buffer.from('x'));
+    ok(r.status === 415, `2b. formato non video → 415 (${r.status})`);
+    r = await up(c.token, 'video/webm', Buffer.from('x'));
+    ok(r.status === 403, `2b. piano standard non carica video → 403 (${r.status})`);
+    r = await api(a.token, 'GET', `/media/url?path=${encodeURIComponent(video)}`);
+    ok(r.status === 200 && r.data.url, `2b. anteprima del proprio video (${r.status})`);
+    r = await api(c.token, 'GET', `/media/url?path=${encodeURIComponent(video)}`);
+    ok(r.status === 404, `2b. anteprima del video di un'altra azienda → 404 (${r.status})`);
+    const custom = {
+      title: `${tag} Boost personalizzato`, sector: 'Fitness', duration_sec: 300, pass_score: 60,
+      questions: [
+        { type: 'mc', prompt: 'Quante serie?', points: 5, options: ['1', '3'], correct: 1 },
+        { type: 'tf', prompt: 'Il riscaldamento serve?', points: 5, correct: true },
+        { type: 'video_spot', prompt: 'Ferma sull\'errore', points: 10, media: video, correct_sec: 2, tolerance: 1.5 },
+      ],
+    };
+    r = await api(a.token, 'POST', '/tests', { ...custom, questions: [{ ...custom.questions[2], media: `${c.id}/rubato.webm` }] });
+    ok(r.status === 400, `2b. video di un'altra azienda nel test → 400 (${r.status})`);
+    r = await api(a.token, 'POST', '/tests', custom);
+    ok(r.status === 201 && r.data.questions.length === 3 && r.data.questions.every((q) => q.id), `2b. test personalizzato creato (${r.status})`);
+    const ownTest = r.data;
+    r = await api(a.token, 'POST', '/positions', { title: `${tag} Custom`, test_id: ownTest.id, accepted_boosts: [ownTest.id, pt.id] });
+    ok(r.status === 201, `2b. posizione col test personalizzato, accettato anche come boost (${r.status})`);
+    r = await api(c.token, 'POST', '/positions', { title: 'x', test_id: ownTest.id, accepted_boosts: [ownTest.id] });
+    ok(r.status === 404 || r.status === 400, `2b. boost personalizzato di un'altra azienda rifiutato (${r.status})`);
+
+    // 2c. Modifica ed eliminazione dei test propri
+    r = await api(a.token, 'PATCH', `/tests/${ownTest.id}`, { ...custom, title: `${tag} Boost modificato` });
+    ok(r.status === 200 && r.data.title.endsWith('modificato'), `2c. test modificato (${r.status})`);
+    r = await api(c.token, 'PATCH', `/tests/${ownTest.id}`, custom);
+    ok(r.status === 404, `2c. modifica del test di un'altra azienda → 404 (${r.status})`);
+    r = await api(a.token, 'DELETE', `/tests/${ownTest.id}`);
+    ok(r.status === 409, `2c. test usato da una posizione non si elimina → 409 (${r.status})`);
+    r = await up(a.token, 'video/webm', Buffer.from('da-cancellare'));
+    const tmpVideo = r.data?.path;
+    r = await api(a.token, 'POST', '/tests', { ...custom, title: `${tag} Da eliminare`, questions: [{ ...custom.questions[2], media: tmpVideo }] });
+    const tmpTest = r.data;
+    r = await api(a.token, 'DELETE', `/tests/${tmpTest?.id}`);
+    const left = (await svc.storage.from('media').list(a.id)).data?.map((f) => `${a.id}/${f.name}`) ?? [];
+    ok(r.status === 200 && !left.includes(tmpVideo) && left.includes(video), `2c. test eliminato, il suo video cancellato, gli altri restano (${r.status})`);
+
     // 3. Link d'invito e quiz video a tempo
     r = await api(a.token, 'POST', `/positions/${pos}/invites`, { count: 0 });
     ok(r.status === 400, `3. 0 link → 400 (${r.status})`);
@@ -143,6 +192,9 @@ async function run(n) {
     ok(second?.candidate_name === 'Lento Candidato' && second.score < 60, `4. secondo Lento ${second?.score}%`);
     ok(typeof first?.co2_g === 'number' && first.tab_switches === 1, `4. CO₂ ${first?.co2_g} g e cambi scheda ${first?.tab_switches}`);
 
+    r = await api(a.token, 'PATCH', `/tests/${copy.id}`, { title: copy.title, sector: copy.sector, duration_sec: copy.duration_sec, pass_score: copy.pass_score, questions: copy.questions });
+    ok(r.status === 409, `2c. test già svolto da candidati non si modifica → 409 (${r.status})`);
+
     // RLS: l'azienda C, col proprio JWT direttamente su Supabase, vede solo i propri dati
     const own = await c.rls.from('companies').select('id');
     ok(!own.error && own.data.length === 1 && own.data[0].id === c.id, `1.3 RLS companies: solo la propria (${own.data?.length})`);
@@ -183,6 +235,10 @@ async function run(n) {
   } finally {
     if (energyTok) await api(energyTok, 'POST', '/energy/cloud', { on: false }).catch(() => {}); // la demo resta al sole
     if (users.length) {
+      for (const id of users) { // video caricati nel bucket
+        const { data: files } = await svc.storage.from('media').list(id);
+        if (files?.length) await svc.storage.from('media').remove(files.map((f) => `${id}/${f.name}`));
+      }
       const { error: e1 } = await svc.from('positions').delete().in('company_id', users); // positions → tests senza cascade
       const { error: e2 } = await svc.from('companies').delete().in('id', users); // tests a cascata
       if (e1 || e2) console.error('  pulizia', e1 ?? e2);

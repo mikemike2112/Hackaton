@@ -63,6 +63,8 @@ Gli screenshot di tutti i pannelli sono in `docs/mockup/`.
 - [ ] Credenziali sbagliate → errore.
 - [ ] "Registrati" con una nuova email → form d'iscrizione: ATECO `93.13` → "in revisione" (ogni nuova azienda va approvata); entro 10 s compare nel pannello admin, che la approva → «Ricontrolla» porta alla dashboard. Con un altro account ATECO `05.10` → rifiutata subito.
 - [ ] Con un'azienda sul piano Standard o Platform: nel catalogo «Passa a Platform + Pack» (pagamento simulato) → il pulsante sparisce e «Acquista» si attiva.
+- [ ] «I tuoi test» → «+ Crea un test»: una domanda a scelta multipla, una vero/falso e una «Video: ferma sull'errore» (carica un video WebM/MP4, mettilo in pausa sull'errore, «Usa questo istante come errore») → «Salva il test» → compare con 🎬. Crea una posizione con quel test e spunta il test tra i boost «(tuo)» → genera un link → fai il test come candidato (il video si vede) → risultato in classifica.
+- [ ] «Modifica» su un tuo test: si apre con le domande e l'anteprima del video; cambia il titolo → «Salva le modifiche». «Elimina» su un test usato da una posizione → il popup spiega che non si può; su un test libero → sparisce. Un test già svolto da un candidato non si può modificare (messaggio).
 
 ## Copione della demo (5 punti, circa 75 secondi)
 1. **Iscrizione**: login azienda → registra un'azienda con ATECO `93.13` (accettata); mostra `datore.fossile@…` rifiutata.

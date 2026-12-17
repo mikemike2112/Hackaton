@@ -196,3 +196,32 @@
 - **Impatti su altri agenti**: nessuno.
 - **Push**: `fix/upgrade-popup` pushato e unito in `main` (fast-forward).
 
+## 2026-12-18 01:30 – feat/giro-aziendale (builder test con video, boost personalizzati)
+- **Richiesta di Devis**: verificare il giro completo dell'azienda (registrazione, boost personalizzato con domande e video, acquisto dei nostri pacchetti) e aggiungere ciò che manca.
+- **Cosa mancava**: interfaccia per creare un test (esisteva solo `POST /tests`), caricamento dei video (nessun endpoint, bucket `media` vuoto), test propri non accettabili come boost.
+- **File**:
+  - `backend/src/routes/media.js` (nuovo): `POST /media` (upload WebM/MP4 max 50 MB nel bucket privato `media/<company_id>/<uuid>`, solo piani con video, 415/403) e `GET /media/url` (anteprima firmata solo dei propri file).
+  - `backend/src/index.js`: router `media`; gestore errori finale in JSON (413 file troppo grande, 400 JSON non valido) invece della pagina HTML di Express.
+  - `backend/src/routes/tests.js`: `media` deve essere un URL http(s) o un file della cartella dell'azienda (**sicurezza**: senza questo controllo un'azienda poteva far firmare i video di un'altra).
+  - `backend/src/routes/positions.js`: `accepted_boosts` accetta anche i test propri.
+  - `frontend/src/components/TestBuilder.tsx` (nuovo): titolo, settore, minuti, soglia; domande mc / vero-falso / video_mc / video_spot (tipi video solo coi piani Platform); opzioni dinamiche con quella corretta; upload con anteprima; per `video_spot` «Usa questo istante come errore» dal video + tolleranza.
+  - `frontend/src/api/client.ts`: `uploadVideo`, `videoUrl`; `call` manda i file così come sono (timeout 3 min).
+  - `frontend/src/pages/Dashboard.tsx`: sezione «I tuoi test (boost personalizzati)» con elenco e builder; boost accettati = catalogo + test propri «(tuo)».
+  - `backend/scripts/e2e.js`: upload (201, 415, 403 Standard), anteprima propria/altrui, test con video altrui → 400, test personalizzato, posizione con boost proprio; pulizia dei video caricati. `LINEUP.md` (D35, contratto), `DEMO.md`.
+- **Verifiche**: `npm run check`, `tsc`, lint (nessun warning nuovo), `vite build`, E2E tutto ok. **Browser, tutto dall'interfaccia (8/8)**: registrazione → in revisione → l'admin approva → dashboard → passaggio a Platform + Pack (popup) → acquisto FV → test con mc + vero/falso + video caricato (secondo preso dal video) → posizione col test accettato come boost → link → il candidato vede il video e consegna → risultato in classifica. Dati di prova e video cancellati.
+- **Decisioni**: copie del catalogo riconosciute dal titolo come D20 (`ponytail:`; `source_id` non è nei tipi condivisi). Limite 50 MB = piano gratuito di Supabase Storage. Nessuna modifica a schema DB o `shared/types.ts`.
+- **Impatti su altri agenti**: **Mike**: nuove rotte `media`, gestore errori JSON in `index.js`, controllo `media` in `POST /tests`, `accepted_boosts` con test propri. **Lorenzo**: il Player non cambia (i video caricati arrivano già come signed URL).
+- **Aperto**: modifica/eliminazione dei test e dei video (oggi solo creazione); video caricati e poi non usati restano nel bucket.
+- **Push**: `feat/giro-aziendale` pushato con merge request verso `main` (non unito: da rivedere).
+
+## 2026-12-18 02:20 – feat/giro-aziendale: modifica ed eliminazione dei test
+- **Richiesta di Devis**: aggiungere modifica ed eliminazione dei test, poi fare il merge.
+- **File**:
+  - `backend/src/routes/tests.js`: regole comuni (`checkBody`) per creazione e modifica; `PATCH /tests/:id` (solo test propri; 409 se un candidato l'ha già iniziato); `DELETE /tests/:id` (solo test propri; 409 se una posizione lo usa come test o boost, elencandole); `pruneMedia` cancella dal bucket i video non più usati (quelli tolti subito, quelli caricati e mai salvati dopo 2 ore, così un builder aperto non perde il video appena caricato).
+  - `frontend/src/components/TestBuilder.tsx`: modalità modifica (`initial`): domande precaricate con lo stesso id, anteprime nuove dei video salvati, «Annulla» / «Salva le modifiche».
+  - `frontend/src/pages/Dashboard.tsx`: «Modifica» (builder sotto il test) ed «Elimina» (popup di conferma con l'errore 409 dentro) per ogni test proprio. `frontend/src/api/client.ts`: `updateTest`, `deleteTest`.
+  - `backend/scripts/e2e.js`: modifica (200), modifica del test altrui (404), eliminazione di un test usato (409), eliminazione con cancellazione del suo video e senza toccare gli altri, modifica di un test già svolto (409). `LINEUP.md` (D36, contratto), `DEMO.md`.
+- **Verifiche**: `npm run check`, `tsc`, lint (nessun warning nuovo), E2E tutto ok. Browser, giro completo dall'interfaccia: i passi 1-8 di prima + modifica con anteprima del video salvato, eliminazione bloccata dal popup (usato da «Pos giro …»), modifica bloccata dopo il test del candidato, eliminazione di un test libero. Dati e video di prova cancellati (bucket vuoto).
+- **Impatti su altri agenti**: **Mike**: nuove rotte `PATCH`/`DELETE /tests/:id`. Nessun cambio a schema DB o `shared/types.ts`.
+- **Push**: `feat/giro-aziendale` (MR !6) unito in `main` su richiesta di Devis.
+

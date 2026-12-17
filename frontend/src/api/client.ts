@@ -10,15 +10,16 @@ const BASE = '/api'
 
 async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
   const session = supabase ? (await supabase.auth.getSession()).data.session : null
-  // timeout: una richiesta bloccata non deve bloccare il player (salvataggi in serie)
+  const file = body instanceof Blob // upload video: il file va com'è, col suo tipo
+  // timeout: una richiesta bloccata non deve bloccare il player (salvataggi in serie); un video ha bisogno di più tempo
   const res = await fetch(BASE + path, {
     method,
-    signal: AbortSignal.timeout(15_000),
+    signal: AbortSignal.timeout(file ? 180_000 : 15_000),
     headers: {
-      ...(body !== undefined && { 'Content-Type': 'application/json' }),
+      ...(body !== undefined && { 'Content-Type': file ? body.type : 'application/json' }),
       ...(session && { Authorization: `Bearer ${session.access_token}` }),
     },
-    body: body === undefined ? undefined : JSON.stringify(body),
+    body: body === undefined ? undefined : file ? body : JSON.stringify(body),
   }).catch((e: unknown) => {
     throw new Error(e instanceof DOMException && e.name === 'TimeoutError' ? 'Il server non risponde, riprova.' : 'Connessione assente, riprova.')
   })
@@ -41,6 +42,11 @@ export const upgradePlan = () => call<Company>('POST', '/companies/me/upgrade')
 export const listTests = () => call<Test[]>('GET', '/tests')
 export const createTest = (b: Omit<Test, 'id' | 'company_id'>) =>
   call<Test>('POST', '/tests', b)
+export const updateTest = (id: string, b: Omit<Test, 'id' | 'company_id'>) => call<Test>('PATCH', `/tests/${id}`, b)
+export const deleteTest = (id: string) => call<{ ok: true }>('DELETE', `/tests/${id}`)
+// video delle domande: path nel bucket privato + anteprima firmata (scade in 2 ore)
+export const uploadVideo = (file: File) => call<{ path: string; url: string | null }>('POST', '/media', file)
+export const videoUrl = (path: string) => call<{ url: string }>('GET', `/media/url?path=${encodeURIComponent(path)}`)
 export const buyCatalogTest = (id: string) =>
   call<Test>('POST', `/catalog/${id}/buy`)
 

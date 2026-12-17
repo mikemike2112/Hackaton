@@ -19,6 +19,7 @@ const { default: companies } = await import('./routes/companies.js');
 const { default: boosts } = await import('./routes/boosts.js');
 const { default: energy } = await import('./routes/energy.js');
 const { startCollector } = await import('./lib/energy.js');
+const { default: media } = await import('./routes/media.js');
 const { default: positions } = await import('./routes/positions.js');
 const { default: tests } = await import('./routes/tests.js');
 
@@ -40,7 +41,16 @@ app.use(express.json());
 app.use(cors({ origin: process.env.CORS_ORIGIN?.split(',').map((s) => s.trim()) }));
 
 app.get('/health', (_req, res) => res.json({ ok: true }));
-for (const r of [companies, tests, catalog, positions, admin, attempts, certificates, boosts, energy]) app.use(r);
+for (const r of [companies, tests, catalog, positions, admin, attempts, certificates, boosts, energy, media]) app.use(r);
+
+// Errori dei parser (JSON malformato, file troppo grande): sempre JSON, mai la pagina HTML di Express
+// eslint-disable-next-line no-unused-vars
+app.use((err, _req, res, _next) => {
+  if (err.type === 'entity.too.large') return res.status(413).json({ error: 'File troppo grande (massimo 50 MB)' });
+  if (err.type === 'entity.parse.failed') return res.status(400).json({ error: 'JSON non valido' });
+  console.error('[api]', err);
+  res.status(500).json({ error: 'Errore interno' });
+});
 
 startCollector();
 
