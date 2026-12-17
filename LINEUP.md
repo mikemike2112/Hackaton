@@ -36,6 +36,8 @@ MVP di una piattaforma **green** di selezione del personale: il datore crea una 
 | D21 | `feat/energy` diviso: **backend a Mike** (`energy_wh`/`co2_g` in `feat/api-attempts`; simulatore, modalità, `GET /energy`, `POST /energy/cloud` in `feat/energy-api`), **frontend a Lorenzo** (scheda energia + pulsante "nuvola") | backend tutto da una parte |
 | D22 | Gli agenti scrivono **solo** nel proprio `TOLINE-<agente>.md` (es. `TOLINE-claude-devis.md`); `LINEUP.md` lo modifica solo il coordinatore | niente conflitti sul file comune |
 | D23 | `/attempts`: `media` = signed URL (bucket privato `media`) o URL http(s) diretto; `submit` accettato una volta anche dopo la deadline; il GET chiude da solo i test scaduti; `CandidateTest.answers` = risposte già salvate | richieste di feat/fe-player |
+| D25 | **Seed catalogo** con `npm run seed` (backend, idempotente sul titolo): 2 pacchetti (PT 299 €, Fotovoltaico 349 €) + "Prova demo – Personal Trainer" (2 min, soglia 60%). Video **provvisori** CC0 da sostituire con le riprese vere | niente SQL manuale, lo lancia chiunque |
+| D26 | Lorenzo: `feat/fe-player` → `feat/video-spot` → collegamento certificati; poi **mockup + diagramma architettura** (consegne). La scheda energia è già nella dashboard di Devis; il backend energia resta a Mike (D21) | nessun lavoro duplicato, consegne coperte |
 
 ## Regole di validazione (FE e BE devono coincidere)
 - P.IVA: esattamente 11 cifre. ATECO: `NN`, `NN.N`, `NN.NN` o `NN.NN.NN` (es. `93.13`). Piano: `standard` | `platform` | `platform_pack`.
@@ -105,8 +107,8 @@ Dopo il commit iniziale su `main`. Merge request piccole e frequenti; rebase su 
 |---|---|---|
 | 1 – Backend: Mike (Michele Animobono) | Claude | `feat/api-companies` → `feat/api-tests` → `feat/api-attempts` → `feat/energy-api` |
 | 2 – Frontend datore: Devis Cesaretti | Claude (`TOLINE-claude-devis.md`) | `feat/fe-auth` → `feat/fe-dashboard` → `feat/fe-admin` |
-| 3 – Candidato + energia: Lorenzo Borzi | _da definire_ | `feat/fe-player` → `feat/video-spot` → `feat/energy` (solo frontend, D21) |
-| Chi finisce prima | – | `feat/seed`, `chore/docker` |
+| 3 – Candidato + consegne: Lorenzo Borzi | _da definire_ | `feat/fe-player` → `feat/video-spot` → certificati nel player → mockup + diagramma architettura (D26) |
+| Mike | Claude | `feat/seed` ✅, `feat/certificates`, `feat/energy-api` |
 
 ## Stato
 | Area | Stato |
@@ -119,6 +121,7 @@ Dopo il commit iniziale su `main`. Merge request piccole e frequenti; rebase su 
 | `feat/api-companies` (merged in `main`) | ✅ |
 | `feat/api-tests` (merged in `main`) | ✅ |
 | `feat/fe-auth` (merged in `main`) | ✅ |
+| `feat/seed` (catalogo + prova demo nel DB) | ✅ |
 | `feat/fe-dashboard` (merged in `main`, MR !2) — include già la **scheda energia** con "nuvola" | ✅ |
 | `feat/fe-player` (Lorenzo) | 🔄 pronto in locale, MR in arrivo |
 | `feat/api-attempts` (merged in `main`, migrazione 003 applicata) | ✅ |
@@ -126,10 +129,8 @@ Dopo il commit iniziale su `main`. Merge request piccole e frequenti; rebase su 
 | Supabase: provider Email attivo, "Confirm email" disattivato (D17) | ✅ |
 
 ## Punti aperti
-- Dati di test di Devis nel Supabase condiviso (utenti `e2e-feauth-*@example.com`, aziende "E2E …", test "E2E test dashboard", posizione "E2E posizione", inviti a@/b@example.com; elenco in `TOLINE-claude-devis.md`): da cancellare prima della demo.
-- `feat/energy` (Lorenzo): la scheda energia è già nella dashboard di Devis → da ridefinire cosa resta a Lorenzo.
-- `feat/seed`: nessun responsabile; il catalogo nel DB è vuoto (serve per provare l'acquisto).
-- Video dei pacchetti PT e Fotovoltaico con il secondo esatto dell'errore: nessun responsabile ancora (serve a `feat/seed`).
+- ~~Dati di test di Devis nel Supabase condiviso (utenti `e2e-feauth-*@example.com`, aziende "E2E …", test "E2E test dashboard", posizione "E2E posizione", inviti a@/b@example.com; elenco in `TOLINE-claude-devis.md`): da cancellare prima della demo.~~ ✅ cancellati il 17/12 (DB vuoto prima del seed).
+- **Video veri** dei pacchetti PT e Fotovoltaico (oggi provvisori CC0) con il secondo esatto dell'errore: nessun responsabile ancora. Poi aggiornare `media` e `correct_sec` in `backend/scripts/seed.js`.
 - Migrazione a Supabase locale + DB energia separato: a fine lavoro (D16).
 
 ## Flusso demo (definizione di "finito")
