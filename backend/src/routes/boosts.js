@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { Router } from 'express';
 import { supabase } from '../lib/supabase.js';
 import { requireAuth } from '../middleware/auth.js';
@@ -97,6 +98,34 @@ r.get('/jobs', async (req, res) => {
     }));
   } catch (e) {
     fail(res, 'jobs')(e);
+  }
+});
+
+// Candidatura con test: il candidato registrato (nome + email, senza account) apre da solo il suo tentativo
+// sul test della posizione. Stessa riga di un invito del datore: finisce nella sua classifica.
+r.post('/jobs/:id/apply', async (req, res) => {
+  try {
+    const { name, email } = req.body ?? {};
+    if (!UUID.test(req.params.id)) return res.status(404).json({ error: 'Posizione non trovata' });
+    const nm = typeof name === 'string' ? name.trim() : '';
+    if (nm.length < 2 || nm.length > 80) return res.status(400).json({ error: 'Nome e cognome obbligatori (2-80 caratteri)' });
+    const em = typeof email === 'string' ? email.trim().toLowerCase() : '';
+    if (em.length > 200 || !EMAIL.test(em)) return res.status(400).json({ error: 'Email non valida' });
+    const db = supabase();
+    const pos = must(await db.from('positions').select('id, company_id').eq('id', req.params.id).maybeSingle());
+    const co = pos && must(await db.from('companies').select('status').eq('id', pos.company_id).single());
+    if (!pos || co.status !== 'active') return res.status(404).json({ error: 'Posizione non trovata' });
+    // un tentativo per email e posizione. ponytail: il token non si restituisce (chi conosce l'email non ruba il test)
+    const old = must(await db.from('attempts').select('id').eq('position_id', pos.id).eq('email', em).limit(1));
+    if (old.length) return res.status(409).json({ error: 'Hai già un test per questa posizione' });
+    const token = randomBytes(24).toString('base64url');
+    must(await db.from('attempts').insert({
+      position_id: pos.id, email: em, token, candidate_name: nm,
+      expires_at: new Date(Date.now() + 72 * 3600_000).toISOString(),
+    }).select('id'));
+    res.status(201).json({ token });
+  } catch (e) {
+    fail(res, 'apply')(e);
   }
 });
 

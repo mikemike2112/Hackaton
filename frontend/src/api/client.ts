@@ -89,6 +89,10 @@ export const getJobs = (codes: string[]) => call<Job[]>('GET', `/jobs?codes=${q(
 export const requestInterview = (b: { position_id: string; cert_code: string; email: string; message?: string }) =>
   call<InterviewRequest>('POST', '/interview-requests', b)
 
+// candidatura con test: apre il tentativo e torna il token del player /t/:token
+export const applyToJob = (positionId: string, b: { name: string; email: string }) =>
+  call<{ token: string }>('POST', `/jobs/${positionId}/apply`, b)
+
 export const getMessages = (codes: string[]) =>
   codes.length ? call<Message[]>('GET', `/messages?codes=${q(codes)}`) : Promise.resolve<Message[]>([])
 
