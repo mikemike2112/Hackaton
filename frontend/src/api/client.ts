@@ -43,7 +43,9 @@ export const listTests = () => call<Test[]>('GET', '/tests', undefined, tests)
 export const createTest = (b: Omit<Test, 'id' | 'company_id'>) =>
   call<Test>('POST', '/tests', b, { ...tests[0], ...b })
 export const buyCatalogTest = (id: string) =>
-  call<Test>('POST', `/catalog/${id}/buy`, undefined, tests.find((t) => t.id === id) ?? tests[0])
+  // mock come il backend: copia nell'azienda con id nuovo
+  call<Test>('POST', `/catalog/${id}/buy`, undefined,
+    { ...(tests.find((t) => t.id === id) ?? tests[0]), id: `${id}-copy`, company_id: company.id, price: null })
 
 export const listPositions = () => call<Position[]>('GET', '/positions', undefined, positions)
 export const createPosition = (b: { title: string; test_id: string }) =>

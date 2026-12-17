@@ -27,3 +27,26 @@
   - Coi mock non si vedono gli stati rifiutata/in revisione (il mock `company.json` è `active`).
   - La protezione controlla lo stato solo all'ingresso della pagina: se l'admin cambia lo stato a sessione aperta, il cambio vale al caricamento successivo (il backend blocca comunque con 403).
 - **Push**: `feat/fe-auth` pushato su `origin` (fast-forward: il vecchio `origin/feat/fe-auth` era fermo a `f02b016`, già contenuto in `main`, nessun lavoro perso). 5 commit sopra `origin/main` (`4c75925`). Merge request → `main` aperta con le push options di GitLab (`merge_request.create`); Mike avvisato nella descrizione della MR.
+
+## 2026-12-17 17:54 – feat/fe-dashboard
+- **File**:
+  - `frontend/src/pages/Dashboard.tsx`: intestazione (azienda, piano, Esci), scheda energia, posizioni, catalogo.
+  - `frontend/src/components/PositionCard.tsx` (nuovo): una posizione in un `<details>` con inviti e classifica.
+  - `frontend/src/api/client.ts`: solo il mock di `buyCatalogTest`, che ora restituisce una copia nell'azienda (`id` nuovo, `company_id` = azienda), come il backend. Firme invariate.
+- **Decisioni** (e perché):
+  - Una sola pagina con sezioni: niente sotto-route né librerie (grafici, tabelle, react-query) per la demo.
+  - **Posizioni**: il menu del test mostra solo i test propri (il backend rifiuta il catalogo con 400 "acquistalo prima"). Senza test propri il pulsante è disattivato, con un suggerimento.
+  - **Catalogo**: "Già acquistato" se un test proprio ha lo stesso `title` (D20); pulsante disattivato con spiegazione se il piano non è `platform_pack`.
+  - **Inviti**: textarea con email separate da virgola, spazi o a capo; deduplica; massimo 50 controllato anche nel frontend; il formato email lo valida il backend (400 mostrato). Link con "Copia" singolo e "Copia tutti" (`navigator.clipboard`, tab-separated email→link).
+  - **Classifica**: caricata alla prima apertura del `<details>`, più un pulsante "Aggiorna". Punteggio verde o rosso rispetto a `pass_score` (score in % come `scoreAttempt`), tempo mm:ss, cambi scheda > 2 evidenziati, CO₂ per riga e totale. Chi non ha consegnato appare come "in attesa".
+  - **Energia**: caricata a parte, ogni 30 s (passo del collector); se `/energy` fallisce (oggi 501) la scheda dice "non disponibile" e il resto funziona. Il pulsante "nuvola" chiama `setCloud(!cloud)`; lo stato on/off è tenuto lato client.
+- **Impatti su altri agenti**:
+  - Nessun cambio a `shared/types.ts`, `supabase/`, backend, `.env`.
+  - **Borzi (`feat/energy`)**: la dashboard usa solo `getEnergy()` / `setCloud()` del client e i campi di `EnergyState`. Se `POST /energy/cloud` restituisce lo stato aggiornato, la scheda si aggiorna da sola.
+- **Verifiche**: `tsc -b` ok, `vite build` ok, `oxlint` nessun warning nuovo (resta quello già noto in Login.tsx). Test E2E con le API vere (utente `e2e-feauth-…-1`): `POST /tests` 201, `POST /positions` 201, inviti 201 con link `PUBLIC_APP_URL/t/<token>`, email non valida 400, results 200 con righe `score: null` (non consegnato), `/energy` 501 → gestito.
+- **Aperto**:
+  - Acquisto dal catalogo non provato contro il backend vero: il catalogo nel DB è vuoto finché non arriva `feat/seed`. Coi mock funziona.
+  - Rendering nel browser non provato a mano; sono provate solo le chiamate API.
+  - **Altri dati di test nel Supabase condiviso**: test "E2E test dashboard", posizione "E2E posizione", 2 inviti `a@` / `b@example.com` (azienda "E2E 93.13"). Da cancellare prima della demo insieme agli utenti `e2e-feauth-*`.
+  - Nessun builder manuale dei test (fuori dal compito): con il piano `standard` / `platform` si creano posizioni solo dopo aver creato test via API.
+- **Push**: `feat/fe-dashboard` pushato su `origin` (branch nuovo, da `origin/main` `af22cba`), merge request → `main` aperta con le push options di GitLab.
