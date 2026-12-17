@@ -24,7 +24,7 @@ Regola: un branch per area, merge request piccole e frequenti su `main`, rebase 
 **Sviluppatore 1 – Backend**
 - [x] `feat/api-companies`: iscrizione azienda, screening ATECO (block/review/active), verifica JWT Supabase — fatto e su `main`
 - [x] `feat/api-tests`: lista/creazione test con gating per piano, acquisto pacchetto = copia del test del catalogo, posizioni, inviti con token — fatto e su `main`
-- [ ] `feat/api-attempts`: start (deadline dal server), salvataggio risposta atomico con controllo timer, submit, punteggio lato server (incluso `video_spot` con tolleranza), rimozione delle risposte corrette verso il candidato, classifica
+- [x] `feat/api-attempts`: start (deadline dal server), salvataggio risposta atomico con controllo timer, submit, punteggio lato server (incluso `video_spot` con tolleranza), rimozione delle risposte corrette verso il candidato, classifica — fatto e su `main`
 
 **Sviluppatore 2 – Frontend datore**
 - [x] `feat/fe-auth`: login/registrazione, form iscrizione azienda con messaggio di rifiuto ATECO — fatto e su `main`

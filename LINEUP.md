@@ -50,7 +50,7 @@ LINEUP.md                 questo file
 TOLINE-<agente>.md        diario di ogni agente
 .env.example              tutte le variabili
 docker-compose.yml        avvio backend + frontend
-supabase/migrations/      001_init.sql (schema + RLS), 002_grants.sql (permessi Data API)
+supabase/migrations/      001_init.sql (schema + RLS), 002_grants.sql (permessi Data API), 003_attempts.sql (RPC atomiche)
 shared/types.ts           tipi condivisi FE/BE  (modificare solo avvisando)
 backend/                  API Express (JavaScript ESM)
   src/index.js            avvio http/https, CORS, router
@@ -85,11 +85,11 @@ Base: `VITE_API_URL`. Auth datore: header `Authorization: Bearer <JWT Supabase>`
 | GET | `/positions/:id/results` | datore | – | ✅ `ResultRow[]` per punteggio decrescente, non consegnati in fondo |
 | GET | `/admin/companies?status=pending_review` | admin | – | ✅ `Company[]` (default `pending_review`) |
 | PATCH | `/admin/companies/:id` | admin | `{ status: 'active'\|'rejected', reject_reason? }` | ✅ `Company`; 404 se non esiste |
-| GET | `/attempts/:token` | token | – | `CandidateTest` (MAI soluzioni) |
-| POST | `/attempts/:token/start` | token | – | `{ started_at, deadline }` |
-| PATCH | `/attempts/:token/answers` | token | `{ question_id, answer: Answer }` | `{ ok: true }` (409 se scaduto/consegnato) |
-| POST | `/attempts/:token/tab-switch` | token | – | `{ ok: true }` |
-| POST | `/attempts/:token/submit` | token | – | `{ submitted_at }` (punteggio NON mostrato al candidato) |
+| GET | `/attempts/:token` | token | – | ✅ `CandidateTest` (MAI soluzioni) |
+| POST | `/attempts/:token/start` | token | – | ✅ `{ started_at, deadline }` |
+| PATCH | `/attempts/:token/answers` | token | `{ question_id, answer: Answer }` | ✅ `{ ok: true }` (409 se scaduto/consegnato) |
+| POST | `/attempts/:token/tab-switch` | token | – | ✅ `{ ok: true }` |
+| POST | `/attempts/:token/submit` | token | – | ✅ `{ submitted_at }` (punteggio NON mostrato al candidato) |
 | GET | `/energy` | datore | – | `EnergyState` |
 | POST | `/energy/cloud` | datore (demo) | `{ on: boolean }` | `EnergyState` (pulsante "nuvola") |
 
@@ -120,7 +120,7 @@ Dopo il commit iniziale su `main`. Merge request piccole e frequenti; rebase su 
 | `feat/api-tests` (merged in `main`) | ✅ |
 | `feat/fe-auth` (merged in `main`) | ✅ |
 | `feat/fe-player` (Lorenzo) | 🔄 pronto in locale, MR in arrivo |
-| `feat/api-attempts` (Mike) | 🔄 codice pronto sul branch; serve `003_attempts.sql` su Supabase per i test |
+| `feat/api-attempts` (merged in `main`, migrazione 003 applicata) | ✅ |
 | Schema concettuale DB (`docs/schema-concettuale-db.png`) | ✅ |
 | Supabase: provider Email attivo, "Confirm email" disattivato (D17) | ✅ |
 
