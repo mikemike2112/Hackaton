@@ -60,3 +60,11 @@
 - **Verifiche**: 61ª richiesta → 429; header di sicurezza presenti; `POST /energy/cloud` senza login → 401; `npm run check` ok.
 - **Impatti**: nessuno su schema o tipi. La nuvola dalla dashboard funziona perché il client manda già il JWT.
 - **Aperto**: codice certificato più lungo in produzione (come segnalato nel pentest).
+
+## 2026-12-17 – Giro candidato completo (branch feat/giro-candidato)
+- **File**: backend/src/routes/boosts.js, backend/src/index.js, frontend/src/api/client.ts, lib/wallet.ts, pages/Player.tsx, pages/app/{Home,Colloqui,ApplySheet,Profilo}.tsx, components/app/ui.tsx (JobCard).
+- **Cosa**: registrazione candidato senza account (nome + email in localStorage) → "Fai il test" su qualsiasi annuncio → `POST /jobs/:id/apply` crea la riga `attempts` (come un invito) e torna il token → player `/t/:token` col nome precompilato → se passa, il Boost entra nel portafoglio → "Candidati alle aziende che lo accettano" → richiesta di colloquio (flusso esistente).
+- **Decisioni**: un tentativo per email+posizione (409, il token non si restituisce: chi conosce l'email non ruba il test; il token resta nel dispositivo in `candidate:tests`); scadenza 72 h; rate limit 10/min per IP su apply oltre ai 60/min di /jobs. Nessuna modifica lato azienda: il tentativo compare già nella classifica della posizione.
+- **Impatti**: nuovo endpoint pubblico `POST /jobs/:id/apply {name,email}` → `{token}`. Nessun cambio di schema.
+- **Verificato**: giro via API (apply 201, ripetizione 409, test superato, Boost accettato da un'altra azienda, richiesta 201, riga nella classifica); righe di prova cancellate. tsc, lint, vite build ok. UI non verificata nel browser (estensione Chrome non collegata).
+- **Aperto**: nel DB ci sono aziende `e2e-flow-…` attive rimaste dai test e2e, visibili negli annunci pubblici.
