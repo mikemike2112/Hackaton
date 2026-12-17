@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { Router } from 'express';
 import { scoreAttempt, stripSolutions } from '../lib/questions.js';
 import { supabase } from '../lib/supabase.js';
@@ -30,6 +31,10 @@ async function loadAttempt(token) {
   return { attempt, test };
 }
 
+// CLD-AAAA-XXXXXX (6 hex maiuscoli)
+const newCertCode = () => `CLD-${new Date().getFullYear()}-${randomBytes(3).toString('hex').toUpperCase()}`;
+const passed = (a, test) => a.score >= test.pass_score;
+
 // Consegna: punteggio + energia. Idempotente (update solo se submitted_at è null).
 async function finalize(attempt, test) {
   if (attempt.submitted_at) return attempt;
@@ -41,12 +46,24 @@ async function finalize(attempt, test) {
   const green = last?.mode === 'SOLAR' || last?.mode === 'ECO'; // nessuna lettura → rete
   const co2 = green ? 0 : (wh / 1000) * Number(process.env.GRID_CO2_G_PER_KWH || 250);
   const round4 = (n) => Math.round(n * 1e4) / 1e4; // 4 decimali: i test brevi consumano frazioni di Wh
-  const upd = must(await supabase().from('attempts').update({
-    score: scoreAttempt(test.questions, attempt.answers),
+  const score = scoreAttempt(test.questions, attempt.answers);
+  const fields = {
+    score,
     submitted_at: new Date(end).toISOString(),
     energy_wh: round4(wh),
     co2_g: round4(co2),
-  }).eq('id', attempt.id).is('submitted_at', null).select().maybeSingle());
+  };
+  // superato → codice certificato; collisione sul unique (23505) → rigenera, max 3 tentativi
+  let upd;
+  for (let i = 0; ; i++) {
+    const row = score >= test.pass_score ? { ...fields, cert_code: newCertCode() } : fields;
+    const { data, error } = await supabase().from('attempts').update(row)
+      .eq('id', attempt.id).is('submitted_at', null).select().maybeSingle();
+    if (error?.code === '23505' && i < 2) continue;
+    if (error) throw error;
+    upd = data;
+    break;
+  }
   if (upd) return upd;
   // consegnato in parallelo: rileggi
   return must(await supabase().from('attempts').select('*').eq('id', attempt.id).single());
@@ -102,6 +119,9 @@ r.get('/attempts/:token', h('get', async (req, res) => {
     submitted_at: attempt.submitted_at,
     questions: await signMedia(stripSolutions(test.questions), attempt.deadline, test.duration_sec),
     answers: attempt.answers,
+    // esito noto solo dopo la consegna; mai il punteggio numerico (D8)
+    passed: attempt.submitted_at ? passed(attempt, test) : null,
+    cert_code: attempt.submitted_at ? attempt.cert_code : null,
   });
 }));
 
@@ -111,10 +131,15 @@ r.post('/attempts/:token/start', h('start', async (req, res) => {
   let { attempt } = found;
   if (expired(attempt)) return res.status(410).json({ error: 'Invito scaduto' });
   if (!attempt.started_at) {
+    const name = typeof req.body?.name === 'string' ? req.body.name.trim() : '';
+    if (name.length < 2 || name.length > 80) {
+      return res.status(400).json({ error: 'Nome e cognome obbligatori (2-80 caratteri)' });
+    }
     const now = Date.now();
     const upd = must(await supabase().from('attempts').update({
       started_at: new Date(now).toISOString(),
       deadline: new Date(now + found.test.duration_sec * 1000).toISOString(),
+      candidate_name: name,
     }).eq('id', attempt.id).is('started_at', null).select().maybeSingle());
     // start concorrente: rileggi i valori esistenti
     attempt = upd ?? must(await supabase().from('attempts').select('*').eq('id', attempt.id).single());
@@ -148,13 +173,13 @@ r.post('/attempts/:token/tab-switch', h('tab-switch', async (req, res) => {
   res.json({ ok: true });
 }));
 
-// Accettato anche dopo la deadline (submitted_at = min(now, deadline)). Mai restituire lo score.
+// Accettato anche dopo la deadline (submitted_at = min(now, deadline)). Mai restituire lo score (solo esito + codice certificato).
 r.post('/attempts/:token/submit', h('submit', async (req, res) => {
   const found = await loadAttempt(req.params.token);
   if (!found) return notFound(res);
   if (!found.attempt.started_at) return notStarted(res);
   const done = await finalize(found.attempt, found.test);
-  res.json({ submitted_at: done.submitted_at });
+  res.json({ submitted_at: done.submitted_at, passed: passed(done, found.test), cert_code: done.cert_code });
 }));
 
 export default r;

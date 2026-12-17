@@ -79,11 +79,37 @@ export interface CandidateTest {
   submitted_at: string | null;
   questions: PublicQuestion[];
   answers: Record<string, Answer>; // risposte già salvate dal candidato
+  // esito noto solo dopo la consegna (null prima); MAI il punteggio numerico (D8, D24)
+  passed: boolean | null;
+  cert_code: string | null; // solo se superato
+}
+
+// POST /attempts/:token/submit
+export interface SubmitResult {
+  submitted_at: string;
+  passed: boolean;
+  cert_code: string | null;
+}
+
+// GET /certificates/:code (pubblico, D24)
+export interface Certificate {
+  code: string;
+  candidate_name: string;
+  test_title: string;
+  sector: string | null;
+  company_name: string;
+  score: number; // in %
+  pass_score: number;
+  duration_ms: number | null;
+  issued_at: string;
+  co2_g: number | null;
 }
 
 // GET /positions/:id/results
 export interface ResultRow {
   email: string;
+  candidate_name: string | null;
+  cert_code: string | null;
   score: number | null;
   submitted_at: string | null;
   duration_ms: number | null;

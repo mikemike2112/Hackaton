@@ -1,8 +1,9 @@
 import type {
-  Answer, CandidateTest, Company, EnergyState, Plan, Position, ResultRow, Test,
+  Answer, CandidateTest, Certificate, Company, EnergyState, Plan, Position, ResultRow, SubmitResult, Test,
 } from '../../../shared/types'
 import { supabase } from '../lib/supabase'
 import candidateTest from '../mocks/candidate-test.json'
+import certificate from '../mocks/certificate.json'
 import company from '../mocks/company.json'
 import energy from '../mocks/energy.json'
 import positions from '../mocks/positions.json'
@@ -60,15 +61,19 @@ export const adminSetCompanyStatus = (id: string, status: Company['status']) =>
 
 export const getCandidateTest = (token: string) =>
   call<CandidateTest>('GET', `/attempts/${token}`, undefined, candidateTest)
-export const startAttempt = (token: string) =>
-  call<{ started_at: string; deadline: string }>('POST', `/attempts/${token}/start`, undefined,
+export const startAttempt = (token: string, name: string) =>
+  call<{ started_at: string; deadline: string }>('POST', `/attempts/${token}/start`, { name },
     { started_at: new Date().toISOString(), deadline: new Date(Date.now() + 600_000).toISOString() })
 export const saveAnswer = (token: string, question_id: string, answer: Answer) =>
   call<{ ok: true }>('PATCH', `/attempts/${token}/answers`, { question_id, answer }, { ok: true })
 export const tabSwitch = (token: string) =>
   call<{ ok: true }>('POST', `/attempts/${token}/tab-switch`, undefined, { ok: true })
 export const submitAttempt = (token: string) =>
-  call<{ submitted_at: string }>('POST', `/attempts/${token}/submit`, undefined, { submitted_at: new Date().toISOString() })
+  call<SubmitResult>('POST', `/attempts/${token}/submit`, undefined,
+    { submitted_at: new Date().toISOString(), passed: true, cert_code: 'CLD-2026-7F3A9C' })
+// pubblico, senza auth
+export const getCertificate = (code: string) =>
+  call<Certificate>('GET', `/certificates/${code}`, undefined, certificate)
 
 export const getEnergy = () => call<EnergyState>('GET', '/energy', undefined, energy)
 export const setCloud = (on: boolean) =>
