@@ -19,5 +19,15 @@ export default defineConfig({
     https,
     // Docker su Windows: i bind mount non emettono eventi file → polling
     watch: process.env.DOCKER === 'true' ? { usePolling: true } : undefined,
+    // API sullo stesso indirizzo del frontend: un link aperto da un altro dispositivo in rete raggiunge il backend
+    // del PC che ospita (niente "localhost" che sul telefono è il telefono stesso, niente CORS da configurare).
+    // ponytail: vale per il dev server della demo → in produzione lo stesso /api va mappato dal reverse proxy
+    proxy: {
+      '/api': {
+        target: `${https ? 'https' : 'http'}://${process.env.DOCKER === 'true' ? 'backend' : 'localhost'}:3001`,
+        secure: false, // certificato mkcert self-signed
+        rewrite: (p) => p.replace(/^\/api/, ''),
+      },
+    },
   },
 })

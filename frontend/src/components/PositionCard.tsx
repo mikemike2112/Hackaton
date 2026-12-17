@@ -33,7 +33,9 @@ export default function PositionCard({ position, test, catalog = [] }: { positio
     setError('')
     setBusy(true)
     try {
-      setLinks(await createInvites(position.id, { count }))
+      // il link usa l'indirizzo da cui è aperta la dashboard: aperta da http://<ip-del-PC>:5173, funziona anche su altri dispositivi
+      const origin = window.location.origin
+      setLinks((await createInvites(position.id, { count })).map((l) => ({ ...l, link: l.link.replace(/^https?:\/\/[^/]+/, origin) })))
       loadResults()
     } catch (err) {
       setError((err as Error).message)

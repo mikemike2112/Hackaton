@@ -127,3 +127,18 @@
 - **Aperto**: CSP/HSTS quando si va in HTTPS; codice certificato più lungo se si va in produzione.
 - **Push**: `fix/hardening` pushato e unito in `main` (fast-forward).
 
+## 2026-12-17 22:10 – fix/invite-link-lan (link d'invito che funzionano da altri dispositivi)
+- **Problema** (segnalato da Devis): generato il link e passato a un'altra persona, il quiz si faceva ma in classifica non arrivava niente. Nel DB il link risultava mai avviato. Causa: link e chiamate API puntavano a `localhost`, che su un altro dispositivo è il dispositivo stesso. Su un PC con il progetto in modalità mock il quiz gira lo stesso, ma non salva nulla.
+- **File**:
+  - `frontend/vite.config.ts`: proxy `/api` → backend (`backend:3001` in Docker, `localhost:3001` fuori; https se ci sono i certificati mkcert).
+  - `frontend/src/api/client.ts`: le chiamate passano sempre da `/api` (stesso indirizzo del frontend). `VITE_API_URL` ora dice solo se c'è un backend (assente → mock, come prima).
+  - `frontend/src/components/PositionCard.tsx`: i link generati usano l'indirizzo da cui è aperta la dashboard.
+  - `frontend/src/pages/Player.tsx`: avviso visibile in modalità mock ("le risposte non vengono salvate").
+  - `README.md`, `DEMO.md`: da altri dispositivi basta aprire `http://<ip-del-PC>:5173`; niente più `CORS_ORIGIN`/`VITE_API_URL` da cambiare.
+- **Verifiche**: `tsc`, lint (nessun warning nuovo), `vite build`. Browser headless dall'IP di rete del PC: login, genera link (usa l'IP), quiz completo, risultato in classifica. Tentativi di prova cancellati.
+- **Impatti su altri agenti**:
+  - **Mike / Lorenzo**: nessuna variabile da cambiare; con `VITE_USE_MOCKS=true` il Player ora lo dice. In `LINEUP.md`: il frontend chiama l'API da `/api` (proxy vite); in produzione lo stesso percorso va mappato dal reverse proxy.
+  - Nessun cambio a backend, schema DB o `shared/types.ts`.
+- **Aperto**: la copia negli appunti su `http://<ip>` (non HTTPS) può non funzionare nei browser: resta la selezione manuale del link, già gestita.
+- **Push**: `fix/invite-link-lan` pushato e unito in `main` (fast-forward).
+

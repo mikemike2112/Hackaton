@@ -20,7 +20,7 @@ Stesso ambiente di sviluppo per tutti (hot reload). Il DB è **un solo progetto 
 - **Requisiti**: Docker Desktop in esecuzione.
 - **Primo avvio**: `scripts/dev.ps1` (crea `.env` da `.env.example` se manca, poi `docker compose up --build`).
 - **`.env`**: le chiavi Supabase le passa il coordinatore su canale privato. Mai su git.
-- **Da altri PC del laboratorio**: apri `http(s)://<ip-del-PC>:5173`. Nel `.env` di chi ospita aggiungi l'origine a `CORS_ORIGIN` (lista separata da virgole, es. `https://localhost:5173,http://192.168.1.20:5173`) e imposta `VITE_API_URL` con l'IP del PC.
+- **Da altri PC o telefoni**: apri `http(s)://<ip-del-PC>:5173` (stessa rete; se non risponde, consenti la porta 5173 nel firewall di Windows). Il frontend chiama l'API dal proxy `/api` di vite, quindi non serve toccare `CORS_ORIGIN` né `VITE_API_URL`. Per mandare un link d'invito a un altro dispositivo, apri la dashboard da `http://<ip-del-PC>:5173`: i link generati useranno quell'indirizzo.
 - **Reset**: `scripts/reset.ps1` (`docker compose down -v`) dopo ogni modifica a un `package.json`, poi di nuovo `scripts/dev.ps1`.
 - **Comandi utili**:
   - `docker compose logs -f backend`
