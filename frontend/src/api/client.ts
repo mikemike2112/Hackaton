@@ -42,6 +42,8 @@ export const upgradePlan = () => call<Company>('POST', '/companies/me/upgrade')
 export const listTests = () => call<Test[]>('GET', '/tests')
 export const createTest = (b: Omit<Test, 'id' | 'company_id'>) =>
   call<Test>('POST', '/tests', b)
+export const updateTest = (id: string, b: Omit<Test, 'id' | 'company_id'>) => call<Test>('PATCH', `/tests/${id}`, b)
+export const deleteTest = (id: string) => call<{ ok: true }>('DELETE', `/tests/${id}`)
 // video delle domande: path nel bucket privato + anteprima firmata (scade in 2 ore)
 export const uploadVideo = (file: File) => call<{ path: string; url: string | null }>('POST', '/media', file)
 export const videoUrl = (path: string) => call<{ url: string }>('GET', `/media/url?path=${encodeURIComponent(path)}`)

@@ -48,6 +48,7 @@ MVP di una piattaforma **green** di selezione del personale: il datore crea una 
 | D33 | **Ogni nuova azienda va in revisione** (salvo i settori bloccati, rifiutati subito): usa i servizi solo dopo l'approvazione dell'admin. Il pannello admin si aggiorna da solo ogni 10 s (e con "Aggiorna"). Le aziende demo attive sono "già approvate" nel seed | deciso da Devis: niente servizi senza approvazione |
 | D34 | Il catalogo resta riservato al piano **Platform + Pack**; dalla dashboard un'azienda approvata con un altro piano può **passare a Platform + Pack** (`POST /companies/me/upgrade`, pagamento simulato). Il pulsante non compare se il piano c'è già | deciso da Devis |
 | D35 | **Builder dei test** ("boost personalizzati") in dashboard: scelta multipla, vero/falso e, coi piani Platform, video (`video_mc`, `video_spot` col secondo dell'errore preso dal video). Video caricati con `POST /media` nel bucket privato `media/<company_id>/…` (WebM/MP4, max 50 MB); nei test sono ammessi solo URL http(s) o file della propria cartella. I test propri si possono accettare come boost nelle posizioni | flusso azienda completo senza SQL; nessuna azienda può far firmare i video di un'altra |
+| D36 | **Modifica ed eliminazione dei test propri** (`PATCH`/`DELETE /tests/:id`). Modifica bloccata (409) se un candidato ha già iniziato il test; eliminazione bloccata (409) se una posizione lo usa come test o come boost accettato. I video non più usati vengono cancellati dal bucket (anche quelli caricati e mai salvati, dopo 2 ore). Conferma di eliminazione con popup | nessuna perdita di tentativi e certificati; bucket pulito |
 
 ## Regole di validazione (FE e BE devono coincidere)
 - P.IVA: esattamente 11 cifre. ATECO: `NN`, `NN.N`, `NN.NN` o `NN.NN.NN` (es. `93.13`). Piano: `standard` | `platform` | `platform_pack`.
@@ -95,6 +96,8 @@ Base: `/api` sul frontend (proxy vite verso il backend, D31); il backend rispond
 | GET | `/companies/me` | datore | – | ✅ `Company`; **404 se non ancora iscritta** → il FE mostra il form di iscrizione |
 | GET | `/tests` | datore | – | ✅ `Test[]` (propri completi + catalogo **senza soluzioni**) |
 | POST | `/tests` | datore attivo | `Omit<Test,'id'\|'company_id'>` | ✅ 201 `Test`; 403 se tipi domanda non ammessi dal piano; 400 domande non valide |
+| PATCH | `/tests/:id` | datore attivo | come `POST /tests` | ✅ `Test`; 404 se non è un tuo test; 409 se già svolto da un candidato |
+| DELETE | `/tests/:id` | datore attivo | – | ✅ `{ ok: true }`; 404 se non è tuo; 409 se usato da una posizione |
 | POST | `/media` | datore attivo (piano con video) | file video (`Content-Type: video/webm` o `video/mp4`, max 50 MB) | ✅ 201 `{ path, url }` (anteprima firmata 2 h); 403 piano Standard; 415 altro formato; 413 troppo grande |
 | GET | `/media/url?path=` | datore | – | ✅ `{ url }` solo per i file della propria cartella, altrimenti 404 |
 | POST | `/catalog/:id/buy` | datore attivo (`platform_pack`) | – | ✅ 201 `Test` (copia nell'azienda); 403 altro piano; 404 non è un test del catalogo |

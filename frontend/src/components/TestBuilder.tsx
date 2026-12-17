@@ -1,6 +1,6 @@
-import { useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import type { Plan, QuestionType, Test } from '../../../shared/types'
-import { createTest, uploadVideo } from '../api/client'
+import { createTest, updateTest, uploadVideo, videoUrl } from '../api/client'
 
 const button = 'rounded bg-green-700 px-4 py-2 font-semibold text-white hover:bg-green-800 disabled:opacity-50'
 const ghost = 'rounded border border-green-300 px-3 py-1 text-sm hover:bg-green-50 disabled:opacity-50'
@@ -16,7 +16,7 @@ const TYPES: { value: QuestionType; label: string; video: boolean }[] = [
 
 // Bozza di una domanda: tiene i campi di tutti i tipi, così cambiare tipo non perde quello che è già scritto.
 type Draft = {
-  key: string; type: QuestionType; prompt: string; points: number
+  key: string; id?: string; type: QuestionType; prompt: string; points: number
   options: string[]; correct: number; tf: boolean
   media?: string; preview?: string; uploading?: boolean
   correct_sec?: number; tolerance: number
@@ -25,10 +25,34 @@ const blank = (): Draft => ({
   key: crypto.randomUUID(), type: 'mc', prompt: '', points: 10, options: ['', ''], correct: 0, tf: true, tolerance: 1.5,
 })
 
+// Domanda salvata → bozza (modifica): l'id resta lo stesso
+const fromQuestion = (q: Test['questions'][number]): Draft => ({
+  ...blank(), id: q.id, type: q.type, prompt: q.prompt ?? '', points: q.points, media: q.media,
+  preview: q.media && /^https?:\/\//.test(q.media) ? q.media : undefined,
+  ...('options' in q && { options: q.options, correct: q.correct }),
+  ...(q.type === 'tf' && { tf: q.correct }),
+  ...(q.type === 'video_spot' && { correct_sec: q.correct_sec, tolerance: q.tolerance }),
+})
+
 // Builder dei test propri ("boost personalizzati"): domande a scelta multipla, vero/falso e, coi piani Platform, video.
-export default function TestBuilder({ plan, onCreated }: { plan: Plan; onCreated: (t: Test) => void }) {
+// Con `initial` modifica un test esistente.
+export default function TestBuilder({ plan, initial, onSaved, onCancel }: {
+  plan: Plan; initial?: Test; onSaved: (t: Test) => void; onCancel?: () => void
+}) {
   const video = plan !== 'standard'
-  const [qs, setQs] = useState<Draft[]>([blank()])
+  const [qs, setQs] = useState<Draft[]>(() => initial?.questions.map(fromQuestion) ?? [blank()])
+
+  // anteprime dei video già caricati (signed URL nuovi, quelli salvati scadono)
+  useEffect(() => {
+    let alive = true
+    for (const q of initial?.questions ?? []) {
+      if (!q.media || /^https?:\/\//.test(q.media)) continue
+      videoUrl(q.media).then((r) => {
+        if (alive) setQs((prev) => prev.map((d) => (d.id === q.id ? { ...d, preview: r.url } : d)))
+      }).catch(() => { /* anteprima non disponibile: il video resta salvato */ })
+    }
+    return () => { alive = false }
+  }, [initial])
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const players = useRef<Record<string, HTMLVideoElement | null>>({})
@@ -60,22 +84,25 @@ export default function TestBuilder({ plan, onCreated }: { plan: Plan; onCreated
     setError('')
     setBusy(true)
     try {
-      const t = await createTest({
+      const save = (b: Omit<Test, 'id' | 'company_id'>) => (initial ? updateTest(initial.id, b) : createTest(b))
+      const t = await save({
         title: String(f.get('title')).trim(),
         sector: String(f.get('sector') ?? '').trim() || null,
         duration_sec: Math.round(Number(f.get('minutes')) * 60),
         pass_score: Number(f.get('pass_score')),
         // il backend genera gli id; la validazione completa è la sua (validateTest)
         questions: qs.map((q) => {
-          const base = { prompt: q.prompt.trim(), points: q.points }
+          const base = { ...(q.id && { id: q.id }), prompt: q.prompt.trim(), points: q.points }
           if (q.type === 'tf') return { ...base, type: 'tf', correct: q.tf }
           if (q.type === 'video_spot') return { ...base, type: 'video_spot', media: q.media!, correct_sec: q.correct_sec!, tolerance: q.tolerance }
           return { ...base, type: q.type, options: q.options.map((o) => o.trim()), correct: q.correct, ...(q.type === 'video_mc' && { media: q.media }) }
         }) as Test['questions'],
       })
-      onCreated(t)
-      form.reset()
-      setQs([blank()])
+      onSaved(t)
+      if (!initial) {
+        form.reset()
+        setQs([blank()])
+      }
     } catch (e) {
       setError((e as Error).message)
     } finally {
@@ -86,14 +113,14 @@ export default function TestBuilder({ plan, onCreated }: { plan: Plan; onCreated
   return (
     <form onSubmit={submit} className="space-y-4">
       <div className="grid gap-2 sm:grid-cols-4">
-        <input name="title" required maxLength={120} placeholder="Titolo (es. Istruttore sala – tecnica base)" aria-label="Titolo del test" className={`${input} sm:col-span-2`} />
-        <input name="sector" maxLength={60} placeholder="Settore (es. Fitness)" aria-label="Settore" className={input} />
+        <input name="title" required maxLength={120} defaultValue={initial?.title} placeholder="Titolo (es. Istruttore sala – tecnica base)" aria-label="Titolo del test" className={`${input} sm:col-span-2`} />
+        <input name="sector" maxLength={60} defaultValue={initial?.sector ?? ''} placeholder="Settore (es. Fitness)" aria-label="Settore" className={input} />
         <div className="flex gap-2">
           <label className="flex-1 text-xs">Minuti
-            <input name="minutes" type="number" required min={1} max={180} defaultValue={10} className={`${input} block w-full`} />
+            <input name="minutes" type="number" required min={1} max={180} defaultValue={initial ? Math.round(initial.duration_sec / 60) : 10} className={`${input} block w-full`} />
           </label>
           <label className="flex-1 text-xs">Soglia %
-            <input name="pass_score" type="number" required min={0} max={100} defaultValue={60} className={`${input} block w-full`} />
+            <input name="pass_score" type="number" required min={0} max={100} defaultValue={initial?.pass_score ?? 60} className={`${input} block w-full`} />
           </label>
         </div>
       </div>
@@ -189,7 +216,10 @@ export default function TestBuilder({ plan, onCreated }: { plan: Plan; onCreated
 
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" className={ghost} disabled={qs.length >= 100} onClick={() => setQs((prev) => [...prev, blank()])}>+ Aggiungi domanda</button>
-        <button className={`${button} ml-auto`} disabled={busy || qs.some((q) => q.uploading)}>{busy ? 'Salvataggio…' : 'Salva il test'}</button>
+        {onCancel && <button type="button" className={`${ghost} ml-auto`} disabled={busy} onClick={onCancel}>Annulla</button>}
+        <button className={`${button} ${onCancel ? '' : 'ml-auto'}`} disabled={busy || qs.some((q) => q.uploading)}>
+          {busy ? 'Salvataggio…' : initial ? 'Salva le modifiche' : 'Salva il test'}
+        </button>
       </div>
       {error && <p role="alert" className="text-sm text-danger">{error}</p>}
     </form>

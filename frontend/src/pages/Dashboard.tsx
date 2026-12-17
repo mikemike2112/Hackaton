@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import type { Company, EnergyMode, EnergyReading, EnergyState, Position, Test } from '../../../shared/types'
-import { buyCatalogTest, createPosition, getEnergy, getEnergyHistory, getMyCompany, listPositions, listTests, setCloud, upgradePlan } from '../api/client'
+import { buyCatalogTest, createPosition, deleteTest, getEnergy, getEnergyHistory, getMyCompany, listPositions, listTests, setCloud, upgradePlan } from '../api/client'
 import PositionCard from '../components/PositionCard'
 import TestBuilder from '../components/TestBuilder'
 import ThemeToggle from '../components/ThemeToggle'
@@ -78,6 +78,26 @@ export default function Dashboard() {
     const copy = await buyCatalogTest(t.id)
     setTests((prev) => [...prev, copy])
   })
+
+  // modifica / eliminazione dei test propri
+  const [editing, setEditing] = useState<string | null>(null)
+  const [toDelete, setToDelete] = useState<Test | null>(null)
+  const [deleteError, setDeleteError] = useState('')
+  const deleteDialog = useRef<HTMLDialogElement>(null)
+  const askDelete = (t: Test) => { setToDelete(t); setDeleteError(''); deleteDialog.current?.showModal() }
+  const onDelete = async () => {
+    if (!toDelete) return
+    setBusy('delete')
+    try {
+      await deleteTest(toDelete.id)
+      setTests((prev) => prev.filter((x) => x.id !== toDelete.id))
+      deleteDialog.current?.close()
+    } catch (e) {
+      setDeleteError((e as Error).message) // es. 409: usato da una posizione
+    } finally {
+      setBusy('')
+    }
+  }
 
   // popup di conferma: <dialog> nativo (focus, Esc e sfondo li gestisce il browser)
   const upgradeDialog = useRef<HTMLDialogElement>(null)
@@ -195,12 +215,23 @@ export default function Dashboard() {
         {own.length === 0 ? <p className="text-sm text-green-900/60">Nessun test.</p> : (
           <ul className="divide-y divide-green-100 text-sm">
             {own.map((t) => (
-              <li key={t.id} className="flex flex-wrap justify-between gap-2 py-2">
-                <span className="font-medium">{t.title}{!custom.includes(t) && <span className="ml-2 text-xs text-green-900/60">dal catalogo</span>}</span>
-                <span className="text-green-900/70">
-                  {t.sector && `${t.sector} · `}{t.questions.length} domande · {Math.round(t.duration_sec / 60)} min · soglia {t.pass_score}%
-                  {t.questions.some((q) => q.type === 'video_mc' || q.type === 'video_spot') && ' · 🎬 video'}
-                </span>
+              <li key={t.id} className="space-y-2 py-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-medium">{t.title}{!custom.includes(t) && <span className="ml-2 text-xs text-green-900/60">dal catalogo</span>}</span>
+                  <span className="flex flex-wrap items-center gap-2 text-green-900/70">
+                    {t.sector && `${t.sector} · `}{t.questions.length} domande · {Math.round(t.duration_sec / 60)} min · soglia {t.pass_score}%
+                    {t.questions.some((q) => q.type === 'video_mc' || q.type === 'video_spot') && ' · 🎬 video'}
+                    <button type="button" className="rounded border border-green-300 px-2 py-0.5 text-xs"
+                      onClick={() => setEditing(editing === t.id ? null : t.id)}>{editing === t.id ? 'Chiudi' : 'Modifica'}</button>
+                    <button type="button" className="rounded border border-red-300 px-2 py-0.5 text-xs text-danger" onClick={() => askDelete(t)}>Elimina</button>
+                  </span>
+                </div>
+                {editing === t.id && company && (
+                  <div className="rounded-lg border border-green-200 p-3">
+                    <TestBuilder key={t.id} plan={company.plan} initial={t} onCancel={() => setEditing(null)}
+                      onSaved={(u) => { setTests((prev) => prev.map((x) => (x.id === u.id ? u : x))); setEditing(null) }} />
+                  </div>
+                )}
               </li>
             ))}
           </ul>
@@ -209,7 +240,7 @@ export default function Dashboard() {
           <details className="rounded-lg border border-green-200">
             <summary className="cursor-pointer p-3 font-semibold">+ Crea un test</summary>
             <div className="border-t border-green-100 p-3">
-              <TestBuilder plan={company.plan} onCreated={(t) => setTests((prev) => [...prev, t])} />
+              <TestBuilder plan={company.plan} onSaved={(t) => setTests((prev) => [...prev, t])} />
             </div>
           </details>
         )}
@@ -266,6 +297,21 @@ export default function Dashboard() {
             <button type="button" className={button} disabled={busy === 'upgrade'} onClick={onUpgrade}>
               {busy === 'upgrade' ? 'Attivazione…' : 'Conferma e attiva'}
             </button>
+          </div>
+        </div>
+      </dialog>
+      <dialog ref={deleteDialog} aria-labelledby="delete-title"
+        className="m-auto w-[min(92vw,28rem)] rounded-xl border border-red-300 bg-panel p-0 shadow-xl backdrop:bg-black/50">
+        <div className="space-y-4 p-6">
+          <h2 id="delete-title" className="text-xl font-bold text-danger">Eliminare il test?</h2>
+          <p><b>{toDelete?.title}</b> e i suoi video verranno cancellati. L'operazione non si può annullare.</p>
+          <p className="text-sm text-green-900/70">Un test usato da una posizione (come test o come boost accettato) non si può eliminare.</p>
+          {deleteError && <p role="alert" className="text-sm text-danger">{deleteError}</p>}
+          <div className="flex justify-end gap-2">
+            <button type="button" className="rounded border border-green-300 px-4 py-2" disabled={busy === 'delete'}
+              onClick={() => deleteDialog.current?.close()}>Annulla</button>
+            <button type="button" className="rounded bg-red-700 px-4 py-2 font-semibold text-white hover:bg-red-800 disabled:opacity-50"
+              disabled={busy === 'delete'} onClick={onDelete}>{busy === 'delete' ? 'Eliminazione…' : 'Elimina'}</button>
           </div>
         </div>
       </dialog>

@@ -121,6 +121,21 @@ async function run(n) {
     r = await api(c.token, 'POST', '/positions', { title: 'x', test_id: ownTest.id, accepted_boosts: [ownTest.id] });
     ok(r.status === 404 || r.status === 400, `2b. boost personalizzato di un'altra azienda rifiutato (${r.status})`);
 
+    // 2c. Modifica ed eliminazione dei test propri
+    r = await api(a.token, 'PATCH', `/tests/${ownTest.id}`, { ...custom, title: `${tag} Boost modificato` });
+    ok(r.status === 200 && r.data.title.endsWith('modificato'), `2c. test modificato (${r.status})`);
+    r = await api(c.token, 'PATCH', `/tests/${ownTest.id}`, custom);
+    ok(r.status === 404, `2c. modifica del test di un'altra azienda → 404 (${r.status})`);
+    r = await api(a.token, 'DELETE', `/tests/${ownTest.id}`);
+    ok(r.status === 409, `2c. test usato da una posizione non si elimina → 409 (${r.status})`);
+    r = await up(a.token, 'video/webm', Buffer.from('da-cancellare'));
+    const tmpVideo = r.data?.path;
+    r = await api(a.token, 'POST', '/tests', { ...custom, title: `${tag} Da eliminare`, questions: [{ ...custom.questions[2], media: tmpVideo }] });
+    const tmpTest = r.data;
+    r = await api(a.token, 'DELETE', `/tests/${tmpTest?.id}`);
+    const left = (await svc.storage.from('media').list(a.id)).data?.map((f) => `${a.id}/${f.name}`) ?? [];
+    ok(r.status === 200 && !left.includes(tmpVideo) && left.includes(video), `2c. test eliminato, il suo video cancellato, gli altri restano (${r.status})`);
+
     // 3. Link d'invito e quiz video a tempo
     r = await api(a.token, 'POST', `/positions/${pos}/invites`, { count: 0 });
     ok(r.status === 400, `3. 0 link → 400 (${r.status})`);
@@ -176,6 +191,9 @@ async function run(n) {
       `4. classifica: primo Bravo 100% con certificato (${first?.score})`);
     ok(second?.candidate_name === 'Lento Candidato' && second.score < 60, `4. secondo Lento ${second?.score}%`);
     ok(typeof first?.co2_g === 'number' && first.tab_switches === 1, `4. CO₂ ${first?.co2_g} g e cambi scheda ${first?.tab_switches}`);
+
+    r = await api(a.token, 'PATCH', `/tests/${copy.id}`, { title: copy.title, sector: copy.sector, duration_sec: copy.duration_sec, pass_score: copy.pass_score, questions: copy.questions });
+    ok(r.status === 409, `2c. test già svolto da candidati non si modifica → 409 (${r.status})`);
 
     // RLS: l'azienda C, col proprio JWT direttamente su Supabase, vede solo i propri dati
     const own = await c.rls.from('companies').select('id');

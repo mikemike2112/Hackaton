@@ -214,3 +214,14 @@
 - **Aperto**: modifica/eliminazione dei test e dei video (oggi solo creazione); video caricati e poi non usati restano nel bucket.
 - **Push**: `feat/giro-aziendale` pushato con merge request verso `main` (non unito: da rivedere).
 
+## 2026-12-18 02:20 – feat/giro-aziendale: modifica ed eliminazione dei test
+- **Richiesta di Devis**: aggiungere modifica ed eliminazione dei test, poi fare il merge.
+- **File**:
+  - `backend/src/routes/tests.js`: regole comuni (`checkBody`) per creazione e modifica; `PATCH /tests/:id` (solo test propri; 409 se un candidato l'ha già iniziato); `DELETE /tests/:id` (solo test propri; 409 se una posizione lo usa come test o boost, elencandole); `pruneMedia` cancella dal bucket i video non più usati (quelli tolti subito, quelli caricati e mai salvati dopo 2 ore, così un builder aperto non perde il video appena caricato).
+  - `frontend/src/components/TestBuilder.tsx`: modalità modifica (`initial`): domande precaricate con lo stesso id, anteprime nuove dei video salvati, «Annulla» / «Salva le modifiche».
+  - `frontend/src/pages/Dashboard.tsx`: «Modifica» (builder sotto il test) ed «Elimina» (popup di conferma con l'errore 409 dentro) per ogni test proprio. `frontend/src/api/client.ts`: `updateTest`, `deleteTest`.
+  - `backend/scripts/e2e.js`: modifica (200), modifica del test altrui (404), eliminazione di un test usato (409), eliminazione con cancellazione del suo video e senza toccare gli altri, modifica di un test già svolto (409). `LINEUP.md` (D36, contratto), `DEMO.md`.
+- **Verifiche**: `npm run check`, `tsc`, lint (nessun warning nuovo), E2E tutto ok. Browser, giro completo dall'interfaccia: i passi 1-8 di prima + modifica con anteprima del video salvato, eliminazione bloccata dal popup (usato da «Pos giro …»), modifica bloccata dopo il test del candidato, eliminazione di un test libero. Dati e video di prova cancellati (bucket vuoto).
+- **Impatti su altri agenti**: **Mike**: nuove rotte `PATCH`/`DELETE /tests/:id`. Nessun cambio a schema DB o `shared/types.ts`.
+- **Push**: `feat/giro-aziendale` (MR !6) unito in `main` su richiesta di Devis.
+
