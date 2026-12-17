@@ -1,0 +1,50 @@
+# TOLINE – claude-borzi
+
+## 2026-12-17 17:43 – feat/fe-player: pagina candidato `/t/:token`
+- **File**: `frontend/src/pages/Player.tsx`.
+- **Decisioni** (e perché):
+  - Stato del test anche in `localStorage` (`attempt:<token>`): `CandidateTest` non restituisce le risposte salvate, così il refresh non le perde senza toccare `shared/types.ts`.
+  - Countdown dalla `deadline` del server, corretto con la differenza di orologio letta da `started_at`.
+  - Salvataggi in serie, con errore visibile e "Riprova"; la consegna manuale si ferma se una risposta non è salvata, quella a scadenza no.
+  - `video_spot`: segnaposto, arriva in `feat/video-spot`.
+- **Verifica**: build e lint ok; 26 controlli in Chrome headless ok (mock, più client finto per errori di rete e scadenza). Non provati: backend reale e riproduzione di un video.
+- **Impatti su altri agenti** (API, schema DB, env): nessuna modifica a contratto, tipi o dipendenze.
+- **Aperto**: ordine casuale di domande e opzioni non gestito dal player.
+
+## 2026-12-17 17:59 – feat/video-spot: domanda "ferma il video sull'errore"
+- **File**: `frontend/src/pages/Player.tsx`. Branch creato da `feat/fe-player`: stesso file.
+- **Decisioni** (e perché):
+  - "Errore qui!" mette in pausa e salva `currentTime` in secondi, con 2 decimali. Si può cambiare fino alla consegna.
+  - Dopo refresh o cambio domanda il video riparte dal secondo salvato.
+  - Pulsante disattivo finché il video non è pronto o se manca: niente risposte a 0 s per errore.
+- **Verifica**: build e lint ok; 39 controlli in Chrome headless ok, con un video `.webm` pubblico per `video_mc` e `video_spot`. Non provato: backend reale, quindi nemmeno la correzione con `tolerance`.
+- **Impatti su altri agenti** (API, schema DB, env): nessuno; `Answer.v` in secondi, come da `shared/types.ts`.
+- **Mock**: in `candidate-test.json` i due `media` puntano a un video pubblico di prova, su richiesta di Lorenzo.
+- **Aperto**: servono i video reali dei pacchetti.
+
+## 2026-12-17 18:09 – Player allineato a `feat/api-attempts`
+- **File**: `frontend/src/pages/Player.tsx`. Branch aggiornato a `main` (09e050c).
+- **Decisioni** (e perché):
+  - Vince il server: risposte, inizio, deadline e consegna arrivano da `GET /attempts/:token`. `localStorage` resta per risposte non ancora inviate, posizione, differenza di orologio e per i mock.
+  - 409 al salvataggio = test chiuso: si passa alla consegna, che è idempotente.
+  - Dopo `/start` si rifà il GET, per avere signed URL dei video non scaduti.
+  - Scheda energia e pulsante "nuvola" NON rifatti: ci sono già in `feat/fe-dashboard` di Devis.
+- **Verifica**: build ok, lint senza avvisi su questo file, 45 controlli in Chrome headless ok con un server finto che imita il contratto. Non provato: backend reale (manca il `.env`).
+- **Impatti su altri agenti**: nessuno.
+- **Aperto**: se il test è già avviato in un altro browser e si preme "Inizia" da un'intro rimasta aperta, il countdown mostrato è troppo lungo (il server chiude comunque in tempo). Si risolve con l'ora del server nella risposta di `/start`.
+- **Grafica**: solo struttura e logica; la parte visiva la cura un'altra persona.
+
+## 2026-12-17 18:20 – Prova del player col backend reale
+- **Esito**: ok con API e Supabase condivisi: `video_mc`, `video_spot`, `tf`, risposte riprese dal server dopo aver svuotato il browser, cambio scheda contato, punteggio 100 con risposte giuste, consegna automatica alla scadenza, `energy_wh` e `co2_g` salvati.
+- **Dati di test**: azienda, test, posizioni, inviti e utente temporanei, tutti cancellati a fine prova.
+- **Nota**: `feat/fe-player` e `feat/video-spot` arrivano in un'unica merge request, da `feat/video-spot`: toccano lo stesso file.
+
+## 2026-12-17 18:28 – Certificati nel player (D24)
+- **File**: `frontend/src/pages/Player.tsx`. Branch `feat/fe-certificates` = `feat/video-spot` + `feat/certificates`.
+- **Decisioni** (e perché):
+  - Nome e cognome obbligatorio nell'intro (2-80 caratteri, senza spazi ai lati), passato a `startAttempt(token, name)`.
+  - Pagina finale: "Vedi il tuo certificato" solo se `passed` e `cert_code` presenti, anche dopo refresh. Se non superato, nessun esito e nessun punteggio.
+  - `localStorage` resta, ridotto: risposte non ancora inviate, posizione, differenza di orologio e mock.
+- **Verifica**: build ok, lint ok su `Player.tsx`, 51 controlli coi mock/client finto; prova col backend reale ok, fino alla pagina `/cert/<codice>`. Dati temporanei cancellati.
+- **Impatti su altri agenti**: da unire insieme o subito dopo `feat/certificates`: senza, il player non avvia il test (nome obbligatorio).
+- **Aperto**: mockup delle 4 schermate e diagramma dell'architettura (D26).
