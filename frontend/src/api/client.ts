@@ -9,8 +9,9 @@ import positions from '../mocks/positions.json'
 import results from '../mocks/results.json'
 import tests from '../mocks/tests.json'
 
-const MOCKS = import.meta.env.VITE_USE_MOCKS === 'true'
 const BASE = import.meta.env.VITE_API_URL
+// Senza VITE_API_URL (es. .env mancante) si usano comunque i mock.
+const MOCKS = import.meta.env.VITE_USE_MOCKS === 'true' || !BASE
 
 async function call<T>(method: string, path: string, body?: unknown, mock?: unknown): Promise<T> {
   if (MOCKS) return mock as T
@@ -23,8 +24,8 @@ async function call<T>(method: string, path: string, body?: unknown, mock?: unkn
     },
     body: body === undefined ? undefined : JSON.stringify(body),
   })
-  const data = await res.json().catch(() => ({}))
-  if (!res.ok) throw new Error(data.error ?? `Errore ${res.status}`)
+  const data = await res.json().catch(() => null)
+  if (!res.ok || data === null) throw new Error(data?.error ?? `Errore ${res.status}: risposta non JSON`)
   return data as T
 }
 
