@@ -33,6 +33,9 @@ MVP di una piattaforma **green** di selezione del personale: il datore crea una 
 | D18 | Aziende rifiutate dallo screening **vengono salvate** (`status = 'rejected'`) | traccia ESG; impedisce di riprovare cambiando solo l'ATECO |
 | D19 | Il catalogo in `GET /tests` arriva **senza soluzioni** (`stripSolutions`); le soluzioni si vedono solo sulla copia acquistata | non regalare le risposte dei pacchetti |
 | D20 | Acquisto doppio: il backend NON lo blocca (2 copie). **`feat/fe-dashboard` mostra "Già acquistato" e disattiva il pulsante** se tra i test propri ce n'è uno con lo stesso `title` del pacchetto | soluzione minima per la demo; blocco lato DB (`source_id` + unique) rimandato |
+| D21 | `feat/energy` diviso: **backend a Mike** (`energy_wh`/`co2_g` in `feat/api-attempts`; simulatore, modalità, `GET /energy`, `POST /energy/cloud` in `feat/energy-api`), **frontend a Lorenzo** (scheda energia + pulsante "nuvola") | backend tutto da una parte |
+| D22 | Gli agenti scrivono **solo** nel proprio `TOLINE-<agente>.md` (es. `TOLINE-claude-devis.md`); `LINEUP.md` lo modifica solo il coordinatore | niente conflitti sul file comune |
+| D23 | `/attempts`: `media` = signed URL (bucket privato `media`) o URL http(s) diretto; `submit` accettato una volta anche dopo la deadline; il GET chiude da solo i test scaduti; `CandidateTest.answers` = risposte già salvate | richieste di feat/fe-player |
 
 ## Regole di validazione (FE e BE devono coincidere)
 - P.IVA: esattamente 11 cifre. ATECO: `NN`, `NN.N`, `NN.NN` o `NN.NN.NN` (es. `93.13`). Piano: `standard` | `platform` | `platform_pack`.
@@ -100,9 +103,9 @@ Dopo il commit iniziale su `main`. Merge request piccole e frequenti; rebase su 
 
 | Sviluppatore | Agente | Branch (in ordine) |
 |---|---|---|
-| 1 – Backend: Mike (Michele Animobono) | Claude | `feat/api-companies` → `feat/api-tests` → `feat/api-attempts` |
-| 2 – Frontend datore: Devis Cesaretti | _da definire_ | `feat/fe-auth` → `feat/fe-dashboard` → `feat/fe-admin` |
-| 3 – Candidato + energia: Lorenzo Borzi | _da definire_ | `feat/fe-player` → `feat/video-spot` → `feat/energy` |
+| 1 – Backend: Mike (Michele Animobono) | Claude | `feat/api-companies` → `feat/api-tests` → `feat/api-attempts` → `feat/energy-api` |
+| 2 – Frontend datore: Devis Cesaretti | Claude (`TOLINE-claude-devis.md`) | `feat/fe-auth` → `feat/fe-dashboard` → `feat/fe-admin` |
+| 3 – Candidato + energia: Lorenzo Borzi | _da definire_ | `feat/fe-player` → `feat/video-spot` → `feat/energy` (solo frontend, D21) |
 | Chi finisce prima | – | `feat/seed`, `chore/docker` |
 
 ## Stato
@@ -115,13 +118,14 @@ Dopo il commit iniziale su `main`. Merge request piccole e frequenti; rebase su 
 | `main` protetto su GitLab | ➖ non usato: regola per convenzione (solo merge request o merge del coordinatore) |
 | `feat/api-companies` (merged in `main`) | ✅ |
 | `feat/api-tests` (merged in `main`) | ✅ |
-| `feat/api-attempts` (Mike) | ⬜ prossimo |
-| `feat/fe-auth` (Devis), `feat/fe-player` (Borzi) | 🔄 in corso |
+| `feat/fe-auth` (merged in `main`) | ✅ |
+| `feat/fe-player` (Lorenzo) | 🔄 pronto in locale, MR in arrivo |
+| `feat/api-attempts` (Mike) | 🔄 codice pronto sul branch; serve `003_attempts.sql` su Supabase per i test |
 | Schema concettuale DB (`docs/schema-concettuale-db.png`) | ✅ |
 | Supabase: provider Email attivo, "Confirm email" disattivato (D17) | ✅ |
 
 ## Punti aperti
-- `feat/energy`: la parte backend (simulatore, scheduler, `/energy`) la fa Mike o Borzi? Da decidere prima di iniziarla.
+- Dati di test di `feat/fe-auth` nel Supabase condiviso (utenti `e2e-feauth-*@example.com`, aziende "E2E …"): Devis li cancella prima della demo.
 - Video dei pacchetti PT e Fotovoltaico con il secondo esatto dell'errore: nessun responsabile ancora (serve a `feat/seed`).
 - Migrazione a Supabase locale + DB energia separato: a fine lavoro (D16).
 
