@@ -15,8 +15,9 @@ import positions from '../mocks/positions.json'
 import results from '../mocks/results.json'
 import tests from '../mocks/tests.json'
 
-const BASE = import.meta.env.VITE_API_URL
-// Senza VITE_API_URL (es. .env mancante) si usano comunque i mock.
+// VITE_API_URL dice solo se c'è un backend: le chiamate passano sempre dal proxy /api di vite (vite.config.ts),
+// così funzionano da qualsiasi dispositivo che apre il frontend. Senza VITE_API_URL (es. .env mancante) → mock.
+const BASE = import.meta.env.VITE_API_URL ? '/api' : undefined
 export const MOCKS = import.meta.env.VITE_USE_MOCKS === 'true' || !BASE
 
 async function call<T>(method: string, path: string, body?: unknown, mock?: unknown): Promise<T> {

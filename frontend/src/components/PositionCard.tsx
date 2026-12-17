@@ -33,7 +33,9 @@ export default function PositionCard({ position, test, catalog = [] }: { positio
     setError('')
     setBusy(true)
     try {
-      setLinks(await createInvites(position.id, { count }))
+      // il link usa l'indirizzo da cui è aperta la dashboard: aperta da http://<ip-del-PC>:5173, funziona anche su altri dispositivi
+      const origin = window.location.origin
+      setLinks((await createInvites(position.id, { count })).map((l) => ({ ...l, link: l.link.replace(/^https?:\/\/[^/]+/, origin) })))
       loadResults()
     } catch (err) {
       setError((err as Error).message)
@@ -44,7 +46,18 @@ export default function PositionCard({ position, test, catalog = [] }: { positio
 
   const copy = async (text: string, key: string) => {
     try {
-      await navigator.clipboard.writeText(text)
+      if (navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(text)
+      else {
+        // http://<ip-del-PC> non è un contesto sicuro: niente Clipboard API.
+        // ponytail: execCommand è deprecato ma è l'unica via senza HTTPS → con mkcert/HTTPS resta solo il ramo sopra
+        const ta = Object.assign(document.createElement('textarea'), { value: text, readOnly: true })
+        ta.style.cssText = 'position:fixed;opacity:0'
+        document.body.appendChild(ta)
+        ta.select()
+        const ok = document.execCommand('copy')
+        ta.remove()
+        if (!ok) throw new Error('copy')
+      }
       setCopied(key)
       setTimeout(() => setCopied(''), 1500)
     } catch {
@@ -147,7 +160,7 @@ export default function PositionCard({ position, test, catalog = [] }: { positio
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm [&_td]:pr-3 [&_th]:pr-3">
                 <thead className="text-green-900/60">
-                  <tr><th className="py-1">#</th><th>Candidato</th><th>Punteggio</th><th>Tempo</th><th>Cambi scheda</th><th>CO₂</th><th>Certificato</th></tr>
+                  <tr><th className="py-1">#</th><th>Candidato</th><th>Punteggio</th><th>Tempo</th><th title="Quante volte il candidato ha lasciato la pagina del test mentre era in corso">Uscite dal test</th><th>CO₂</th><th>Certificato</th></tr>
                 </thead>
                 <tbody>
                   {results.map((r, i) => (
@@ -164,7 +177,11 @@ export default function PositionCard({ position, test, catalog = [] }: { positio
                           : <span className={test && r.score >= test.pass_score ? 'font-semibold text-leaf' : 'text-danger'}>{r.score}%</span>}
                       </td>
                       <td>{r.duration_ms === null ? '–' : mmss(r.duration_ms)}</td>
-                      <td className={r.tab_switches > 2 ? 'font-semibold text-amber-700' : ''}>{r.tab_switches}</td>
+                      <td>
+                        {!r.candidate_name && !r.tab_switches ? '–'
+                          : r.tab_switches === 0 ? <span className="text-leaf">nessuna</span>
+                          : <span className={r.tab_switches > 2 ? 'font-semibold text-amber-700' : ''}>{r.tab_switches > 2 && '⚠ '}{r.tab_switches} {r.tab_switches === 1 ? 'volta' : 'volte'}</span>}
+                      </td>
                       <td>{r.co2_g === null ? '–' : `${r.co2_g.toFixed(2)} g`}</td>
                       <td>
                         {r.cert_code
@@ -177,6 +194,10 @@ export default function PositionCard({ position, test, catalog = [] }: { positio
               </table>
               <p className="mt-2 text-xs text-green-900/60">
                 {test && `Soglia di superamento: ${test.pass_score}%. `}CO₂ totale della posizione: {co2Total.toFixed(2)} g
+              </p>
+              <p className="mt-1 text-xs text-green-900/60">
+                Uscite dal test: quante volte il candidato ha lasciato la pagina durante il test (altra scheda, altra app, schermo bloccato).
+                Non cambia il punteggio: è un segnale da valutare, evidenziato da 3 in su.
               </p>
             </div>
           )}

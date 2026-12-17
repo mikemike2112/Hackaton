@@ -127,3 +127,35 @@
 - **Aperto**: CSP/HSTS quando si va in HTTPS; codice certificato più lungo se si va in produzione.
 - **Push**: `fix/hardening` pushato e unito in `main` (fast-forward).
 
+## 2026-12-17 22:10 – fix/invite-link-lan (link d'invito che funzionano da altri dispositivi)
+- **Problema** (segnalato da Devis): generato il link e passato a un'altra persona, il quiz si faceva ma in classifica non arrivava niente. Nel DB il link risultava mai avviato. Causa: link e chiamate API puntavano a `localhost`, che su un altro dispositivo è il dispositivo stesso. Su un PC con il progetto in modalità mock il quiz gira lo stesso, ma non salva nulla.
+- **File**:
+  - `frontend/vite.config.ts`: proxy `/api` → backend (`backend:3001` in Docker, `localhost:3001` fuori; https se ci sono i certificati mkcert).
+  - `frontend/src/api/client.ts`: le chiamate passano sempre da `/api` (stesso indirizzo del frontend). `VITE_API_URL` ora dice solo se c'è un backend (assente → mock, come prima).
+  - `frontend/src/components/PositionCard.tsx`: i link generati usano l'indirizzo da cui è aperta la dashboard.
+  - `frontend/src/pages/Player.tsx`: avviso visibile in modalità mock ("le risposte non vengono salvate").
+  - `README.md`, `DEMO.md`: da altri dispositivi basta aprire `http://<ip-del-PC>:5173`; niente più `CORS_ORIGIN`/`VITE_API_URL` da cambiare.
+- **Verifiche**: `tsc`, lint (nessun warning nuovo), `vite build`. Browser headless dall'IP di rete del PC: login, genera link (usa l'IP), quiz completo, risultato in classifica. Tentativi di prova cancellati.
+- **Impatti su altri agenti**:
+  - **Mike / Lorenzo**: nessuna variabile da cambiare; con `VITE_USE_MOCKS=true` il Player ora lo dice. In `LINEUP.md`: il frontend chiama l'API da `/api` (proxy vite); in produzione lo stesso percorso va mappato dal reverse proxy.
+  - Nessun cambio a backend, schema DB o `shared/types.ts`.
+- **Aperto**: la copia negli appunti su `http://<ip>` (non HTTPS) può non funzionare nei browser: resta la selezione manuale del link, già gestita.
+- **Push**: `fix/invite-link-lan` pushato e unito in `main` (fast-forward).
+
+## 2026-12-17 22:30 – LINEUP.md aggiornato (su richiesta di Devis)
+- **Perché**: Devis ha chiesto di allineare `LINEUP.md` a ciò che è già su `main`. Eccezione a D22 decisa dallo sviluppatore: Mike può rivedere o correggere.
+- **File**: `LINEUP.md`.
+- **Cosa ho integrato**: nuove decisioni D28 (inviti senza email), D29 (demo: seed demo, e2e, `DEMO_PASSWORD`, home `/`), D30 (correzioni del pentest), D31 (proxy `/api`, link da altri dispositivi), D32 (Boost, dal TOLINE di Mike); D27 aggiornata (nuvola con login, DB energia locale). Regole inviti (`count`) e codici Boost; struttura repo; contratto API (inviti, `/positions/:id/requests`, Boost/colloqui/messaggi, `/energy/history`, nuvola con login, base `/api`); branch e stato (tutti i merge fino a `fix/invite-link-lan`); punti aperti (sicurezza in produzione, prezzo d'asta, consegna).
+- **Impatti su altri agenti**: nessun cambio di codice. **Mike**: controlla in particolare D32 e le righe Boost del contratto, riassunte dal tuo TOLINE.
+- **Push**: unito in `main` senza conflitti.
+
+## 2026-12-17 22:50 – fix/copy-tab-switch (pulsante Copia, colonna "Cambi scheda")
+- **Problema** (segnalato da Devis): il pulsante "Copia" dei link non funzionava; la colonna "Cambi scheda" non era chiara.
+- **Causa della copia**: aperta da `http://<ip-del-PC>:5173` la pagina non è un contesto sicuro, quindi il browser non offre la Clipboard API.
+- **File**: `frontend/src/components/PositionCard.tsx`.
+  - Copia: Clipboard API se il contesto è sicuro, altrimenti copia da un campo nascosto (`execCommand`, `ponytail:` → con HTTPS resta solo la via moderna).
+  - Colonna rinominata "Uscite dal test" con spiegazione al passaggio del mouse; valori "nessuna" / "1 volta" / "N volte", "⚠" da 3 in su, "–" per chi non ha iniziato; riga di spiegazione sotto la classifica (non cambia il punteggio).
+- **Verifiche**: `tsc`, lint (nessun warning nuovo), `vite build`. Browser headless da `http://<ip>` (contesto non sicuro): click sul pulsante → "Copiato", negli appunti c'è il link esatto. Classifica controllata con i dati demo. Link di prova cancellati.
+- **Impatti su altri agenti**: nessuno (solo frontend, nessun cambio di API o tipi).
+- **Push**: `fix/copy-tab-switch` pushato e unito in `main` (fast-forward).
+

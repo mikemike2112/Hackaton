@@ -39,13 +39,19 @@ MVP di una piattaforma **green** di selezione del personale: il datore crea una 
 | D24 | Certificati: chi supera (score ≥ pass_score) riceve un certificato con codice `CLD-AAAA-XXXXXX`, verificabile da chiunque su `/cert/:code`; sul certificato il punteggio in %. Il candidato quindi scopre l'esito (supera D8 sul punteggio nascosto: resta nascosto il numero a chi non supera) | certificazione = valore per il candidato e marketing per la piattaforma |
 | D25 | **Seed catalogo** con `npm run seed` (backend, idempotente sul titolo): 2 pacchetti (PT 299 €, Fotovoltaico 349 €) + "Prova demo – Personal Trainer" (2 min, soglia 60%). Video **provvisori** CC0 da sostituire con le riprese vere | niente SQL manuale, lo lancia chiunque |
 | D26 | Lorenzo: `feat/fe-player` → `feat/video-spot` → collegamento certificati; poi **mockup + diagramma architettura** (consegne). La scheda energia è già nella dashboard di Devis; il backend energia resta a Mike (D21) | nessun lavoro duplicato, consegne coperte |
-| D27 | Energia **solo simulata per la demo**: stato calcolato al volo (`backend/src/lib/energy.js`), niente collector né scritture su `energy_readings`. `GET /energy` e `POST /energy/cloud` **pubblici** (nessun dato aziendale). Nuvola on → ECO subito, batteria 60→10 % in 60 s → FAILOVER. CO₂ alla consegna: 0 salvo FAILOVER. Pannello di prova: `GET /energy/panel` | focus sulla piattaforma di test; l'architettura energia reale resta nel diagramma/pitch |
+| D27 | Energia **simulata per la demo**: stato calcolato al volo (`backend/src/lib/energy.js`); le letture finiscono in un DB energia locale SQLite (`ENERGY_DB_PATH`, vedi D32). `GET /energy` pubblico; `POST /energy/cloud` **solo con login** dal pentest (D30). Nuvola on → ECO subito, batteria 60→10 % in 60 s → FAILOVER. CO₂ alla consegna: 0 salvo FAILOVER. Pannello di prova: `GET /energy/panel` | focus sulla piattaforma di test; l'architettura energia reale resta nel diagramma/pitch |
+| D28 | **Inviti senza email**: il datore sceglie quanti link generare (`{ count: 1-50 }`); `attempts.email = ''` (colonna NOT NULL, nessuna migrazione). `{ emails }` resta accettato per compatibilità. Il nome lo scrive il candidato allo start | il candidato non ha account e nessuna email viene spedita |
+| D29 | **Demo pronta**: `npm run seed:demo` crea account demo (`*@example.com`, password `DEMO_PASSWORD` nel `.env`), aziende fittizie e tentativi di esempio, riportando la demo allo stato iniziale; parte con `docker compose --profile demo up`. `npm run e2e -- --runs N [--energia]` prova il flusso completo con le API vere. Guida in `DEMO.md`. Home `/` con ingresso aziende e area candidati (link o codice) | demo ripetibile da un solo PC |
+| D30 | **Correzioni del pentest** (17/12): `POST /energy/cloud` richiede login; rate limit per IP (`lib/rateLimit.js`): `/certificates` 30/min, `/boosts` `/jobs` `/messages` `/interview-requests` 60/min; header `nosniff`, `Referrer-Policy`, `X-Frame-Options`; id non uuid → 404 | M1/M2/B2/B3 del resoconto; niente nuove dipendenze |
+| D31 | Il frontend chiama l'API dal **proxy `/api` di vite** (`VITE_API_URL` dice solo se c'è un backend). I link d'invito usano l'indirizzo da cui è aperta la dashboard; in mock il Player avvisa che non salva | link e quiz funzionano da telefoni e altri PC della rete (`http://<ip-del-PC>:5173`); in produzione `/api` va mappato dal reverse proxy |
+| D32 | **Boost** (migrazione `005_boosts.sql`): il certificato diventa riutilizzabile; il candidato, senza account, si identifica con i suoi codici `CLD-…` salvati nel browser. App candidato su `/app` (Boosts, colloqui, messaggi, profilo), annunci con `accepted_boosts`, richieste di colloquio che il datore accetta o rifiuta | valore per il candidato oltre il singolo test |
 
 ## Regole di validazione (FE e BE devono coincidere)
 - P.IVA: esattamente 11 cifre. ATECO: `NN`, `NN.N`, `NN.NN` o `NN.NN.NN` (es. `93.13`). Piano: `standard` | `platform` | `platform_pack`.
 - Screening ATECO (`backend/src/config/ateco.js`): `05`, `06`, `09.1`, `19.20` → rifiutata; `35.11` → in revisione; resto → attiva.
 - Domande: `mc`/`video_mc` con `options` non vuote e `correct` indice valido; `tf` con `correct` booleano; `video_spot` con `correct_sec ≥ 0` e `tolerance > 0`; `points > 0`. Piano `standard`: solo `mc` e `tf`.
-- Inviti: 1–50 email valide; `expires_in_h` default 72, massimo 720.
+- Inviti: `count` intero 1–50 (oppure, per compatibilità, 1–50 email valide); `expires_in_h` default 72, massimo 720.
+- Codici Boost nelle query pubbliche: formato `CLD-AAAA-XXXXXX`, massimo 10 per richiesta.
 
 ## Struttura repo
 ```
@@ -53,27 +59,31 @@ CLAUDE.md                 analisi completa (istruzioni per gli agenti)
 LINEUP.md                 questo file
 TOLINE-<agente>.md        diario di ogni agente
 .env.example              tutte le variabili
-docker-compose.yml        avvio backend + frontend
-supabase/migrations/      001_init.sql (schema + RLS), 002_grants.sql (permessi Data API), 003_attempts.sql (RPC atomiche), 004_certificates.sql (nome candidato + codice certificato)
+docker-compose.yml        avvio backend + frontend (+ servizio `seed` col profilo `demo`)
+DEMO.md                   pannelli, account demo, cosa provare, copione
+supabase/migrations/      001_init.sql (schema + RLS), 002_grants.sql (permessi Data API), 003_attempts.sql (RPC atomiche), 004_certificates.sql (nome candidato + codice certificato), 005_boosts.sql (Boost, colloqui, messaggi)
 shared/types.ts           tipi condivisi FE/BE  (modificare solo avvisando)
 backend/                  API Express (JavaScript ESM)
-  src/index.js            avvio http/https, CORS, router
+  src/index.js            avvio http/https, header di sicurezza, rate limit, CORS, router
+  src/lib/rateLimit.js    limite per IP in memoria (429)
+  src/lib/energy.js, energyStore.js  simulatore + DB energia SQLite
   src/lib/supabase.js     client service_role
   src/lib/questions.js    stripSolutions, scoreAttempt
   src/middleware/auth.js  requireAuth (JWT Supabase), requireAdmin
   src/middleware/company.js requireActiveCompany (dopo requireAuth; mette req.company)
   src/config/             plans.js, ateco.js
-  src/routes/             companies, admin, tests, catalog, positions, attempts, certificates, energy
+  src/routes/             companies, admin, tests, catalog, positions, attempts, certificates, boosts, energy
+  scripts/                seed.js (catalogo), seed-demo.js (dati demo), e2e.js (flusso completo)
 frontend/                 React
   src/api/client.ts       chiamate API (o mock)
   src/mocks/              risposte finte allineate a shared/types.ts
-  src/pages/              Login, Dashboard, Admin, Player, Certificate
-docs/                     business plan, checklist, template TOLINE, schema-concettuale-db.png
+  src/pages/              Home, Login, Dashboard, Admin, Player, Certificate, app/ (app candidato Boost)
+docs/                     business-plan.md, pitch.md, architettura.md, checklist, mockup/ (screenshot), template TOLINE, schema-concettuale-db.png
 scripts/                  dev.ps1 (avvio Docker), reset.ps1 (ricrea node_modules), certs.ps1 (HTTPS)
 ```
 
 ## Contratto API
-Base: `VITE_API_URL`. Auth datore: header `Authorization: Bearer <JWT Supabase>`. Errori: `{ "error": "messaggio" }` con status HTTP appropriato.
+Base: `/api` sul frontend (proxy vite verso il backend, D31); il backend risponde anche direttamente su `:3001`. Auth datore: header `Authorization: Bearer <JWT Supabase>`. Errori: `{ "error": "messaggio" }` con status HTTP appropriato.
 
 | Metodo | Path | Auth | Body | Risposta |
 |---|---|---|---|---|
@@ -84,8 +94,9 @@ Base: `VITE_API_URL`. Auth datore: header `Authorization: Bearer <JWT Supabase>`
 | POST | `/tests` | datore attivo | `Omit<Test,'id'\|'company_id'>` | ✅ 201 `Test`; 403 se tipi domanda non ammessi dal piano; 400 domande non valide |
 | POST | `/catalog/:id/buy` | datore attivo (`platform_pack`) | – | ✅ 201 `Test` (copia nell'azienda); 403 altro piano; 404 non è un test del catalogo |
 | GET | `/positions` | datore | – | ✅ `Position[]` |
-| POST | `/positions` | datore attivo | `{ title, test_id }` | ✅ 201 `Position`; il test deve essere **dell'azienda** (catalogo → acquistarlo prima) |
-| POST | `/positions/:id/invites` | datore attivo | `{ emails: string[], expires_in_h?: number }` | ✅ 201 `{ email, link }[]` (link = `PUBLIC_APP_URL/t/<token>`) |
+| POST | `/positions` | datore attivo | `{ title, test_id, accepted_boosts?, requirements?, city? }` | ✅ 201 `Position`; il test deve essere **dell'azienda** (catalogo → acquistarlo prima) |
+| POST | `/positions/:id/invites` | datore attivo | `{ count: 1-50, expires_in_h? }` (o `{ emails }`) | ✅ 201 `{ email, link }[]`, `email: ''` per i link anonimi (link = `PUBLIC_APP_URL/t/<token>`, il FE lo riscrive con l'indirizzo della dashboard) |
+| GET | `/positions/:id/requests` | datore | – | ✅ `InterviewRequest[]` |
 | GET | `/positions/:id/results` | datore | – | ✅ `ResultRow[]` (con `cert_code` e `candidate_name`) per punteggio decrescente, non consegnati in fondo |
 | GET | `/admin/companies?status=pending_review` | admin | – | ✅ `Company[]` (default `pending_review`) |
 | PATCH | `/admin/companies/:id` | admin | `{ status: 'active'\|'rejected', reject_reason? }` | ✅ `Company`; 404 se non esiste |
@@ -94,10 +105,16 @@ Base: `VITE_API_URL`. Auth datore: header `Authorization: Bearer <JWT Supabase>`
 | PATCH | `/attempts/:token/answers` | token | `{ question_id, answer: Answer }` | ✅ `{ ok: true }` (409 se scaduto/consegnato) |
 | POST | `/attempts/:token/tab-switch` | token | – | ✅ `{ ok: true }` |
 | POST | `/attempts/:token/submit` | token | – | ✅ `SubmitResult` `{ submitted_at, passed, cert_code }` (punteggio numerico NON mostrato) |
-| GET | `/certificates/:code` | pubblico | – | `Certificate` (404 se codice inesistente/formato errato/non superato; mai email, token, risposte) |
+| GET | `/certificates/:code` | pubblico (30/min) | – | ✅ `Certificate` (404 se codice inesistente/formato errato/non superato; mai email, token, risposte) |
+| GET | `/boosts?codes=` | pubblico (60/min) | – | ✅ `Boost[]` dei codici validi |
+| GET | `/jobs?codes=` | pubblico (60/min) | – | ✅ `Job[]` (annunci delle aziende attive, con i codici che li sbloccano) |
+| POST | `/interview-requests` | pubblico (60/min) | `{ cert_code, position_id, email, message? }` | ✅ 201 `InterviewRequest`; 403 boost non accettato; 409 già inviata |
+| PATCH | `/interview-requests/:id` | datore | `{ status: 'accepted'\|'declined' }` | ✅ `InterviewRequest` |
+| GET | `/messages?codes=` | pubblico (60/min) | – | ✅ `Message[]` |
 | GET | `/energy` | pubblico | – | ✅ `EnergyState` (simulato, D27) |
-| POST | `/energy/cloud` | pubblico (demo) | `{ on: boolean }` | ✅ `EnergyState` (pulsante "nuvola"); 400 se `on` non boolean |
-| GET | `/energy/panel` | pubblico | – | ✅ pannello HTML di prova energia |
+| GET | `/energy/history?hours=` | pubblico | – | ✅ letture energia dal DB locale |
+| POST | `/energy/cloud` | **login** (20/min) | `{ on: boolean }` | ✅ `EnergyState` (pulsante "nuvola"); 401 senza login; 400 se `on` non boolean |
+| GET | `/energy/panel` | pubblico | – | ✅ pannello HTML di prova energia (per la nuvola chiede il JWT) |
 
 ✅ = implementato su `main`. Tutti gli endpoint "datore attivo" rispondono 403 se l'azienda non è `active` e 404 se non è iscritta.
 
@@ -110,9 +127,9 @@ Dopo il commit iniziale su `main`. Merge request piccole e frequenti; rebase su 
 | Sviluppatore | Agente | Branch (in ordine) |
 |---|---|---|
 | 1 – Backend: Mike (Michele Animobono) | Claude | `feat/api-companies` → `feat/api-tests` → `feat/api-attempts` → `feat/energy-api` |
-| 2 – Frontend datore: Devis Cesaretti | Claude (`TOLINE-claude-devis.md`) | `feat/fe-auth` → `feat/fe-dashboard` → `feat/fe-admin` |
+| 2 – Frontend datore: Devis Cesaretti | Claude (`TOLINE-claude-devis.md`) | `feat/fe-auth` ✅ → `feat/fe-dashboard` ✅ → `feat/fe-admin` ✅ → `feat/fe-cert-link` ✅ → `feat/demo-ready` ✅ → `feat/invite-link-only` ✅ → `fix/hardening` ✅ → `fix/invite-link-lan` ✅ |
 | 3 – Candidato + consegne: Lorenzo Borzi | _da definire_ | `feat/fe-player` → `feat/video-spot` → certificati nel player → mockup + diagramma architettura (D26) |
-| Mike | Claude | `feat/seed` ✅, `feat/certificates` ✅, `feat/energy-api` ✅ |
+| Mike | Claude | `feat/seed` ✅, `feat/certificates` ✅, `feat/energy-api` ✅, `feat/landing-app` ✅ |
 
 ## Stato
 | Area | Stato |
@@ -127,18 +144,27 @@ Dopo il commit iniziale su `main`. Merge request piccole e frequenti; rebase su 
 | `feat/fe-auth` (merged in `main`) | ✅ |
 | `feat/seed` (catalogo + prova demo nel DB) | ✅ |
 | `feat/fe-dashboard` (merged in `main`, MR !2) — include già la **scheda energia** con "nuvola" | ✅ |
-| `feat/fe-player` + `feat/video-spot` (Lorenzo) | 🔄 MR su `origin/feat/video-spot`, da rivedere |
+| `feat/fe-player` + `feat/video-spot` + `fix/player-countdown` (Lorenzo) | ✅ merged in `main` |
 | `feat/fe-admin` (Devis, MR !4) | ✅ merged in `main` |
 | `feat/energy-api` (simulata, D27) | ✅ merged in `main` |
 | `feat/api-attempts` (merged in `main`, migrazione 003 applicata) | ✅ |
 | Schema concettuale DB (`docs/schema-concettuale-db.png`) | ✅ |
 | `feat/certificates` (merged in `main`, migrazione 004 applicata) | ✅ |
 | Supabase: provider Email attivo, "Confirm email" disattivato (D17) | ✅ |
+| `feat/fe-cert-link` (nome candidato + link certificato in classifica, MR !5) | ✅ merged in `main` |
+| `feat/demo-ready` (seed demo, e2e, home `/`, DEMO.md, business plan, pitch, architettura, mockup) | ✅ merged in `main` |
+| `feat/invite-link-only` (inviti senza email, D28) | ✅ merged in `main` |
+| Pentest + `fix/hardening` (D30) | ✅ merged in `main`; resoconto sul Desktop di Devis (fuori repo) |
+| `feat/landing-app` (landing, app candidato Boost, D32; migrazione 005) | ✅ merged in `main` |
+| `fix/invite-link-lan` (proxy `/api`, link da altri dispositivi, D31) | ✅ merged in `main` |
 
 ## Punti aperti
 - ~~Dati di test di Devis nel Supabase condiviso (utenti `e2e-feauth-*@example.com`, aziende "E2E …", test "E2E test dashboard", posizione "E2E posizione", inviti a@/b@example.com; elenco in `TOLINE-claude-devis.md`): da cancellare prima della demo.~~ ✅ cancellati il 17/12 (DB vuoto prima del seed).
 - **Video veri** dei pacchetti PT e Fotovoltaico (oggi provvisori CC0) con il secondo esatto dell'errore: nessun responsabile ancora. Poi aggiornare `media` e `correct_sec` in `backend/scripts/seed.js`.
 - Migrazione a Supabase locale + DB energia separato: a fine lavoro (D16).
+- Sicurezza per la produzione: codice certificato più lungo (oggi 3 byte, coperto dal rate limit), CSP/HSTS quando si va in HTTPS, rate limit condiviso se l'API gira su più istanze.
+- Business plan: prezzo d'asta reale (oggi ipotesi 20.000 €) e conferma dei ruoli del team.
+- Consegna (umano): slide, 2 prove cronometrate, video di riserva della demo, PC della demo.
 
 ## Flusso demo (definizione di "finito")
 1. Un'azienda si iscrive ed è accettata; una di settore inquinante è rifiutata.

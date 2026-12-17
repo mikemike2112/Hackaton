@@ -73,4 +73,4 @@ Gli screenshot di tutti i pannelli sono in `docs/mockup/`.
 ## Reset e controlli
 - **Riportare la demo allo stato iniziale** (inviti di nuovo da fare, aziende di nuovo in revisione): `docker compose --profile demo up seed` oppure `docker compose exec backend npm run seed:demo`. Le aziende registrate a mano durante le prove restano: cancellarle da Supabase se serve.
 - **Test automatico del flusso** (crea e cancella dati temporanei): `docker compose exec backend npm run e2e -- --runs 3`; con `-- --energia` verifica anche il FAILOVER (circa 60 s in più).
-- **Da un altro PC del laboratorio**: vedi README, "Da altri PC del laboratorio" (`CORS_ORIGIN`, `VITE_API_URL` e `PUBLIC_APP_URL` con l'IP del PC che ospita).
+- **Da un altro PC o dal telefono**: apri la dashboard da `http://<ip-del-PC>:5173` (non da `localhost`) e genera lì i link: useranno l'IP del PC e funzioneranno su ogni dispositivo della stessa rete. Dettagli nel README.

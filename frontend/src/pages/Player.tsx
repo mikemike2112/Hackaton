@@ -79,6 +79,8 @@ export default function Player() {
     <main className="wallpaper min-h-screen text-fg">
       <div className="mx-auto max-w-[430px] px-5 py-5 md:max-w-3xl lg:max-w-5xl">
         <div className="mb-2 flex justify-end"><ThemeToggle /></div>
+        {/* senza backend il quiz gira lo stesso: dirlo, altrimenti il datore aspetta risultati che non arriveranno */}
+        {MOCKS && <p role="status" className="mb-4 rounded-xl bg-amber-500/90 p-3 text-sm text-ink">Modalità prova senza server: le risposte non vengono salvate e il datore non vedrà il risultato.</p>}
         {error && <p role="alert" className="rounded-xl bg-red-600/80 p-3 text-white">{error}</p>}
         {!test && !error && <p className="text-fg/70">Caricamento…</p>}
         {test && <Runner key={token} test={test} token={token} onStarted={refresh} />}
