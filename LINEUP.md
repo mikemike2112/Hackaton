@@ -110,7 +110,7 @@ Dopo il commit iniziale su `main`. Merge request piccole e frequenti; rebase su 
 | 1 – Backend: Mike (Michele Animobono) | Claude | `feat/api-companies` → `feat/api-tests` → `feat/api-attempts` → `feat/energy-api` |
 | 2 – Frontend datore: Devis Cesaretti | Claude (`TOLINE-claude-devis.md`) | `feat/fe-auth` → `feat/fe-dashboard` → `feat/fe-admin` |
 | 3 – Candidato + consegne: Lorenzo Borzi | _da definire_ | `feat/fe-player` → `feat/video-spot` → certificati nel player → mockup + diagramma architettura (D26) |
-| Mike | Claude | `feat/seed` ✅, `feat/certificates`, `feat/energy-api` |
+| Mike | Claude | `feat/seed` ✅, `feat/certificates` ✅, `feat/energy-api` |
 
 ## Stato
 | Area | Stato |
@@ -128,7 +128,7 @@ Dopo il commit iniziale su `main`. Merge request piccole e frequenti; rebase su 
 | `feat/fe-player` (Lorenzo) | 🔄 pronto in locale, MR in arrivo |
 | `feat/api-attempts` (merged in `main`, migrazione 003 applicata) | ✅ |
 | Schema concettuale DB (`docs/schema-concettuale-db.png`) | ✅ |
-| `feat/certificates` (serve migrazione 004 su Supabase) | 🔄 |
+| `feat/certificates` (merged in `main`, migrazione 004 applicata) | ✅ |
 | Supabase: provider Email attivo, "Confirm email" disattivato (D17) | ✅ |
 
 ## Punti aperti
