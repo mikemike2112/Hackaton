@@ -37,7 +37,7 @@ Regola: un branch per area, merge request piccole e frequenti su `main`, rebase 
 - [ ] `feat/energy`: inverter simulato (curva solare), scheduler SOLAR/ECO/FAILOVER, endpoint `/energy`, widget dashboard energia con pulsante "nuvola", calcolo `energy_wh` e `co2_g` per tentativo
 
 **Condiviso (chi finisce prima)**
-- [ ] `feat/seed`: pacchetti Personal Trainer e Installatore fotovoltaico (domande jsonb + video WebM leggeri), un'azienda accettata e una rifiutata per la demo
+- [x] `feat/seed`: pacchetti Personal Trainer e Installatore fotovoltaico (domande jsonb + video WebM leggeri), un'azienda accettata e una rifiutata per la demo
 - [x] `chore/docker`: docker-compose per avviare tutto con un comando — fatto nel commit iniziale (hot reload, `scripts\dev.ps1`)
 
 ## 1.3 Integrazione e qualità
