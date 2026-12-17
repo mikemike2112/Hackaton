@@ -82,6 +82,7 @@ export interface CandidateTest {
   // esito noto solo dopo la consegna (null prima); MAI il punteggio numerico (D8, D24)
   passed: boolean | null;
   cert_code: string | null; // solo se superato
+  now: string; // ora del server: il countdown non dipende dall'orologio del dispositivo
 }
 
 // POST /attempts/:token/submit

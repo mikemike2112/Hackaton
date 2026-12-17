@@ -17,13 +17,17 @@ export const MOCKS = import.meta.env.VITE_USE_MOCKS === 'true' || !BASE
 async function call<T>(method: string, path: string, body?: unknown, mock?: unknown): Promise<T> {
   if (MOCKS) return mock as T
   const session = supabase ? (await supabase.auth.getSession()).data.session : null
+  // timeout: una richiesta bloccata non deve bloccare il player (salvataggi in serie)
   const res = await fetch(BASE + path, {
     method,
+    signal: AbortSignal.timeout(15_000),
     headers: {
       ...(body !== undefined && { 'Content-Type': 'application/json' }),
       ...(session && { Authorization: `Bearer ${session.access_token}` }),
     },
     body: body === undefined ? undefined : JSON.stringify(body),
+  }).catch((e: unknown) => {
+    throw new Error(e instanceof DOMException && e.name === 'TimeoutError' ? 'Il server non risponde, riprova.' : 'Connessione assente, riprova.')
   })
   const data = await res.json().catch(() => null)
   if (!res.ok || data === null) {

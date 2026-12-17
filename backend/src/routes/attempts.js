@@ -122,6 +122,7 @@ r.get('/attempts/:token', h('get', async (req, res) => {
     // esito noto solo dopo la consegna; mai il punteggio numerico (D8)
     passed: attempt.submitted_at ? passed(attempt, test) : null,
     cert_code: attempt.submitted_at ? attempt.cert_code : null,
+    now: new Date().toISOString(), // il client calcola la differenza di orologio
   });
 }));
 

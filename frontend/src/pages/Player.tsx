@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState, type FormEvent, type Ref } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent, type Ref } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import type { Answer, CandidateTest, PublicQuestion } from '../../../shared/types'
 import { getCandidateTest, MOCKS, saveAnswer, startAttempt, submitAttempt, tabSwitch } from '../api/client'
+import { mmss } from '../lib/format'
 
 // Il server è la fonte di verità. localStorage serve per: risposte non ancora inviate, posizione, differenza di orologio e, coi mock, tutto lo stato.
 type Stored = {
@@ -22,9 +23,23 @@ function load(token: string): Stored {
 const btn = 'rounded bg-green-700 px-4 py-2 font-medium text-white hover:bg-green-800 disabled:opacity-50'
 const btn2 = 'rounded border border-green-700 px-4 py-2 font-medium text-green-700 hover:bg-green-50 disabled:opacity-50'
 const msg = (e: unknown) => (e instanceof Error ? e.message : 'Errore imprevisto')
-const mmss = (ms: number) => {
-  const s = Math.max(0, Math.round(ms / 1000))
-  return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`
+
+// Ordine casuale ma stabile per seed (token): sopravvive al refresh, cambia tra candidati. Hash FNV-1a + mulberry32.
+function shuffle<T>(xs: readonly T[], seed: string): T[] {
+  let h = 2166136261
+  for (const c of seed) h = Math.imul(h ^ c.charCodeAt(0), 16777619)
+  const rnd = () => {
+    let t = (h = (h + 0x6d2b79f5) | 0)
+    t = Math.imul(t ^ (t >>> 15), t | 1)
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+  const a = [...xs]
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(rnd() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]]
+  }
+  return a
 }
 
 export default function Player() {
@@ -51,12 +66,12 @@ export default function Player() {
 type VideoProps = { src?: string; ref?: Ref<HTMLVideoElement>; onReady?: (v: HTMLVideoElement) => void; onFail?: () => void }
 
 function Video({ src, ref, onReady, onFail }: VideoProps) {
-  const [failed, setFailed] = useState(false)
-  if (!src || !/^https?:\/\//.test(src) || failed)
+  const [failedSrc, setFailedSrc] = useState<string>() // legato al src: un signed URL nuovo riprova
+  if (!src || !/^https?:\/\//.test(src) || failedSrc === src)
     return <p className="rounded border border-green-200 bg-green-50 p-6 text-center text-green-900/70">Video non disponibile</p>
   return (
     <video ref={ref} src={src} controls preload="metadata" playsInline className="w-full rounded"
-      onLoadedMetadata={(e) => onReady?.(e.currentTarget)} onError={() => { setFailed(true); onFail?.() }} />
+      onLoadedMetadata={(e) => onReady?.(e.currentTarget)} onError={() => { setFailedSrc(src); onFail?.() }} />
   )
 }
 
@@ -90,6 +105,7 @@ function restore(test: CandidateTest, token: string): Stored {
   const unsent = Object.fromEntries(pending.map((id) => [id, l.answers[id]]))
   return {
     ...l, pending,
+    offset: test.now && Number.isFinite(Date.parse(test.now)) ? Date.parse(test.now) - Date.now() : l.offset,
     started_at: test.started_at, deadline: test.deadline, submitted_at: test.submitted_at,
     passed: test.passed, cert_code: test.cert_code,
     answers: { ...test.answers, ...unsent },
@@ -107,6 +123,7 @@ function Runner({ test, token, onStarted }: { test: CandidateTest; token: string
   const [submitErr, setSubmitErr] = useState('')
   const [confirming, setConfirming] = useState(false)
   const chain = useRef<Promise<void>>(Promise.resolve())
+  const queued = useRef(new Set<string>()) // salvataggi in coda non ancora partiti
   const submitting = useRef(false)
   const autoTried = useRef(false)
   const clock = useRef({ at: 0, ms: {} as Record<string, number> })
@@ -126,7 +143,10 @@ function Runner({ test, token, onStarted }: { test: CandidateTest; token: string
 
   // salvataggi in serie: una risposta vecchia non sovrascrive una nuova
   const save = (id: string) => {
+    if (queued.current.has(id)) return // quello in coda leggerà comunque la risposta più recente
+    queued.current.add(id)
     chain.current = chain.current.then(async () => {
+      queued.current.delete(id)
       const a = sRef.current.answers[id]
       if (!a) return
       try {
@@ -172,8 +192,10 @@ function Runner({ test, token, onStarted }: { test: CandidateTest; token: string
     try {
       if (!skipWait) {
         retryPending()
-        await chain.current
-        if (sRef.current.pending.length) throw new Error('Alcune risposte non sono state salvate. Riprova.')
+        const left = () => Date.parse(sRef.current.deadline ?? '') - (Date.now() + sRef.current.offset)
+        // mai oltre la deadline: dopo si consegna comunque (il server non accetta più risposte)
+        await Promise.race([chain.current, new Promise((r) => setTimeout(r, Math.max(0, left())))])
+        if (sRef.current.pending.length && left() > 0) throw new Error('Alcune risposte non sono state salvate. Riprova.')
       }
       const r = await submitAttempt(token)
       update((p) => ({ ...p, submitted_at: r.submitted_at, passed: r.passed, cert_code: r.cert_code }))
@@ -222,7 +244,7 @@ function Runner({ test, token, onStarted }: { test: CandidateTest; token: string
     return c.ms[id]
   }
 
-  const qs = test.questions
+  const qs = useMemo(() => shuffle(test.questions, token), [test.questions, token])
   const index = Math.min(s.index, Math.max(qs.length - 1, 0))
   const q: PublicQuestion | undefined = qs[index]
 
@@ -280,7 +302,7 @@ function Runner({ test, token, onStarted }: { test: CandidateTest; token: string
   const opts: { label: string; v: number | boolean }[] =
     q?.type === 'tf'
       ? [{ label: 'Vero', v: true }, { label: 'Falso', v: false }]
-      : q && 'options' in q ? q.options.map((label, v) => ({ label, v })) : []
+      : q && 'options' in q ? shuffle(q.options.map((label, v) => ({ label, v })), token + q.id) : [] // v = indice originale
 
   return (
     <section>

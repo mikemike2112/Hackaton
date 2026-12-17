@@ -35,3 +35,9 @@
 - **Decisioni**: D24 – chi supera (score ≥ pass_score) riceve il codice `CLD-AAAA-XXXXXX` (generato alla consegna, retry su collisione unique); `GET /certificates/:code` pubblico, 404 se non superato; sul certificato il punteggio in %; il candidato vede solo `passed` e `cert_code`, mai il numero.
 - **Impatti**: `POST start` richiede `{ name }` al primo avvio (400 altrimenti) → Lorenzo deve aggiungere il campo nome nell'intro e il link `/cert/:code` a fine test (se `passed`); `shared/types.ts` cambiato (`SubmitResult`, `Certificate`, `CandidateTest.passed/cert_code`, `ResultRow.cert_code/candidate_name`); `startAttempt(token, name)` nel client; migrazione 004 e `seed_demo.sql` da applicare su Supabase.
 - **Aperto**: Player.tsx non toccato (placeholder).
+
+## 2026-12-17 – Fix ultrareview MR !3/!5 (review/mr3-mr5)
+- **File**: `frontend/src/pages/Player.tsx`, `frontend/src/api/client.ts`, `frontend/src/lib/format.ts` (nuovo), `frontend/src/components/PositionCard.tsx`, `backend/src/routes/attempts.js`, `shared/types.ts`, `frontend/src/mocks/candidate-test.json`.
+- **Decisioni**: timeout 15 s su ogni fetch del client (`AbortSignal.timeout`); la consegna manuale aspetta i salvataggi al massimo fino alla deadline, poi consegna comunque; `Video` ritenta quando il `src` cambia (signed URL nuovo); offset orologio ricalcolato a ogni `GET /attempts/:token` dal nuovo campo `now`; domande e opzioni mescolate in modo deterministico (seed = token, `v` = indice originale); `save` salta gli id già in coda; `mmss` unico in `lib/format.ts` (formato `mm:ss`, anche in classifica).
+- **Impatti**: `CandidateTest.now` (nuovo campo in `shared/types.ts` e nel GET) → avvisare Lorenzo e Devis; la classifica mostra ora la durata come `09:59`.
+- **Aperto**: in `start()` un test già avviato da un altro browser usa ancora `started_at` per l'offset (raro: il GET successivo lo corregge al refresh).

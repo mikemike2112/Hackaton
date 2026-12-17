@@ -1,14 +1,11 @@
 import { useState, type FormEvent } from 'react'
 import type { Position, ResultRow, Test } from '../../../shared/types'
 import { createInvites, getResults } from '../api/client'
+import { mmss } from '../lib/format'
 
 const button = 'rounded bg-green-700 px-3 py-1.5 text-sm font-semibold text-white hover:bg-green-800 disabled:opacity-50'
 const ghost = 'rounded border border-green-300 px-2 py-1 text-sm text-green-800 hover:bg-green-50'
 
-const mmss = (ms: number) => {
-  const s = Math.round(ms / 1000)
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
-}
 
 // Una posizione: inviti + classifica. I risultati si caricano alla prima apertura.
 export default function PositionCard({ position, test }: { position: Position; test?: Test }) {
