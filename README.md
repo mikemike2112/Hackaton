@@ -28,6 +28,13 @@ Stesso ambiente di sviluppo per tutti (hot reload). Il DB è **un solo progetto 
   - `docker compose exec backend npm install <pkg>` (aggiorna `package-lock.json` nel bind mount; idem per `frontend`)
 - Nel container: `/app/backend`, `/app/frontend`, `/app/shared`; i `node_modules` stanno in volumi Docker, non quelli di Windows.
 
+## Demo
+Account, link dei pannelli, cosa provare e copione: **`DEMO.md`**.
+- `docker compose up` avvia anche il servizio `seed` (catalogo + dati demo, idempotente): riporta la demo allo stato iniziale e poi termina.
+- Account demo creati solo se `DEMO_PASSWORD` è nel `.env`.
+- Test automatico del flusso demo: `docker compose exec backend npm run e2e -- --runs 3`.
+- Documenti: `docs/architettura.md`, `docs/business-plan.md`, `docs/pitch.md`, screenshot in `docs/mockup/`.
+
 ## Branch
 - Si parte da `main`; un branch per compito (`feat/...`) come in `LINEUP.md`.
 - Merge request piccole, rebase su `main` ogni 2-3 ore.

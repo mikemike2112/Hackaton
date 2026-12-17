@@ -76,3 +76,26 @@
   - Annuncio di Mike: `GET /energy` e `POST /energy/cloud` diventano reali e pubblici (simulati, senza dati aziendali), pannello di prova su `http://localhost:3001/energy/panel`. La scheda energia della dashboard funzionerà senza modifiche (oggi gestisce il 501).
 - **Aperto**: rendering nel browser non provato a mano (solo chiamate API e build).
 - **Push**: `feat/fe-cert-link` pushato su `origin` (branch nuovo da `origin/main` `cfc79ff`), merge request → `main` aperta con le push options di GitLab.
+
+## 2026-12-17 19:37 – feat/demo-ready (lavoro in solitaria: Mike e Lorenzo in pausa, su richiesta di Devis)
+- **Allineamento**: `origin/fix/player-countdown` (Lorenzo) unito in `main` (`a1fd44a`), check ok. Nessun branch remoto resta fuori da `main`.
+- **File**:
+  - `frontend/src/pages/Home.tsx` (nuovo, `/`): area aziende (→ `/login`) e area candidati (incolla link o codice → `/t/:token`, D5 invariata: nessun account). `App.tsx`: `/` = Home, rotte sconosciute → `/`. `Login.tsx`: titolo con link alla home.
+  - `backend/scripts/seed-demo.js` (nuovo, `npm run seed:demo`): admin `admin.clauders@example.com`; GreenFit Palestre (93.13, platform_pack, attiva) con PT e Prova demo acquistati, 2 posizioni, classifica pronta (Anna 92% e Luca 75% con certificato, Sara 42%, Giulia in attesa), inviti candidati `demo-marco-rossi` (10 min) e `demo-prova` (2 min); Solare Adriatico e Vento Appennino (35.11, in revisione); Carbonfossile (05.10, rifiutata). Stato deciso da `screenAteco` come nell'iscrizione vera. Idempotente e **di reset**. Password unica da `DEMO_PASSWORD` (.env); senza, non crea nulla.
+  - `backend/scripts/e2e.js` (nuovo, `npm run e2e -- --runs N [--energia]`): flusso demo completo + verifiche 1.3 (soluzioni mai al candidato, 409 dopo la deadline e dopo la consegna, RLS con JWT di un'altra azienda direttamente su Supabase, classifica altrui 404). Dati temporanei `e2e-flow-*` sempre cancellati; la nuvola torna spenta.
+  - `docker-compose.yml`: servizio `seed` (catalogo + demo) a ogni `up`, termina da solo.
+  - `.env.example`: `VITE_USE_MOCKS=false` di default, nuova `DEMO_PASSWORD`. `backend/package.json`: script `seed:demo`, `e2e`.
+  - Documenti: `DEMO.md` (pannelli, account, test umani, copione), `docs/architettura.md` (Mermaid), `docs/business-plan.md`, `docs/pitch.md`, `docs/mockup/` (12 screenshot reali), README (sezione Demo), checklist spuntata.
+- **Decisioni** (e perché):
+  - "Login utente" = area candidati nella home (codice o link): rispetta D5, nessun account candidato.
+  - Seed demo con reset a ogni avvio: la demo riparte sempre pulita; tocca solo righe demo (token `demo-*`, account `*@example.com` della demo).
+  - Token demo fissi e leggibili (`demo-marco-rossi`, `demo-prova`): comodi da digitare; sono dati finti.
+  - Mockup = screenshot dell'app vera (Edge headless via DevTools Protocol), non disegni.
+  - Business plan: prezzo d'asta ignoto → ipotesi 20.000 € (capitale 80.000 €), uso del capitale anche in %. Ruoli del team e sul palco: **proposte**.
+- **Verifiche**: `tsc`, `oxlint` (solo i 2 warning noti), `vite build`, `npm run check` ok. E2E 3 giri tutto ok + 1 giro con FAILOVER ok. Screenshot: 12 pannelli controllati (home, login, dashboard GreenFit con classifica, admin, in revisione, rifiutata, iscrizione, candidato intro/domanda/ferma il video, certificato, pannello energia), nessun errore in console oltre ai 404 attesi. Dopo gli screenshot la demo è stata riportata allo stato iniziale.
+- **Impatti su altri agenti**:
+  - Nessun cambio a schema DB, `shared/types.ts`, rotte API.
+  - **Tutti**: nel `.env` servono `VITE_USE_MOCKS=false` e `DEMO_PASSWORD` (il coordinatore la passa in privato). `docker compose up` ora lancia anche il seed: riporta i dati demo allo stato iniziale.
+  - **Mike**: in `LINEUP.md` da integrare: servizio `seed`, `seed:demo`, `e2e`, `DEMO_PASSWORD`, rotta `/`; D26 (mockup + diagramma) coperta.
+- **Aperto** (umano): prova dei pannelli seguendo `DEMO.md`; slide (insieme al sito di presentazione); 2 prove cronometrate; video di riserva; conferma ruoli; prezzo d'asta reale nel business plan; video veri dei pacchetti (ancora CC0 provvisori).
+- **Push**: `feat/demo-ready` pushato e unito in `main` (fast-forward), su richiesta di Devis di avere tutto allineato su `main`.
