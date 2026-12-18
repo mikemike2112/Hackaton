@@ -106,6 +106,55 @@ const CATALOG = [
       },
     ],
   },
+  {
+    // solo mc/tf: niente video, va bene anche per il piano standard
+    title: 'Barista caffetteria – Basi del servizio',
+    sector: 'Ristorazione',
+    price: 149,
+    duration_sec: 300,
+    pass_score: 60,
+    questions: [
+      {
+        id: 'bar1', type: 'mc', points: 10,
+        prompt: 'Quanto dura circa l\'estrazione di un espresso corretto?',
+        options: ['5-10 secondi', '20-30 secondi', '45-60 secondi', '2 minuti'],
+        correct: 1,
+      },
+      {
+        id: 'bar2', type: 'mc', points: 10,
+        prompt: 'Un cappuccino classico è composto da:',
+        options: ['Espresso, latte montato e schiuma', 'Espresso e acqua calda', 'Solo latte montato', 'Espresso e panna'],
+        correct: 0,
+      },
+      {
+        id: 'bar3', type: 'tf', points: 5,
+        prompt: 'Il latte per il cappuccino va scaldato fino a farlo bollire.',
+        correct: false,
+      },
+      {
+        id: 'bar4', type: 'mc', points: 10,
+        prompt: 'Un cliente segnala un\'allergia alle proteine del latte. Cosa fai?',
+        options: [
+          'Uso meno latte',
+          'Propongo una bevanda vegetale e uso lancia e bricco puliti',
+          'Gli dico che il caffè non contiene latte e servo come al solito',
+          'Rifiuto l\'ordine',
+        ],
+        correct: 1,
+      },
+      {
+        id: 'bar5', type: 'tf', points: 5,
+        prompt: 'La lancia vapore va spurgata e pulita dopo ogni utilizzo.',
+        correct: true,
+      },
+      {
+        id: 'bar6', type: 'mc', points: 10,
+        prompt: 'Se l\'espresso esce troppo velocemente e acquoso, cosa regoli per primo?',
+        options: ['Rendo la macinatura più fine', 'Rendo la macinatura più grossa', 'Aumento la temperatura della tazza', 'Uso più acqua'],
+        correct: 0,
+      },
+    ],
+  },
 ];
 
 // La prova demo da 0 € non è più nel catalogo: resta solo come test proprio di GreenFit (seed-demo.js).
