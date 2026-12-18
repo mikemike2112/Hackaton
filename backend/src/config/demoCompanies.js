@@ -32,6 +32,9 @@ export function withDemoJobs(jobs, active) {
   }
   for (const job of jobs) {
     if (job.photo != null) continue;
+    // altri annunci di un'azienda demo: stessa foto dell'azienda
+    const demo = companies.find(c => c.name === job.company_name);
+    if (demo) { job.photo = demo.photo; continue; }
     const role = job.title.toLowerCase();
     const roles = [/^pt /, /fotovolta|pannelli solari/, /animator/, /istruttore fitness/, /sala pesi|palestra/, /personal trainer/];
     const index = roles.findIndex(pattern => pattern.test(role));

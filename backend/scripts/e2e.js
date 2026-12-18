@@ -95,10 +95,35 @@ async function run(n) {
     r = await up(a.token, 'video/webm', Buffer.from('e2e-video'));
     ok(r.status === 201 && r.data.path.startsWith(`${a.id}/`) && r.data.url, `2b. video caricato (${r.status})`);
     const video = r.data?.path;
-    r = await up(a.token, 'image/png', Buffer.from('x'));
-    ok(r.status === 415, `2b. formato non video → 415 (${r.status})`);
+    r = await up(a.token, 'application/pdf', Buffer.from('x'));
+    ok(r.status === 415, `2b. formato non ammesso → 415 (${r.status})`);
+    r = await up(a.token, 'image/svg+xml', Buffer.from('<svg/>'));
+    ok(r.status === 415, `2b. SVG rifiutato (script) → 415 (${r.status})`);
     r = await up(c.token, 'video/webm', Buffer.from('x'));
     ok(r.status === 403, `2b. piano standard non carica video → 403 (${r.status})`);
+    r = await up(c.token, 'image/png', Buffer.alloc(5 * 1024 * 1024 + 1));
+    ok(r.status === 413, `2b. immagine oltre 5 MB → 413 (${r.status})`);
+    r = await up(c.token, 'image/png', Buffer.from('e2e-immagine'));
+    ok(r.status === 201 && r.data.path.startsWith(`${c.id}/`) && r.data.path.endsWith('.png'), `2b. piano standard carica immagini (${r.status})`);
+    const image = r.data?.path;
+    const imgTest = {
+      title: `${tag} Immagini`, sector: 'Informatica', duration_sec: 300, pass_score: 60,
+      questions: [
+        { type: 'image_mc', prompt: 'Riga con l\'errore?', points: 5, media: image, options: ['1', '2'], correct: 1 },
+        { type: 'image_tf', prompt: 'Codice corretto?', points: 5, media: image, correct: false },
+      ],
+    };
+    r = await api(c.token, 'POST', '/tests', { ...imgTest, questions: [{ ...imgTest.questions[1], media: undefined }] });
+    ok(r.status === 400 && /immagine mancante/.test(r.data?.error), `2b. domanda immagine senza immagine → 400 (${r.data?.error})`);
+    r = await api(c.token, 'POST', '/tests', { ...imgTest, questions: [{ ...imgTest.questions[0], media: video }] });
+    ok(r.status === 400, `2b. media di un'altra azienda → 400 (${r.status})`);
+    r = await api(c.token, 'POST', '/tests', imgTest);
+    ok(r.status === 201 && r.data.questions.length === 2, `2b. piano standard crea test con image_mc e image_tf (${r.status})`);
+    r = await api(c.token, 'GET', '/tests');
+    const codeCat = r.data?.find((t) => t.company_id === null && t.title.startsWith('Sviluppatore web – Trova'));
+    ok(codeCat && codeCat.questions.every((q) => q.type.startsWith('image') && q.media.startsWith('catalog/')), '2b. pacchetto informatica (seed:code) nel catalogo, tutto a immagini');
+    r = await api(c.token, 'GET', `/media/url?path=${encodeURIComponent(codeCat?.questions[0].media ?? '')}`);
+    ok(r.status === 200 && r.data.url, `2b. anteprima immagine di catalogo (${r.status})`);
     r = await api(a.token, 'GET', `/media/url?path=${encodeURIComponent(video)}`);
     ok(r.status === 200 && r.data.url, `2b. anteprima del proprio video (${r.status})`);
     r = await api(c.token, 'GET', `/media/url?path=${encodeURIComponent(video)}`);
@@ -139,10 +164,10 @@ async function run(n) {
     // 3. Link d'invito e quiz video a tempo
     r = await api(a.token, 'POST', `/positions/${pos}/invites`, { count: 0 });
     ok(r.status === 400, `3. 0 link → 400 (${r.status})`);
-    r = await api(a.token, 'POST', `/positions/${pos}/invites`, { count: 2 });
-    ok(r.status === 201 && r.data.length === 2 && r.data.every((x) => x.email === ''), `3. 2 link d'invito senza email (${r.status})`);
-    const [bravo, lento] = r.data.map((x) => x.link.split('/t/')[1]);
-    const tok = { bravo, lento };
+    r = await api(a.token, 'POST', `/positions/${pos}/invites`, { count: 4 });
+    ok(r.status === 201 && r.data.length === 4 && r.data.every((x) => x.email === ''), `3. 4 link d'invito senza email (${r.status})`);
+    const [bravo, lento, ospite, condiviso] = r.data.map((x) => x.link.split('/t/')[1]);
+    const tok = { bravo, lento, ospite, condiviso };
 
     r = await api(null, 'GET', `/attempts/${tok.bravo}`);
     ok(r.status === 200 && !SOLUTION_KEYS.test(r.text), '3. nessuna soluzione nella risposta al candidato (1.3)');
@@ -150,7 +175,7 @@ async function run(n) {
     r = await api(null, 'PATCH', `/attempts/${tok.bravo}/answers`, { question_id: copy.questions[0].id, answer: { v: 0, ms: 1 } });
     ok(r.status === 409, `3. risposta prima dello start → 409 (${r.status})`);
     const candidate = await user('bravo', {account_type:'candidate', full_name:'Bravo Candidato'});
-    r = await api(candidate.token, 'POST', `/attempts/${tok.bravo}/start`, { name: 'Bravo Candidato' });
+    r = await api(candidate.token, 'POST', `/attempts/${tok.bravo}/start`, { name: 'Bravo Candidato', link: true });
     ok(r.status === 200 && r.data.deadline, `3. start: deadline decisa dal server (${r.status})`);
     let saved = 0;
     for (const q of copy.questions) {
@@ -177,6 +202,42 @@ async function run(n) {
     const job = r.data?.find((j) => j.id === pos);
     ok(r.status === 200 && job?.matching_codes.includes(cert) && !/company_id|test_id|token/.test(r.text), '3. /jobs: posizione con boost corrispondente, senza campi interni');
 
+    const { data: linked } = await svc.from('attempts').select('candidate_id, candidate_name').eq('token', tok.bravo).single();
+    ok(linked.candidate_id === candidate.id, '3. start con link: true collega il profilo');
+
+    // Dispositivo condiviso: sessione di Bravo aperta, ma senza link il tentativo resta anonimo col nome digitato
+    r = await api(candidate.token, 'POST', `/attempts/${tok.condiviso}/start`, { name: 'Carla Ospite' });
+    const { data: shared } = await svc.from('attempts').select('candidate_id, candidate_name').eq('token', tok.condiviso).single();
+    ok(r.status === 200 && shared.candidate_id === null && shared.candidate_name === 'Carla Ospite', `3. senza link: niente profilo, nome digitato (${shared.candidate_name})`);
+
+    // Token non valido/revocato: endpoint pubblici funzionano come ospite
+    r = await api('token-non-valido', 'GET', '/jobs');
+    ok(r.status === 200, `3. /jobs con token non valido → ospite (${r.status})`);
+
+    // Invito anonimo superato da sloggato, poi collegato al profilo col token (claim)
+    r = await api('token-non-valido', 'POST', `/attempts/${tok.ospite}/start`, { name: 'Ospite Candidato', link: true });
+    ok(r.status === 200, `3. start con token non valido → ospite (${r.status})`);
+    r = await api(candidate.token, 'POST', `/attempts/${tok.ospite}/claim`);
+    ok(r.status === 409, `3. claim prima della consegna → 409 (${r.status})`);
+    for (const q of copy.questions) await api(null, 'PATCH', `/attempts/${tok.ospite}/answers`, { question_id: q.id, answer: { v: rightAnswer(q), ms: 1200 } });
+    r = await api(null, 'POST', `/attempts/${tok.ospite}/submit`);
+    ok(r.data?.passed === true, '3. ospite supera il test');
+    r = await api(null, 'POST', `/attempts/${tok.ospite}/claim`);
+    ok(r.status === 401, `3. claim senza login → 401 (${r.status})`);
+    const ospite2 = await user('ospite', {account_type:'candidate', full_name:'Ospite Candidato'});
+    r = await api(ospite2.token, 'POST', `/attempts/${tok.ospite}/claim`);
+    ok(r.status === 200, `3. claim col token → collegato (${r.status})`);
+    r = await api(ospite2.token, 'POST', `/attempts/${tok.ospite}/claim`);
+    ok(r.status === 200, `3. claim ripetuto → idempotente (${r.status})`);
+    r = await api(candidate.token, 'POST', `/attempts/${tok.ospite}/claim`);
+    ok(r.status === 409, `3. claim di un tentativo già di un altro → 409 (${r.status})`);
+    r = await api(ospite2.token, 'GET', '/boosts');
+    ok(r.status === 200 && r.data.length === 1, `3. Boost recuperato nel profilo (${r.data?.length})`);
+    r = await api(candidate.token, 'POST', '/candidates/claim');
+    ok(r.status === 200 && r.data.claimed === 0, `3. /candidates/claim senza login OTP recente → 0 (${r.status})`);
+    r = await api(null, 'POST', '/candidates/claim');
+    ok(r.status === 401, `3. /candidates/claim senza login → 401 (${r.status})`);
+
     // Deadline: risposta dopo la scadenza rifiutata, test chiuso da solo
     r = await api(null, 'POST', `/attempts/${tok.lento}/start`, { name: 'Lento Candidato' });
     await api(null, 'PATCH', `/attempts/${tok.lento}/answers`, { question_id: copy.questions[3].id, answer: { v: rightAnswer(copy.questions[3]), ms: 900 } });
@@ -189,7 +250,10 @@ async function run(n) {
 
     // 4. Classifica e CO₂
     r = await api(a.token, 'GET', `/positions/${pos}/results`);
-    const [first, second] = r.data ?? [];
+    // per nome: anche Ospite fa 100% e Carla non consegna
+    const byName = (n) => r.data?.find((x) => x.candidate_name === n);
+    const first = byName('Bravo Candidato'), second = byName('Lento Candidato');
+    ok(r.data?.[0]?.score === 100 && r.data.length === 4, `4. classifica: in testa 100%, 4 righe (${r.data?.length})`);
     ok(r.status === 200 && first?.candidate_name === 'Bravo Candidato' && first.score === 100 && first.cert_code === cert,
       `4. classifica: primo Bravo 100% con certificato (${first?.score})`);
     ok(second?.candidate_name === 'Lento Candidato' && second.score < 60, `4. secondo Lento ${second?.score}%`);
