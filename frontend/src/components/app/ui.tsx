@@ -93,10 +93,6 @@ export function JobCard({ job, index, onApply, tested }: { job: Job; index: numb
           </div>
         ) : <img src={IMG + jobPhoto(job, index)} alt="" className="h-full w-full object-cover shadow-[inset_0_-20px_20px_-10px_#0006]" loading="lazy" />}
         {job.photo != null && <span className="absolute inset-x-0 bottom-0 bg-black/70 px-2 py-1 text-xs text-white">{job.company_name}</span>}
-        <div className="absolute right-2 top-2 flex flex-col items-end gap-1 text-xs text-white">
-          <span className="flex items-center gap-1"><img src={IMG + 'heart-white.svg'} alt="" className="h-3" />{12 + index * 5}</span>
-          <span className="flex items-center gap-1"><img src={IMG + 'share.png'} alt="" className="h-3 invert" />{3 + index}</span>
-        </div>
       </div>
       <div className="flex flex-1 flex-col gap-0.5 p-2 text-ink md:gap-1 md:p-3">
         <div className="flex items-start gap-1">
