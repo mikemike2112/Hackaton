@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Avatar } from '../../components/app/ui'
-import { clearWallet, getEmail, getName } from '../../lib/wallet'
+import { supabase } from '../../lib/supabase'
 import { useApp } from './AppLayout'
 
 function Big({ title, color, h, chip, children, disabled }: { title: string; color: string; h: number; chip?: ReactNode; children?: ReactNode; disabled?: boolean }) {
@@ -19,10 +19,11 @@ function Big({ title, color, h, chip, children, disabled }: { title: string; col
 }
 
 export default function Profilo() {
-  const { boosts, jobs, resetWallet } = useApp()
+  const { boosts, jobs, profile } = useApp()
   const nav = useNavigate()
   const [confirm, setConfirm] = useState(false)
-  const name = getName() || boosts[0]?.candidate_name || 'Candidato'
+  const [notice, setNotice] = useState('')
+  const name = profile?.name || boosts[0]?.candidate_name || 'Candidato'
   const colloqui = jobs.filter((j) => j.request_status).length
 
   return (
@@ -31,7 +32,7 @@ export default function Profilo() {
         <Avatar name={name} size={150} />
         <div className="w-full space-y-3">
           <div><p className="text-sm font-light text-fg/80">Nominativo</p><p className="text-lg font-semibold">{name}</p></div>
-          <div><p className="text-sm font-light text-fg/80">Email</p><p className="text-lg font-semibold">{getEmail() || 'non ancora inserita'}</p></div>
+          <div><p className="text-sm font-light text-fg/80">Email</p><p className="text-lg font-semibold">{profile?.email || 'non ancora inserita'}</p></div>
         </div>
       </div>
       <div className="space-y-3 md:row-span-2">
@@ -46,11 +47,21 @@ export default function Profilo() {
           <img src="/figma/map.png" alt="Mappa" className="h-28 w-full rounded-b-[17px] object-cover md:h-56" />
         </div>
       </div>
+      {notice && <p role="status">{notice}</p>}
+      {profile && <div>
+        <button className="underline" onClick={async () => {
+          if (!supabase) return
+          const {error} = await supabase.auth.signInWithOtp({email: profile.email, options:{
+            shouldCreateUser:false, emailRedirectTo:location.origin + '/app?recupera=1',
+          }})
+          setNotice(error?.message ?? 'Apri il link ricevuto via email per recuperare i certificati precedenti.')
+        }}>Recupera certificati precedenti via email</button>
+      </div>}
       {confirm ? (
         <div role="alertdialog" className="space-y-2 rounded-2xl bg-white p-4 text-ink">
-          <p className="text-sm">Esci e cancella profilo e Boosts salvati su questo dispositivo? Potrai riaggiungerli con i codici.</p>
+          <p className="text-sm">Vuoi uscire su questo dispositivo? I tuoi Boost resteranno nel profilo.</p>
           <div className="flex gap-2">
-            <button onClick={() => { clearWallet(); resetWallet(); nav('/app') }} className="h-10 flex-1 rounded-full bg-red-600 font-bold text-white">Esci</button>
+            <button onClick={async () => { const result = await supabase?.auth.signOut({scope:'local'}); if (result?.error) return setNotice(result.error.message); nav('/app') }} className="h-10 flex-1 rounded-full bg-red-600 font-bold text-white">Esci</button>
             <button onClick={() => setConfirm(false)} className="h-10 flex-1 rounded-full bg-black/10 font-bold">Annulla</button>
           </div>
         </div>

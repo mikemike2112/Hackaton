@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto';
+import { requireAuth } from '../middleware/auth.js';
 import { Router } from 'express';
 import { scoreAttempt, stripSolutions } from '../lib/questions.js';
 import { getEnergyState } from '../lib/energy.js';
@@ -126,12 +127,14 @@ r.get('/attempts/:token', h('get', async (req, res) => {
   });
 }));
 
-r.post('/attempts/:token/start', h('start', async (req, res) => {
+r.post('/attempts/:token/start', (req,res,next) => req.headers.authorization ? requireAuth(req,res,next) : next(), h('start', async (req, res) => {
   const found = await loadAttempt(req.params.token);
   if (!found) return notFound(res);
   let { attempt } = found;
   if (expired(attempt)) return res.status(410).json({ error: 'Invito scaduto' });
   if (!attempt.started_at) {
+    const candidate = !attempt.candidate_id && req.user && (!attempt.email || attempt.email.toLowerCase() === req.user.email?.toLowerCase())
+      ? must(await supabase().from('candidate_profiles').select('id, full_name').eq('id',req.user.id).maybeSingle()) : null;
     const name = typeof req.body?.name === 'string' ? req.body.name.trim() : '';
     if (name.length < 2 || name.length > 80) {
       return res.status(400).json({ error: 'Nome e cognome obbligatori (2-80 caratteri)' });
@@ -140,7 +143,8 @@ r.post('/attempts/:token/start', h('start', async (req, res) => {
     const upd = must(await supabase().from('attempts').update({
       started_at: new Date(now).toISOString(),
       deadline: new Date(now + found.test.duration_sec * 1000).toISOString(),
-      candidate_name: name,
+      candidate_name: attempt.candidate_id ? attempt.candidate_name : candidate?.full_name ?? name,
+      ...(candidate ? { candidate_id: candidate.id } : {}),
     }).eq('id', attempt.id).is('started_at', null).select().maybeSingle());
     // start concorrente: rileggi i valori esistenti
     attempt = upd ?? must(await supabase().from('attempts').select('*').eq('id', attempt.id).single());

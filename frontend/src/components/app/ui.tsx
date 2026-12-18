@@ -73,6 +73,10 @@ const STATUS = { pending: 'Richiesta inviata', accepted: 'Accettata', declined: 
 
 // tested = test già aperto da questo dispositivo (portafoglio): il pulsante lo riprende
 export function JobCard({ job, index, onApply, tested }: { job: Job; index: number; onApply: (j: Job) => void; tested?: boolean }) {
+  const photo = job.photo ?? 0
+  const cols = photo >= 12 ? 3 : 4
+  const rows = photo >= 12 ? 2 : 3
+  const tile = photo % 12
   const ok = job.matching_codes.length > 0
   const pct = ok ? 100 : 10 + ((job.id.length * 7 + index * 9) % 21)
   const st = job.request_status
@@ -82,9 +86,9 @@ export function JobCard({ job, index, onApply, tested }: { job: Job; index: numb
         {job.photo != null ? (
           <div className="relative h-full w-full overflow-hidden [container-type:size]">
             <div className="absolute left-1/2 top-1/2 aspect-square w-[max(101cqw,101cqh)] -translate-x-1/2 -translate-y-1/2" style={{
-              backgroundImage: 'url(' + IMG + 'demo-aziende.png)',
-              backgroundSize: '400% 300%',
-              backgroundPosition: ((job.photo % 4) * 100 / 3) + '% ' + (Math.floor(job.photo / 4) * 50) + '%',
+              backgroundImage: 'url(' + IMG + (photo >= 12 ? 'demo-ruoli.png)' : 'demo-aziende.png)'),
+              backgroundSize: cols * 100 + '% ' + rows * 100 + '%',
+              backgroundPosition: ((tile % cols) * 100 / (cols - 1)) + '% ' + (Math.floor(tile / cols) * 100 / (rows - 1)) + '%',
             }} />
           </div>
         ) : <img src={IMG + jobPhoto(job, index)} alt="" className="h-full w-full object-cover shadow-[inset_0_-20px_20px_-10px_#0006]" loading="lazy" />}

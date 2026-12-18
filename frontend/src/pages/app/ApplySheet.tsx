@@ -1,8 +1,8 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import type { Job } from '../../../../shared/types'
 import { applyToJob, requestInterview } from '../../api/client'
-import { addTest, getEmail, getName, getTests, setEmail, setProfile } from '../../lib/wallet'
+import { addTest, getEmail, getName, getTests } from '../../lib/wallet'
 import { input } from '../../components/app/ui'
 import { useApp } from './AppLayout'
 
@@ -10,6 +10,8 @@ type P = { job: Job; onClose: () => void }
 
 // Con un boost accettato → richiesta di colloquio diretta; senza → si candida facendo il test dell'azienda.
 export default function ApplySheet(p: P) {
+  const { profile } = useApp()
+  if (!profile) return <Shell {...p}><Link className="font-bold text-brand" to="/app" onClick={() => {p.onClose(); window.scrollTo(0,0)}}>Accedi o registrati per candidarti</Link></Shell>
   return p.job.matching_codes.length ? <BoostApply {...p} /> : <TestApply {...p} />
 }
 
@@ -36,8 +38,8 @@ const field = `${input} mt-1 bg-black/5!`
 function TestApply({ job, onClose }: P) {
   const nav = useNavigate()
   const open = getTests()[job.id]
-  const [name, setName] = useState(getName())
-  const [email, setMail] = useState(getEmail())
+  const name = getName()
+  const email = getEmail()
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
 
@@ -49,8 +51,7 @@ function TestApply({ job, onClose }: P) {
     setBusy(true)
     setErr('')
     try {
-      setProfile(name.trim(), email.trim())
-      const { token } = await applyToJob(job.id, { name: name.trim(), email: email.trim() })
+      const { token } = await applyToJob(job.id)
       addTest(job.id, token)
       nav(`/t/${token}`)
     } catch (e) { setErr((e as Error).message); setBusy(false) }
@@ -67,10 +68,10 @@ function TestApply({ job, onClose }: P) {
         {!open && (
           <>
             <label className="block text-sm font-semibold">Nome e cognome
-              <input required minLength={2} maxLength={80} value={name} onChange={(e) => setName(e.target.value)} className={field} autoComplete="name" />
+              <input required minLength={2} maxLength={80} value={name} readOnly className={field} autoComplete="name" />
             </label>
             <label className="block text-sm font-semibold">Email
-              <input type="email" required maxLength={200} value={email} onChange={(e) => setMail(e.target.value)} className={field} autoComplete="email" />
+              <input type="email" required maxLength={200} value={email} readOnly className={field} autoComplete="email" />
             </label>
           </>
         )}
@@ -88,7 +89,7 @@ function TestApply({ job, onClose }: P) {
 function BoostApply({ job, onClose }: P) {
   const { boosts, reload } = useApp()
   const [code, setCode] = useState(job.matching_codes[0] ?? '')
-  const [email, setMail] = useState(getEmail())
+  const email = getEmail()
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
@@ -100,7 +101,6 @@ function BoostApply({ job, onClose }: P) {
     setBusy(true)
     setErr('')
     try {
-      setEmail(email.trim())
       await requestInterview({ position_id: job.id, cert_code: code, email: email.trim(), message: message.trim() || undefined })
       setDone(true)
       reload()
@@ -128,7 +128,7 @@ function BoostApply({ job, onClose }: P) {
               </fieldset>
             )}
             <label className="block text-sm font-semibold">Email
-              <input type="email" required value={email} onChange={(e) => setMail(e.target.value)} className={field} autoComplete="email" />
+              <input type="email" required value={email} readOnly className={field} autoComplete="email" />
             </label>
             <label className="block text-sm font-semibold">Messaggio (facoltativo)
               <textarea value={message} onChange={(e) => setMessage(e.target.value)} maxLength={500} rows={3}

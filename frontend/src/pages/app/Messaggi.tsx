@@ -12,7 +12,7 @@ export default function Messaggi() {
   const [open, setOpen] = useState('')
   const [err, setErr] = useState('')
 
-  useEffect(() => { getMessages(codes).then(setMsgs).catch((e: Error) => setErr(e.message)) }, [codes])
+  useEffect(() => { (codes.length ? getMessages() : Promise.resolve([])).then(setMsgs).catch((e: Error) => setErr(e.message)) }, [codes])
 
   const byCo = new Map<string, Message[]>()
   for (const m of [...msgs].sort((a, b) => a.sent_at.localeCompare(b.sent_at))) byCo.set(m.company_name, [...(byCo.get(m.company_name) ?? []), m])

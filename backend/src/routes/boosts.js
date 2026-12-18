@@ -5,7 +5,7 @@ import { supabase } from '../lib/supabase.js';
 import { requireAuth } from '../middleware/auth.js';
 import { requestsOf } from './positions.js';
 
-// PUBBLICO (tranne PATCH): il candidato non ha account, la sua identità sono i codici certificato CLD-…
+// La lista annunci resta pubblica. I dati personali richiedono la sessione Supabase.
 // Mai company_id, test_id, token, email dei candidati nelle risposte.
 const CODE = /^CLD-\d{4}-[0-9A-F]{6}$/;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -19,15 +19,17 @@ const fail = (res, where) => (e) => {
   res.status(500).json({ error: 'Errore database' });
 };
 
-// "codes=A,B" → max 10 codici validi, senza doppioni (pochi per richiesta: con il rate limit frena l'enumerazione)
-const parseCodes = (q) => [...new Set(String(q ?? '').split(',').map((c) => c.trim()).filter((c) => CODE.test(c)))].slice(0, 10);
+function optionalAuth(req, res, next) {
+  return req.headers.authorization ? requireAuth(req, res, next) : next();
+}
 
-// Codici → boost validi (tentativo consegnato con score ≥ pass_score, stessa regola di certificates.js).
-async function resolveBoosts(codes) {
-  if (!codes.length) return [];
+async function resolveBoosts(user, code) {
+  if (!user) return [];
   const db = supabase();
-  const att = must(await db.from('attempts')
-    .select('cert_code, candidate_name, score, submitted_at, position_id').in('cert_code', codes).not('submitted_at', 'is', null));
+  const query = db.from('attempts')
+    .select('cert_code, candidate_name, score, submitted_at, position_id').eq('candidate_id', user.id)
+    .not('cert_code', 'is', null).not('submitted_at', 'is', null);
+  const att = must(await (code ? query.eq('cert_code', code) : query));
   if (!att.length) return [];
   const pos = must(await db.from('positions').select('id, test_id, company_id').in('id', att.map((a) => a.position_id)));
   const tests = must(await db.from('tests').select('id, title, sector, pass_score, source_id').in('id', pos.map((p) => p.test_id)));
@@ -58,18 +60,18 @@ async function resolveBoosts(codes) {
 
 const r = Router();
 
-r.get('/boosts', async (req, res) => {
+r.get('/boosts', requireAuth, async (req, res) => {
   try {
-    res.json(await resolveBoosts(parseCodes(req.query.codes)));
+    res.json(await resolveBoosts(req.user));
   } catch (e) {
     fail(res, 'boosts')(e);
   }
 });
 
-r.get('/jobs', async (req, res) => {
+r.get('/jobs', optionalAuth, async (req, res) => {
   try {
     const db = supabase();
-    const boosts = await resolveBoosts(parseCodes(req.query.codes));
+    const boosts = await resolveBoosts(req.user);
     const comps = must(await db.from('companies').select('id, name, vat, positions(count)').eq('status', 'active'));
     if (!comps.length) return res.json([]);
     const pos = must(await db.from('positions').select('id, title, company_id, test_id, city, requirements, accepted_boosts')
@@ -103,11 +105,12 @@ r.get('/jobs', async (req, res) => {
   }
 });
 
-// Candidatura con test: il candidato registrato (nome + email, senza account) apre da solo il suo tentativo
-// sul test della posizione. Stessa riga di un invito del datore: finisce nella sua classifica.
-r.post('/jobs/:id/apply', async (req, res) => {
+r.post('/jobs/:id/apply', requireAuth, async (req, res) => {
   try {
-    const { name, email } = req.body ?? {};
+    const profile = must(await supabase().from('candidate_profiles').select('full_name').eq('id', req.user.id).maybeSingle());
+    if (!profile) return res.status(403).json({error: 'Profilo candidato richiesto'});
+    const name = profile.full_name;
+    const email = req.user.email;
     if (!UUID.test(req.params.id)) return res.status(404).json({ error: 'Posizione non trovata' });
     const nm = typeof name === 'string' ? name.trim() : '';
     if (nm.length < 2 || nm.length > 80) return res.status(400).json({ error: 'Nome e cognome obbligatori (2-80 caratteri)' });
@@ -122,7 +125,7 @@ r.post('/jobs/:id/apply', async (req, res) => {
     if (old.length) return res.status(409).json({ error: 'Hai già un test per questa posizione' });
     const token = randomBytes(24).toString('base64url');
     must(await db.from('attempts').insert({
-      position_id: pos.id, email: em, token, candidate_name: nm,
+      candidate_id: req.user.id, position_id: pos.id, email: em, token, candidate_name: nm,
       expires_at: new Date(Date.now() + 72 * 3600_000).toISOString(),
     }).select('id'));
     res.status(201).json({ token });
@@ -131,42 +134,17 @@ r.post('/jobs/:id/apply', async (req, res) => {
   }
 });
 
-// Accedi (altro dispositivo): niente password, l'identità è email + un certificato valido emesso a quell'email.
-// Torna nome e tutti i codici superati con la stessa email. Errore unico: non dice se esiste l'email o il codice.
-r.post('/candidates/login', async (req, res) => {
+r.post('/interview-requests', requireAuth, async (req, res) => {
   try {
-    const { email, code } = req.body ?? {};
-    const em = typeof email === 'string' ? email.trim().toLowerCase() : '';
-    const cd = typeof code === 'string' ? code.trim().toUpperCase() : '';
-    const no = () => res.status(401).json({ error: 'Email o codice non corretti' });
-    if (em.length > 200 || !EMAIL.test(em) || !CODE.test(cd)) return no();
-    const db = supabase();
-    // email del certificato: quella del tentativo, o quella usata per una richiesta di colloquio (link anonimi)
-    const [att] = must(await db.from('attempts').select('email').eq('cert_code', cd).limit(1));
-    const viaReq = att && att.email !== em
-      ? must(await db.from('interview_requests').select('id').eq('cert_code', cd).eq('email', em).limit(1)).length > 0
-      : false;
-    if (!att || (att.email !== em && !viaReq)) return no();
-    const others = must(await db.from('attempts').select('cert_code').eq('email', em).not('cert_code', 'is', null).limit(10));
-    const boosts = await resolveBoosts([...new Set([cd, ...others.map((a) => a.cert_code)])].slice(0, 10));
-    const mine = boosts.find((b) => b.code === cd);
-    if (!mine) return no(); // certificato non superato
-    res.json({ name: mine.candidate_name, email: em, codes: boosts.map((b) => b.code) });
-  } catch (e) {
-    fail(res, 'login')(e);
-  }
-});
-
-r.post('/interview-requests', async (req, res) => {
-  try {
-    const { position_id, cert_code, email, message = null } = req.body ?? {};
+    const email = req.user.email;
+    const { position_id, cert_code, message = null } = req.body ?? {};
     if (typeof cert_code !== 'string' || !CODE.test(cert_code)) return res.status(404).json({ error: 'Certificato non valido' });
     if (typeof position_id !== 'string' || !UUID.test(position_id)) return res.status(404).json({ error: 'Posizione non trovata' });
     if (typeof email !== 'string' || email.length > 200 || !EMAIL.test(email.trim())) return res.status(400).json({ error: 'Email non valida' });
     if (message !== null && (typeof message !== 'string' || message.length > 500)) {
       return res.status(400).json({ error: 'message: massimo 500 caratteri' });
     }
-    const [boost] = await resolveBoosts([cert_code]);
+    const [boost] = await resolveBoosts(req.user, cert_code);
     if (!boost) return res.status(404).json({ error: 'Certificato non valido' });
     const pos = must(await supabase().from('positions').select('*').eq('id', position_id).maybeSingle());
     const co = pos && must(await supabase().from('companies').select('status').eq('id', pos.company_id).single());
@@ -200,9 +178,9 @@ r.patch('/interview-requests/:id', requireAuth, async (req, res) => {
   }
 });
 
-r.get('/messages', async (req, res) => {
+r.get('/messages', requireAuth, async (req, res) => {
   try {
-    const codes = (await resolveBoosts(parseCodes(req.query.codes))).map((b) => b.code);
+    const codes = (await resolveBoosts(req.user)).map((b) => b.code);
     if (!codes.length) return res.json([]);
     const rows = must(await supabase().from('messages').select('id, company_name, body, from_company, sent_at')
       .in('cert_code', codes).order('sent_at', { ascending: true }));

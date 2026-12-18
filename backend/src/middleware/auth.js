@@ -7,7 +7,7 @@ export async function requireAuth(req, res, next) {
   try {
     const { data, error } = await supabase().auth.getUser(token);
     if (error || !data.user) return res.status(401).json({ error: 'Token non valido' });
-    req.user = { id: data.user.id, role: data.user.app_metadata?.role };
+    req.user = { id: data.user.id, email: data.user.email, role: data.user.app_metadata?.role };
     next();
   } catch {
     res.status(401).json({ error: 'Token non valido' });

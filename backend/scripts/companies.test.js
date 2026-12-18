@@ -24,6 +24,6 @@ test('Il quiz sostituisce la scheda di prova e mantiene i Boost', () => {
 
 test('Le foto degli annunci precedenti dipendono dal ruolo, anche cambiando ordine', () => {
   const jobs = ['Istruttore fitness – Ancona', 'PT sede Jesi', 'Istruttore sala pesi', 'Tecnico impianto fotovoltaico'].map(title => ({title}));
-  assert.deepEqual(withDemoJobs(jobs, []).map(j => j.photo), [8, 8, 9, 10]);
+  assert.deepEqual(withDemoJobs(jobs, []).map(j => j.photo), [15, 12, 16, 13]);
   assert.deepEqual(withDemoJobs([{title:'Istruttore fitness', photo:9}], [])[0].photo, 9);
 });

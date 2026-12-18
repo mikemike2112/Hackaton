@@ -33,10 +33,9 @@ export function withDemoJobs(jobs, active) {
   for (const job of jobs) {
     if (job.photo != null) continue;
     const role = job.title.toLowerCase();
-    if (/sala pesi|palestra/.test(role)) job.photo = 9;
-    else if (/fitness|personal trainer|\bpt\b/.test(role)) job.photo = 8;
-    else if (/fotovolta|pannelli solari/.test(role)) job.photo = 10;
-    else if (/eolic/.test(role)) job.photo = 11;
+    const roles = [/^pt /, /fotovolta|pannelli solari/, /animator/, /istruttore fitness/, /sala pesi|palestra/, /personal trainer/];
+    const index = roles.findIndex(pattern => pattern.test(role));
+    if (index >= 0) job.photo = 12 + index;
     else if (/fitness/i.test(job.sector ?? '')) job.photo = 9;
     else if (/energi/i.test(job.sector ?? '')) job.photo = 10;
   }

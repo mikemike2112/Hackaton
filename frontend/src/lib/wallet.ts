@@ -1,39 +1,18 @@
-// Il candidato non ha account: la sua identità è il "portafoglio" dei codici certificato, nel browser.
-const CODES = 'boosts:codes'
-const EMAIL = 'candidate:email'
-
-export function getCodes(): string[] {
-  try {
-    const p = JSON.parse(localStorage.getItem(CODES) ?? '[]')
-    return Array.isArray(p) ? p.filter((c): c is string => typeof c === 'string') : []
-  } catch { return [] }
-}
-const save = (codes: string[]) => { try { localStorage.setItem(CODES, JSON.stringify(codes)) } catch { /* storage bloccato */ } }
-
-export function addCode(code: string) {
-  const c = code.trim().toUpperCase()
-  if (c && !getCodes().includes(c)) save([...getCodes(), c])
-}
-export const removeCode = (code: string) => save(getCodes().filter((c) => c !== code))
-export const getEmail = () => { try { return localStorage.getItem(EMAIL) ?? '' } catch { return '' } }
-export const setEmail = (e: string) => { try { localStorage.setItem(EMAIL, e) } catch { /* ignora */ } }
-export function clearWallet() {
-  try { for (const k of [CODES, EMAIL, 'candidate:name', 'candidate:tests']) localStorage.removeItem(k) } catch { /* ignora */ }
-}
-
-// Registrazione candidato (nome + email, senza account) e test aperti da lui: { position_id: token }
-const NAME = 'candidate:name'
-const TESTS = 'candidate:tests'
-export const getName = () => { try { return localStorage.getItem(NAME) ?? '' } catch { return '' } }
-export function setProfile(name: string, email: string) {
-  try { localStorage.setItem(NAME, name); localStorage.setItem(EMAIL, email) } catch { /* ignora */ }
-}
+// Il profilo arriva da Supabase. Solo i token per riprendere i test restano sul dispositivo.
+type Candidate = {id:string; name:string; email:string}
+let active: Candidate | null = null
+export function setActiveCandidate(value: Candidate | null) { active = value }
+export const getName = () => active?.name ?? ''
+export const getEmail = () => active?.email ?? ''
+const testKey = () => 'candidate:tests:' + active?.id
 export function getTests(): Record<string, string> {
+  if (!active) return {}
   try {
-    const p = JSON.parse(localStorage.getItem(TESTS) ?? '{}')
+    const p = JSON.parse(localStorage.getItem(testKey()) ?? '{}')
     return p && typeof p === 'object' && !Array.isArray(p) ? p : {}
   } catch { return {} }
 }
 export const addTest = (positionId: string, token: string) => {
-  try { localStorage.setItem(TESTS, JSON.stringify({ ...getTests(), [positionId]: token })) } catch { /* ignora */ }
+  if (!active) return
+  try { localStorage.setItem(testKey(), JSON.stringify({ ...getTests(), [positionId]: token })) } catch { /* ignora */ }
 }

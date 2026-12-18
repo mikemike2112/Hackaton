@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { IMG, BoostCard, CardRow, Ring, SearchBar, Section } from '../../components/app/ui'
 import { useApp } from './AppLayout'
-import CodeForm from './CodeForm'
 
 const certImg = (s: string | null) => /ristor|cucin|bar/i.test(s ?? '') ? 'cert-bartending.jpg' : /ingles/i.test(s ?? '') ? 'cert-inglese.jpg' : /haccp|igiene/i.test(s ?? '') ? 'cert-haccp.jpg' : 'cert-miseenplace.jpg'
 
@@ -21,9 +20,8 @@ export default function Boosts() {
       <h1 className="display text-[32px] leading-tight">Boosts</h1>
       <SearchBar value={q} onChange={setQ} placeholder="Una nuova spinta?…" />
       <Section title="Ottenuti">
-        {mine.length === 0 && <p className="text-sm text-fg/70">Ancora nessun Boost: aggiungi il codice di un certificato.</p>}
+        {mine.length === 0 && <p className="text-sm text-fg/70">Ancora nessun Boost: supera un test per ottenerlo.</p>}
         <div className="grid gap-4 md:grid-cols-2 md:gap-5">{mine.map((b) => <BoostCard key={b.code} boost={b} />)}</div>
-        <div className="md:max-w-md"><CodeForm title="Aggiungi un codice certificato" /></div>
       </Section>
       {missing.length > 0 && (
         <Section title="Da ottenere" light>

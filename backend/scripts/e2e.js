@@ -41,9 +41,9 @@ async function run(n) {
   const tag = `e2e-flow-${Date.now()}-${n}`;
   const users = [];
   let energyTok = null; // POST /energy/cloud richiede login
-  const user = async (name) => {
+  const user = async (name, user_metadata = {}) => {
     const email = `${tag}-${name}@example.com`, password = `Pw-${tag}!`;
-    const { data, error } = await svc.auth.admin.createUser({ email, password, email_confirm: true });
+    const { data, error } = await svc.auth.admin.createUser({ email, password, email_confirm: true, user_metadata });
     if (error) throw error;
     users.push(data.user.id);
     const anon = createClient(SUPABASE_URL, VITE_SUPABASE_ANON_KEY, { auth: { persistSession: false } });
@@ -149,7 +149,8 @@ async function run(n) {
     ok(r.data.questions.some((q) => q.type === 'video_spot'), '3. il test contiene "ferma il video sull\'errore"');
     r = await api(null, 'PATCH', `/attempts/${tok.bravo}/answers`, { question_id: copy.questions[0].id, answer: { v: 0, ms: 1 } });
     ok(r.status === 409, `3. risposta prima dello start → 409 (${r.status})`);
-    r = await api(null, 'POST', `/attempts/${tok.bravo}/start`, { name: 'Bravo Candidato' });
+    const candidate = await user('bravo', {account_type:'candidate', full_name:'Bravo Candidato'});
+    r = await api(candidate.token, 'POST', `/attempts/${tok.bravo}/start`, { name: 'Bravo Candidato' });
     ok(r.status === 200 && r.data.deadline, `3. start: deadline decisa dal server (${r.status})`);
     let saved = 0;
     for (const q of copy.questions) {
@@ -167,10 +168,12 @@ async function run(n) {
     r = await api(null, 'GET', `/certificates/${cert}`);
     ok(r.status === 200 && r.data.candidate_name === 'Bravo Candidato' && !r.text.includes('@'), `3. certificato pubblico, senza email (${r.status})`);
 
-    // Boost e colloqui (005): il certificato è un boost, la posizione lo accetta
+    // Il codice pubblico non consente di leggere il profilo.
     r = await api(null, 'GET', `/boosts?codes=${cert}`);
+    ok(r.status === 401, '3. Boost privati');
+    r = await api(candidate.token, 'GET', '/boosts');
     ok(r.status === 200 && r.data.length === 1 && r.data[0].boost_id === pt.id, `3. boost dal certificato (${r.status})`);
-    r = await api(null, 'GET', `/jobs?codes=${cert}`);
+    r = await api(candidate.token, 'GET', '/jobs');
     const job = r.data?.find((j) => j.id === pos);
     ok(r.status === 200 && job?.matching_codes.includes(cert) && !/company_id|test_id|token/.test(r.text), '3. /jobs: posizione con boost corrispondente, senza campi interni');
 

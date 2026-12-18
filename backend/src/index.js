@@ -23,7 +23,17 @@ const { default: media } = await import('./routes/media.js');
 const { default: positions } = await import('./routes/positions.js');
 const { default: tests } = await import('./routes/tests.js');
 
+const server = express();
 const app = express();
+if (process.env.WEB_ROOT) {
+  const root = resolve(process.env.WEB_ROOT);
+  if (process.env.TRUST_PROXY_HOPS) server.set('trust proxy', Number(process.env.TRUST_PROXY_HOPS));
+  server.use('/api', app, (_req, res) => res.status(404).json({error:'API non trovata'}));
+  server.use(express.static(root));
+  server.get('*', (_req, res) => res.sendFile(resolve(root, 'index.html')));
+} else {
+  server.use(app);
+}
 // Header di sicurezza minimi. ponytail: niente CSP/HSTS → helmet quando si va in produzione con HTTPS
 app.use((_req, res, next) => {
   res.set({ 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'X-Frame-Options': 'DENY' });
@@ -31,11 +41,10 @@ app.use((_req, res, next) => {
 });
 // Pentest M2: il codice certificato è corto (3 byte) → niente forza bruta sull'endpoint pubblico
 app.use('/certificates', rateLimit(30, 60_000));
-// Come M2: Boost/colloqui/messaggi sono pubblici e accettano codici certificato → stesso freno alla forza bruta
+// Limite richieste per annunci e area candidato.
 app.use(['/boosts', '/jobs', '/messages', '/interview-requests'], rateLimit(60, 60_000));
 // Pentest M1: la nuvola cambia lo stato energia di tutti → solo utenti autenticati (GET resta pubblico)
 app.post('/jobs/:id/apply', rateLimit(10, 60_000));
-app.post('/candidates/login', rateLimit(10, 60_000)); // email + codice: freno al tentativo a tappeto // crea righe in attempts: freno più stretto
 app.post('/energy/cloud', rateLimit(20, 60_000), requireAuth);
 app.use(express.json());
 // CORS_ORIGIN: lista separata da virgole
@@ -61,9 +70,9 @@ const cert = TLS_CERT && resolve(process.cwd(), TLS_CERT);
 const key = TLS_KEY && resolve(process.cwd(), TLS_KEY);
 
 if (cert && key && existsSync(cert) && existsSync(key)) {
-  https.createServer({ cert: readFileSync(cert), key: readFileSync(key) }, app).listen(port, () =>
+  https.createServer({ cert: readFileSync(cert), key: readFileSync(key) }, server).listen(port, () =>
     console.log(`API HTTPS su https://localhost:${port}`));
 } else {
   console.warn('[tls] certificati assenti: avvio in HTTP (vedi scripts/certs.ps1)');
-  http.createServer(app).listen(port, () => console.log(`API HTTP su http://localhost:${port}`));
+  http.createServer(server).listen(port, () => console.log(`API HTTP su http://localhost:${port}`));
 }

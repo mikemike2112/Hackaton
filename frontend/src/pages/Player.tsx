@@ -4,7 +4,7 @@ import type { Answer, CandidateTest, PublicQuestion } from '../../../shared/type
 import { getCandidateTest, saveAnswer, startAttempt, submitAttempt, tabSwitch } from '../api/client'
 import ThemeToggle from '../components/ThemeToggle'
 import { mmss } from '../lib/format'
-import { addCode, getName } from '../lib/wallet'
+import { getName } from '../lib/wallet'
 
 // Il server è la fonte di verità. localStorage serve per: risposte non ancora inviate, posizione, differenza di orologio.
 type Stored = {
@@ -240,7 +240,6 @@ function Runner({ test, token, onStarted }: { test: CandidateTest; token: string
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  useEffect(() => { if (s.passed && s.cert_code) addCode(s.cert_code) }, [s.passed, s.cert_code])
 
   useEffect(() => {
     if (!inProgress) return
@@ -349,7 +348,7 @@ function Runner({ test, token, onStarted }: { test: CandidateTest; token: string
       <section className="pop mx-auto max-w-xl space-y-5 pt-6 text-center">
         <img src="/figma/nav-boosts.png" alt="" className="bounce-small mx-auto h-24 w-auto dark:invert" />
         <h1 className="display text-4xl">Boost ottenuto!</h1>
-        <p className="text-fg/80">Hai superato il test. Il certificato è nel tuo portafoglio e puoi usarlo per candidarti ad altre aziende.</p>
+        <p className="text-fg/80">Hai superato il test. Se hai iniziato dal tuo profilo, il Boost ? gi? disponibile. Conserva il link al certificato.</p>
         <div className="flex flex-col gap-3">
           {s.cert_code && <Link className={btn} to={`/cert/${s.cert_code}`}>Vedi certificato</Link>}
           <Link className={btn2} to="/app/colloqui">Candidati alle aziende che lo accettano</Link>

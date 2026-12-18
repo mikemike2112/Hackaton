@@ -83,28 +83,17 @@ export const setCloud = (on: boolean) =>
   call<EnergyState>('POST', '/energy/cloud', { on })
 export const getEnergyHistory = (hours: number) => call<EnergyReading[]>('GET', `/energy/history?hours=${hours}`)
 
-// --- Boost e candidato (nessun account: ci si identifica coi codici del portafoglio) ---
-const q = (codes: string[]) => encodeURIComponent(codes.join(','))
-
-export const getBoosts = (codes: string[]) =>
-  codes.length ? call<Boost[]>('GET', `/boosts?codes=${q(codes)}`) : Promise.resolve<Boost[]>([])
-
-// senza codici le posizioni sono comunque visibili (solo non candidabili)
-export const getJobs = (codes: string[]) => call<Job[]>('GET', `/jobs?codes=${q(codes)}`)
+// Boost e messaggi del candidato autenticato
+export const getBoosts = () => call<Boost[]>('GET', '/boosts')
+export const getJobs = () => call<Job[]>('GET', '/jobs')
 
 export const requestInterview = (b: { position_id: string; cert_code: string; email: string; message?: string }) =>
   call<InterviewRequest>('POST', '/interview-requests', b)
 
-// Accedi da un altro dispositivo: email + un codice certificato → nome e tutti i codici di quell'email
-export const loginCandidate = (b: { email: string; code: string }) =>
-  call<{ name: string; email: string; codes: string[] }>('POST', '/candidates/login', b)
+export const applyToJob = (positionId: string) =>
+  call<{ token: string }>('POST', `/jobs/${positionId}/apply`)
 
-// candidatura con test: apre il tentativo e torna il token del player /t/:token
-export const applyToJob = (positionId: string, b: { name: string; email: string }) =>
-  call<{ token: string }>('POST', `/jobs/${positionId}/apply`, b)
-
-export const getMessages = (codes: string[]) =>
-  codes.length ? call<Message[]>('GET', `/messages?codes=${q(codes)}`) : Promise.resolve<Message[]>([])
+export const getMessages = () => call<Message[]>('GET', '/messages')
 
 export const getPositionRequests = (positionId: string) =>
   call<InterviewRequest[]>('GET', `/positions/${positionId}/requests`)

@@ -33,6 +33,7 @@ export default function Login() {
     const { data: { session } } = await supabase.auth.getSession()
     if (!session) return setStep('auth')
     if (session.user.app_metadata?.role === 'admin') return navigate('/admin', { replace: true })
+    if (session.user.user_metadata.account_type === 'candidate') return navigate('/app', { replace: true })
     try {
       const c = await getMyCompany()
       if (c.status === 'active') return navigate('/dashboard', { replace: true })
