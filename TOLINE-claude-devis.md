@@ -249,3 +249,10 @@
 - **Verifiche**: `npm run check`, `tsc`, lint (nessun warning nuovo), browser da `http://10.160.16.37:5173` (admin con grafico, dashboard senza energia, nessun errore console). Dati di prova cancellati.
 - **Impatti su altri agenti**: **Mike**: toccati `Player.tsx`, `Dashboard.tsx`, `Admin.tsx`; nessun cambio a schema DB o API (stessa forma di `/energy/history`). In demo l'energia si mostra loggati come admin.
 - **Push**: commit diretto su `main` (GitHub).
+
+## 2026-12-18 – admin: disattiva, ordine di ingresso, ricerca
+- **File**: `backend/src/routes/admin.js`: `PATCH /admin/companies/:id` accetta anche `pending_review` (= disattivazione, riattivabile con «Approva»); lista ordinata `created_at` + `name` (ordine stabile). `frontend/src/pages/Admin.tsx`: pulsante «Disattiva» sulle aziende attive con popup `<dialog>` personalizzato; barra di ricerca (nome, P.IVA, ATECO) su tutte le liste.
+- **Decisione**: niente nuovo stato `disabled` (servirebbe una migration sul DB condiviso): la disattivata torna in revisione, sparisce dagli annunci e non crea posizioni/inviti.
+- **Verifiche**: `npm run check`, `tsc`, lint (nessun warning nuovo); API su azienda temporanea (disattiva 200 → posizione 403, status non valido 400, non admin 403, riapprova 200); browser: popup, Annulla, conferma, ricerca. Dati di prova cancellati.
+- **Impatti su altri agenti**: **Mike**: contratto `PATCH /admin/companies/:id` allargato a `pending_review`. Nel DB condiviso ci sono aziende di prova attive («fwfw», «Porconare», «aaa», «ciao») da disattivare prima della demo.
+- **Push**: commit diretto su `main` (GitHub).
