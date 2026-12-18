@@ -1,6 +1,7 @@
 // Seed del catalogo: pacchetti pronti + mini test della demo.
 // Uso: npm run seed (dalla cartella backend)  |  Docker: docker compose exec backend npm run seed
 // Idempotente: un test di catalogo con lo stesso titolo non viene reinserito.
+import { squatQuestions } from '../src/config/squatQuestion.js';
 import { resolve } from 'node:path';
 import dotenv from 'dotenv';
 import { validateTest } from '../src/lib/validateTest.js';
@@ -20,6 +21,7 @@ const CATALOG = [
     duration_sec: 600,
     pass_score: 60,
     questions: [
+      ...squatQuestions,
       {
         id: 'pt1', type: 'video_mc', media: VIDEO, points: 10,
         prompt: 'Squat con bilanciere: quale errore di esecuzione vedi nel video?',

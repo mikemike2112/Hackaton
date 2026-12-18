@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { withDemoJobs } from '../config/demoCompanies.js';
 import { Router } from 'express';
 import { supabase } from '../lib/supabase.js';
-import { requireAuth } from '../middleware/auth.js';
+import { optionalAuth, requireAuth } from '../middleware/auth.js';
 import { requestsOf } from './positions.js';
 
 // La lista annunci resta pubblica. I dati personali richiedono la sessione Supabase.
@@ -18,10 +18,6 @@ const fail = (res, where) => (e) => {
   console.error(`[boosts] ${where}`, e);
   res.status(500).json({ error: 'Errore database' });
 };
-
-function optionalAuth(req, res, next) {
-  return req.headers.authorization ? requireAuth(req, res, next) : next();
-}
 
 async function resolveBoosts(user, code) {
   if (!user) return [];
@@ -59,6 +55,24 @@ async function resolveBoosts(user, code) {
 }
 
 const r = Router();
+
+// Recupero certificati storici per email (ex RPC claim_candidate_certificates): serve un login OTP recente
+// e email confermata, uguale al profilo. Scritture solo da qui con service_role.
+r.post('/candidates/claim', requireAuth, async (req, res) => {
+  try {
+  const { id, email, confirmed, amr } = req.user;
+  const otp = amr.some((m) => m.method === 'otp' && Number(m.timestamp) >= Date.now() / 1000 - 900);
+  if (!otp || !confirmed || !email) return res.json({ claimed: 0 });
+  const db = supabase();
+  if (!must(await db.from('candidate_profiles').select('id').eq('id', id).maybeSingle())) return res.json({ claimed: 0 });
+  const rows = must(await db.from('attempts').update({ candidate_id: id })
+    .is('candidate_id', null).ilike('email', email.replace(/[\\%_]/g, '\\$&'))
+    .not('cert_code', 'is', null).not('submitted_at', 'is', null).select('id'));
+  res.json({ claimed: rows.length });
+  } catch (e) {
+    fail(res, 'candidates-claim')(e);
+  }
+});
 
 r.get('/boosts', requireAuth, async (req, res) => {
   try {

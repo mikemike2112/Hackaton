@@ -6,13 +6,19 @@ const button = 'rounded bg-green-700 px-4 py-2 font-semibold text-white hover:bg
 const ghost = 'rounded border border-green-300 px-3 py-1 text-sm hover:bg-green-50 disabled:opacity-50'
 const input = 'rounded border border-green-300 px-3 py-2'
 const MAX_MB = 50 // come il backend (routes/media.js)
+const MAX_IMAGE_MB = 5
 
 const TYPES: { value: QuestionType; label: string; video: boolean }[] = [
   { value: 'mc', label: 'Scelta multipla', video: false },
   { value: 'tf', label: 'Vero / falso', video: false },
+  { value: 'image_mc', label: 'Immagine + scelta multipla', video: false },
+  { value: 'image_tf', label: 'Immagine + vero / falso', video: false },
   { value: 'video_mc', label: 'Video + scelta multipla', video: true },
   { value: 'video_spot', label: "Video: ferma sull'errore", video: true },
 ]
+
+// Tipo di file richiesto dalla domanda
+const mediaKind = (t: QuestionType) => (t.startsWith('video') ? 'video' : t.startsWith('image') ? 'image' : null)
 
 // Bozza di una domanda: tiene i campi di tutti i tipi, così cambiare tipo non perde quello che è già scritto.
 type Draft = {
@@ -32,7 +38,7 @@ const fromQuestion = (q: Test['questions'][number]): Draft => ({
   ...blank(), id: q.id, type: q.type, prompt: q.prompt ?? '', points: q.points, media: q.media,
   preview: q.media && /^https?:\/\//.test(q.media) ? q.media : undefined,
   ...('options' in q && { options: q.options, correct: q.correct }),
-  ...(q.type === 'tf' && { tf: q.correct }),
+  ...((q.type === 'tf' || q.type === 'image_tf') && { tf: q.correct }),
   ...(q.type === 'video_spot' && { correct_sec: q.correct_sec, tolerance: q.tolerance }),
 })
 
@@ -63,7 +69,9 @@ export default function TestBuilder({ plan, initial, onSaved, onCancel }: {
 
   const onFile = async (q: Draft, file?: File) => {
     if (!file) return
-    if (file.size > MAX_MB * 1024 * 1024) return setError(`Il video supera ${MAX_MB} MB`)
+    const image = mediaKind(q.type) === 'image'
+    const max = image ? MAX_IMAGE_MB : MAX_MB
+    if (file.size > max * 1024 * 1024) return setError(`${image ? "L'immagine" : 'Il video'} supera ${max} MB`)
     setError('')
     patch(q.key, { uploading: true })
     try {
@@ -79,8 +87,8 @@ export default function TestBuilder({ plan, initial, onSaved, onCancel }: {
     e.preventDefault()
     const form = e.currentTarget
     const f = new FormData(form)
-    const missing = qs.findIndex((q) => TYPES.find((t) => t.value === q.type)!.video && !q.media)
-    if (missing !== -1) return setError(`Domanda ${missing + 1}: carica il video`)
+    const missing = qs.findIndex((q) => mediaKind(q.type) && !q.media)
+    if (missing !== -1) return setError(`Domanda ${missing + 1}: carica ${mediaKind(qs[missing].type) === 'image' ? "l'immagine" : 'il video'}`)
     const spot = qs.findIndex((q) => q.type === 'video_spot' && q.correct_sec === undefined)
     if (spot !== -1) return setError(`Domanda ${spot + 1}: indica il secondo dell'errore`)
     setError('')
@@ -96,8 +104,9 @@ export default function TestBuilder({ plan, initial, onSaved, onCancel }: {
         questions: qs.map((q) => {
           const base = { ...(q.id && { id: q.id }), prompt: q.prompt.trim(), points: q.points }
           if (q.type === 'tf') return { ...base, type: 'tf', correct: q.tf }
+          if (q.type === 'image_tf') return { ...base, type: 'image_tf', correct: q.tf, media: q.media }
           if (q.type === 'video_spot') return { ...base, type: 'video_spot', media: q.media!, correct_sec: q.correct_sec!, tolerance: q.tolerance }
-          return { ...base, type: q.type, options: q.options.map((o) => o.trim()), correct: q.correct, ...(q.type === 'video_mc' && { media: q.media }) }
+          return { ...base, type: q.type, options: q.options.map((o) => o.trim()), correct: q.correct, ...((q.type === 'video_mc' || q.type === 'image_mc') && { media: q.media }) }
         }) as Test['questions'],
       })
       onSaved(t)
@@ -126,18 +135,24 @@ export default function TestBuilder({ plan, initial, onSaved, onCancel }: {
           </label>
         </div>
       </div>
-      {!video && <p className="text-xs text-green-900/60">Con il piano Standard: scelta multipla e vero/falso. Le domande video sono incluse nei piani Platform.</p>}
+      {!video && <p className="text-xs text-green-900/60">Con il piano Standard: scelta multipla e vero/falso, anche con immagine. Le domande video sono incluse nei piani Platform.</p>}
 
       <ol className="space-y-3">
         {qs.map((q, i) => {
           const isVideo = q.type === 'video_mc' || q.type === 'video_spot'
-          const hasOptions = q.type === 'mc' || q.type === 'video_mc'
+          const isImage = mediaKind(q.type) === 'image'
+          const hasOptions = q.type === 'mc' || q.type === 'video_mc' || q.type === 'image_mc'
           return (
             <li key={q.key} className="space-y-2 rounded-lg border border-green-200 p-3">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-semibold">Domanda {i + 1}</span>
                 <select value={q.type} aria-label={`Tipo domanda ${i + 1}`} className={`${input} py-1`}
-                  onChange={(e) => patch(q.key, { type: e.target.value as QuestionType })}>
+                  onChange={(e) => {
+                    const type = e.target.value as QuestionType
+                    // cambia il tipo di file (video ↔ immagine): quello caricato non vale più
+                    const keep = mediaKind(type) === mediaKind(q.type)
+                    patch(q.key, { type, ...(!keep && { media: undefined, preview: undefined, correct_sec: undefined }) })
+                  }}>
                   {TYPES.filter((t) => video || !t.video).map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
                 </select>
                 <label className="flex items-center gap-1 text-sm">Punti
@@ -182,6 +197,18 @@ export default function TestBuilder({ plan, initial, onSaved, onCancel }: {
                 </div>
               )}
 
+              {isImage && (
+                <div className="space-y-2">
+                  <label className="block text-sm">
+                    Immagine (JPG, PNG o WebP, massimo {MAX_IMAGE_MB} MB){q.media && ' – caricata'}
+                    <input type="file" accept="image/jpeg,image/png,image/webp" className="mt-1 block text-sm" disabled={q.uploading}
+                      aria-label={`Immagine domanda ${i + 1}`} onChange={(e) => onFile(q, e.target.files?.[0])} />
+                  </label>
+                  {q.uploading && <p role="status" className="text-sm">Caricamento dell'immagine…</p>}
+                  {q.preview && <img src={q.preview} alt={`Anteprima domanda ${i + 1}`} className="max-h-64 rounded object-contain" />}
+                </div>
+              )}
+
               {hasOptions && (
                 <fieldset className="space-y-1">
                   <legend className="text-sm">Opzioni (seleziona quella corretta)</legend>
@@ -204,7 +231,7 @@ export default function TestBuilder({ plan, initial, onSaved, onCancel }: {
                 </fieldset>
               )}
 
-              {q.type === 'tf' && (
+              {(q.type === 'tf' || q.type === 'image_tf') && (
                 <div className="flex gap-4 text-sm">
                   Risposta corretta:
                   <label className="flex items-center gap-1"><input type="radio" checked={q.tf} onChange={() => patch(q.key, { tf: true })} name={`tf-${q.key}`} />Vero</label>

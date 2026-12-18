@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent, type Ref } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import type { Answer, CandidateTest, PublicQuestion } from '../../../shared/types'
-import { getCandidateTest, saveAnswer, startAttempt, submitAttempt, tabSwitch } from '../api/client'
+import { claimAttempt, getCandidateTest, saveAnswer, startAttempt, submitAttempt, tabSwitch } from '../api/client'
 import ThemeToggle from '../components/ThemeToggle'
 import { mmss } from '../lib/format'
+import { supabase } from '../lib/supabase'
 import { getName } from '../lib/wallet'
 
 // Il server è la fonte di verità. localStorage serve per: risposte non ancora inviate, posizione, differenza di orologio.
@@ -185,6 +186,11 @@ function Runner({ test, token, onStarted }: { test: CandidateTest; token: string
   const sRef = useRef(s)
   const [now, setNow] = useState(Date.now)
   const [name, setName] = useState(getName) // precompilato dalla registrazione in /app
+  // sessione candidato Supabase (se c'è): collegamento esplicito del risultato al profilo
+  const [me, setMe] = useState<{ name: string; email: string } | null>(null)
+  const [link, setLink] = useState(true)
+  const [claimed, setClaimed] = useState(false)
+  const [claimErr, setClaimErr] = useState('')
   const [busy, setBusy] = useState(false)
   const [startErr, setStartErr] = useState('')
   const [saveErr, setSaveErr] = useState('')
@@ -285,13 +291,44 @@ function Runner({ test, token, onStarted }: { test: CandidateTest; token: string
     // eslint-disable-next-line react-hooks/exhaustive-deps
   })
 
+  useEffect(() => {
+    supabase?.auth.getSession().then(({ data }) => {
+      const u = data.session?.user
+      if (u?.user_metadata.account_type !== 'candidate') return
+      const n = String(u.user_metadata.full_name ?? '')
+      setMe({ name: n, email: u.email ?? '' })
+      setName((p) => p || n)
+    })
+  }, [])
+
+  // superato senza profilo collegato: ricorda il token, il collegamento avviene al prossimo login in /app
+  useEffect(() => {
+    if (!s.passed || me || claimed) return
+    try {
+      const p: unknown = JSON.parse(localStorage.getItem('pendingClaims') ?? '[]')
+      const list = Array.isArray(p) ? p : []
+      if (!list.includes(token)) localStorage.setItem('pendingClaims', JSON.stringify([...list, token]))
+    } catch { /* ignora */ }
+  }, [s.passed, me, claimed, token])
+
+  async function claim() {
+    setClaimErr('')
+    try {
+      await claimAttempt(token)
+      setClaimed(true)
+    } catch (e) {
+      setClaimErr(msg(e))
+    }
+  }
+
   async function start(e: FormEvent) {
     e.preventDefault()
     if (name.trim().length < 2) return setStartErr('Inserisci nome e cognome (almeno 2 caratteri).')
     setBusy(true)
     setStartErr('')
     try {
-      const r = await startAttempt(token, name.trim())
+      const r = await startAttempt(token, name.trim(), !!me && link)
+      if (me && link) setClaimed(true)
       // l'orologio del server è già misurato dal GET (now): started_at può essere vecchio se il test è già avviato altrove
       const o = sRef.current.offset
       clock.current.at = Date.now()
@@ -348,7 +385,11 @@ function Runner({ test, token, onStarted }: { test: CandidateTest; token: string
       <section className="pop mx-auto max-w-xl space-y-5 pt-6 text-center">
         <img src="/figma/nav-boosts.png" alt="" className="bounce-small mx-auto h-24 w-auto dark:invert" />
         <h1 className="display text-4xl">Boost ottenuto!</h1>
-        <p className="text-fg/80">Hai superato il test. Se hai iniziato dal tuo profilo, il Boost ? gi? disponibile. Conserva il link al certificato.</p>
+        <p className="text-fg/80">Hai superato il test. {claimed ? 'Il Boost è già nel tuo profilo.' : 'Per averlo nel tuo profilo, collegalo.'} Conserva il link al certificato.</p>
+        {!claimed && (me
+          ? <button className={btn2} onClick={claim}>Aggiungi al mio profilo</button>
+          : <Link className={btn2} to="/app">Accedi per aggiungerlo al profilo</Link>)}
+        {claimErr && <p role="alert" className="text-danger">{claimErr}</p>}
         <div className="flex flex-col gap-3">
           {s.cert_code && <Link className={btn} to={`/cert/${s.cert_code}`}>Vedi certificato</Link>}
           <Link className={btn2} to="/app/colloqui">Candidati alle aziende che lo accettano</Link>
@@ -381,6 +422,12 @@ function Runner({ test, token, onStarted }: { test: CandidateTest; token: string
             <input className="mt-2 block w-full rounded-full bg-white px-4 py-3 font-normal text-ink outline-none focus:ring-2 focus:ring-lime" name="name" autoComplete="name"
               required minLength={2} maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />
           </label>
+          {me && (
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" checked={link} onChange={(e) => setLink(e.target.checked)} />
+              Collega il risultato al profilo di {me.name || me.email}
+            </label>
+          )}
           {startErr && <p role="alert" className="text-danger">{startErr}</p>}
           <button className={`${btn} w-full`} disabled={busy}>Inizia</button>
         </form>
@@ -392,7 +439,7 @@ function Runner({ test, token, onStarted }: { test: CandidateTest; token: string
   const unanswered = qs.filter((x) => !s.answers[x.id]).length
   const last = index === qs.length - 1
   const opts: { label: string; v: number | boolean }[] =
-    q?.type === 'tf'
+    q?.type === 'tf' || q?.type === 'image_tf'
       ? [{ label: 'Vero', v: true }, { label: 'Falso', v: false }]
       : q && 'options' in q ? shuffle(q.options.map((label, v) => ({ label, v })), token + q.id) : [] // v = indice originale
 
@@ -409,13 +456,16 @@ function Runner({ test, token, onStarted }: { test: CandidateTest; token: string
       <p className="display-thin mt-4 text-[32px] leading-none">Domanda {index + 1}</p>
 
       {q && (
-        <fieldset className={`mt-3 ${q.type === 'video_mc' ? 'lg:grid lg:grid-cols-[3fr_2fr] lg:gap-x-6' : ''}`} disabled={locked}>
+        <fieldset className={`mt-3 ${q.type === 'video_mc' || q.type.startsWith('image') ? 'lg:grid lg:grid-cols-[3fr_2fr] lg:gap-x-6' : ''}`} disabled={locked}>
           <legend className="text-base font-medium md:text-xl">{q.prompt}</legend>
           {q.type === 'video_mc' && <div className="mt-3"><Video key={q.id} src={q.media} /></div>}
+          {q.type.startsWith('image') && q.media && (
+            <img key={q.id} src={q.media} alt="Immagine della domanda" loading="lazy" decoding="async" className="mt-3 max-h-[60vh] w-full rounded-[20px] bg-white object-contain" />
+          )}
           {q.type === 'video_spot' ? (
             <Spot key={q.id} src={q.media} sec={typeof a?.v === 'number' ? a.v : undefined} onMark={answer} />
           ) : (
-            <div className={`mt-3 grid content-start gap-2 ${q.type === 'video_mc' ? '' : 'md:grid-cols-2 md:gap-3'}`}>
+            <div className={`mt-3 grid content-start gap-2 ${q.type === 'video_mc' || q.type.startsWith('image') ? '' : 'md:grid-cols-2 md:gap-3'}`}>
               {opts.map((o) => {
                 const sel = a?.v === o.v
                 return (

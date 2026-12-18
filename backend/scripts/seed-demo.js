@@ -3,6 +3,7 @@
 // Idempotente e "di reset": ogni avvio riporta i dati demo allo stato iniziale
 // (aziende in revisione di nuovo in revisione, inviti dei candidati demo di nuovo da fare).
 // Password di tutti gli account demo: DEMO_PASSWORD nel .env (vuota = account demo non creati).
+import { squatQuestions } from '../src/config/squatQuestion.js';
 import { resolve } from 'node:path';
 import dotenv from 'dotenv';
 import { screenAteco } from '../src/config/ateco.js';
@@ -103,6 +104,7 @@ const DEMO_TEST = {
   duration_sec: 120,
   pass_score: 60,
   questions: [
+    ...squatQuestions,
     {
       id: 'd1', type: 'video_mc', media: VIDEO, points: 10,
       prompt: 'Nel video c\'è un errore di esecuzione?',

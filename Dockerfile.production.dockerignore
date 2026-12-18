@@ -2,6 +2,7 @@
 !backend/
 !backend/src/
 !backend/src/**
+!backend/public/**
 !backend/package*.json
 !shared/
 !shared/**

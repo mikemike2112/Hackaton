@@ -75,3 +75,26 @@
 - **Accedi**: nessuna password (il candidato non ha account): `POST /candidates/login {email, code}` verifica che il certificato superato appartenga a quell'email (email del tentativo, o di una richiesta di colloquio fatta con quel codice) e torna nome + tutti i codici superati con quell'email (max 10). Errore unico 401 "Email o codice non corretti" (non rivela cosa esiste). Rate limit 10/min.
 - **Verificato**: API (ok, email sbagliata 401, codice inesistente 401, input non valido 401) e UI con Playwright (Accedi → profilo e Boost ripristinati).
 - **Limite**: chi non ha ancora un Boost non può "accedere"; si registra di nuovo (nome + email).
+
+## 2026-12-18 – Fix review: candidati con account Supabase, claim via API
+- **File**: backend/src/{index.js, middleware/auth.js, routes/attempts.js, routes/boosts.js}, frontend/src/{api/client.ts, pages/Player.tsx, pages/app/{AppLayout,Home}.tsx}, Dockerfile.production(.dockerignore), supabase/migrations/007_revoke_claim_rpc.sql.
+- **Da aggiornare in LINEUP (coordinatore)**: i candidati ora HANNO un account Supabase Auth (+ tabella `candidate_profiles`, migrazione 006): contraddice LINEUP D5/D28/D32 ("candidato senza account"). La tabella API è cambiata: `/boosts?codes=`, `/jobs?codes=`, `/messages?codes=` e `/interview-requests` pubblico non sono più quelli reali (ora `/boosts`, `/jobs`, `/messages` usano la sessione; `/interview-requests` richiede auth). Chiedo di riallineare LINEUP.
+- **Endpoint/middleware**: `optionalAuth` unico in middleware/auth.js (token assente/non valido/revocato → prosegue senza `req.user`, niente 401 su `/jobs` pubblico e su start); usato da boosts.js e attempts.js (copie rimosse). `requireAuth` ora valorizza anche `req.user.confirmed` e `req.user.amr`.
+- `POST /attempts/:token/start`: collega l'account solo con body `link: true` + auth valida; il nome digitato resta (fallback: nome profilo). Prima sovrascriveva sempre → rischio dispositivo condiviso.
+- `POST /attempts/:token/claim` (requireAuth): test consegnato, superato, `candidate_id` nullo → lo collega all'utente; idempotente se è già suo; 409 se di altri; 403 senza profilo candidato. Rate limit 20/min.
+- `POST /candidates/claim` (requireAuth): sostituisce la RPC `claim_candidate_certificates` (stessi controlli: login OTP ≤15 min, email confermata, profilo esistente, solo tentativi superati con email uguale). Rate limit 20/min. Migrazione 007 revoca e cancella la RPC: **da eseguire sul DB dopo il deploy del backend**.
+- **UI**: Player: checkbox "Collega il risultato al profilo di …" (default sì) con sessione candidato; a fine test "Aggiungi al mio profilo" o, senza sessione, token salvato in localStorage `pendingClaims` e collegato al login in /app (AppLayout). Home: il form login/registrazione sparisce solo con sessione aziendale, non su ogni errore.
+- **Altro**: header di sicurezza ora su `server` (coprono anche la UI in produzione); `COPY backend/public` nel Dockerfile (pannello energia); corretti due testi con accenti corrotti.
+- **Aperto**: migrazione 007 non eseguita; `/api/energy/panel` e flusso claim non provati in browser/Docker.
+
+## 2026-12-18 – Domande con immagine, sample informatica, pulizia DB, bottone segnaposto
+- **File**: shared/types.ts, backend/src/config/plans.js, backend/src/lib/validateTest.js, backend/src/lib/questions.js (commento), backend/src/routes/attempts.js (validValue), backend/src/routes/media.js, backend/src/routes/tests.js, backend/scripts/seed-code-test.js (nuovo), backend/package.json (`seed:code`), frontend/src/components/TestBuilder.tsx, frontend/src/pages/Player.tsx (blocco domanda), frontend/src/pages/Dashboard.tsx, frontend/src/components/app/ui.tsx, frontend/src/pages/app/Home.tsx (variabile inutilizzata).
+- **Decisioni**:
+  - Nuovi tipi `image_mc` (immagine + scelta multipla) e `image_tf` (immagine + vero/falso), con `media` obbligatorio. Ammessi in **tutti i piani**, Standard compreso (scelta dello sviluppatore: le immagini pesano poco). Punteggio e strip delle soluzioni invariati.
+  - `POST /media` accetta anche JPG/PNG/WebP (max 5 MB) su tutti i piani; i video restano solo Platform. Niente SVG dagli utenti (rischio script se aperto dal bucket).
+  - I media `catalog/*` sono ammessi nei test aziendali e nell'anteprima `/media/url` (prima solo la clip squat).
+  - Sample: pacchetto di catalogo "Sviluppatore web – Trova l'errore nel codice" (6 domande con immagini SVG di codice generate dallo script), copiato in Demo Pixel Porto con la posizione "Sviluppatore web junior – debug". Già eseguito sul DB.
+  - DB: eliminati test e posizioni di prova delle aziende `aaa` (Matematica / "PT sede Jesi") e `fwfw` ("tizio fotovoltaico"); le aziende restano.
+  - JobCard: il bottone delle aziende segnaposto (`preview`) ha sfondo trasparente e bordo; i test disponibili restano blu.
+- **Impatti**: `QuestionType` in shared/types.ts cambiato. LINEUP D35 e riga 56 ("Piano standard: solo mc e tf") da aggiornare: Standard = mc, tf, image_mc, image_tf.
+- **Aperto**: docker-compose non lancia `seed:code` (va eseguito a mano: `npm run seed:code`).

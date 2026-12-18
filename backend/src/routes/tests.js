@@ -29,9 +29,9 @@ const own = (media, companyId) => String(media).startsWith(`${companyId}/`) && !
 function checkBody(body, company) {
   const invalid = validateTest(body);
   if (invalid) return [400, invalid];
-  // video: URL http(s) o file caricato dall'azienda stessa (mai i file di altre aziende: il backend li firmerebbe)
-  const foreign = body.questions.findIndex((q) => q.media != null && !/^https?:\/\//.test(q.media) && !own(q.media, company.id));
-  if (foreign !== -1) return [400, `Domanda ${foreign + 1}: video non valido`];
+  // media: file del catalogo, URL http(s) o file caricato dall'azienda stessa (mai i file di altre aziende: il backend li firmerebbe)
+  const foreign = body.questions.findIndex((q) => q.media != null && !String(q.media).startsWith('catalog/') && !/^https?:\/\//.test(q.media) && !own(q.media, company.id));
+  if (foreign !== -1) return [400, `Domanda ${foreign + 1}: media non valido`];
   const bad = disallowedTypes(body.questions, company.plan);
   if (bad.length) return [403, `Il piano ${company.plan} non ammette: ${bad.join(', ')}`];
   return null;

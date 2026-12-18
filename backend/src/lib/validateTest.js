@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { allowedQuestionTypes } from '../config/plans.js';
 
-const TYPES = ['mc', 'tf', 'video_mc', 'video_spot'];
+const TYPES = ['mc', 'tf', 'video_mc', 'video_spot', 'image_mc', 'image_tf'];
 const str = (v) => typeof v === 'string' && v.trim() !== '';
 const num = (v) => typeof v === 'number' && Number.isFinite(v);
 
@@ -12,13 +12,14 @@ function validateQuestion(q) {
   if (!num(q.points) || q.points <= 0) return 'punti non validi';
   if (q.id !== undefined && !str(q.id)) return 'id non valido';
   if (q.type !== 'video_spot' && !str(q.prompt)) return 'testo mancante';
-  if (q.type === 'mc' || q.type === 'video_mc') {
+  if (q.type === 'mc' || q.type === 'video_mc' || q.type === 'image_mc') {
     const o = q.options;
     if (!Array.isArray(o) || o.length < 2 || o.length > 12 || !o.every(str)) return 'opzioni mancanti';
     if (!Number.isInteger(q.correct) || q.correct < 0 || q.correct >= o.length) return 'risposta corretta non valida';
   }
-  if (q.type === 'tf' && typeof q.correct !== 'boolean') return 'risposta corretta non valida';
+  if ((q.type === 'tf' || q.type === 'image_tf') && typeof q.correct !== 'boolean') return 'risposta corretta non valida';
   if ((q.type === 'video_mc' || q.type === 'video_spot') && !str(q.media)) return 'video mancante';
+  if ((q.type === 'image_mc' || q.type === 'image_tf') && !str(q.media)) return 'immagine mancante';
   if (q.type === 'video_spot') {
     if (!num(q.correct_sec) || q.correct_sec < 0) return 'secondo corretto non valido';
     if (!num(q.tolerance) || q.tolerance <= 0) return 'tolleranza non valida';

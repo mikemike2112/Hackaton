@@ -25,6 +25,11 @@ const { default: tests } = await import('./routes/tests.js');
 
 const server = express();
 const app = express();
+// Header di sicurezza minimi, su server così coprono sia UI che API. ponytail: niente CSP/HSTS → helmet quando si va in produzione con HTTPS
+server.use((_req, res, next) => {
+  res.set({ 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'X-Frame-Options': 'DENY' });
+  next();
+});
 if (process.env.WEB_ROOT) {
   const root = resolve(process.env.WEB_ROOT);
   if (process.env.TRUST_PROXY_HOPS) server.set('trust proxy', Number(process.env.TRUST_PROXY_HOPS));
@@ -34,17 +39,14 @@ if (process.env.WEB_ROOT) {
 } else {
   server.use(app);
 }
-// Header di sicurezza minimi. ponytail: niente CSP/HSTS → helmet quando si va in produzione con HTTPS
-app.use((_req, res, next) => {
-  res.set({ 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'X-Frame-Options': 'DENY' });
-  next();
-});
 // Pentest M2: il codice certificato è corto (3 byte) → niente forza bruta sull'endpoint pubblico
 app.use('/certificates', rateLimit(30, 60_000));
 // Limite richieste per annunci e area candidato.
 app.use(['/boosts', '/jobs', '/messages', '/interview-requests'], rateLimit(60, 60_000));
 // Pentest M1: la nuvola cambia lo stato energia di tutti → solo utenti autenticati (GET resta pubblico)
 app.post('/jobs/:id/apply', rateLimit(10, 60_000));
+// Collegamento profilo: il token/codice è la credenziale → limite anti forza bruta
+app.post(['/attempts/:token/claim', '/candidates/claim'], rateLimit(20, 60_000));
 app.post('/energy/cloud', rateLimit(20, 60_000), requireAuth);
 app.use(express.json());
 // CORS_ORIGIN: lista separata da virgole

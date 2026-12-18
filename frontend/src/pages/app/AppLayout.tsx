@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Outlet, useOutletContext } from 'react-router-dom'
 import type { Boost, Job } from '../../../../shared/types'
-import { getBoosts, getJobs } from '../../api/client'
+import { claimAttempt, claimCertificates, getBoosts, getJobs } from '../../api/client'
 import TabBar from '../../components/app/TabBar'
 import ThemeToggle from '../../components/ThemeToggle'
 import { supabase } from '../../lib/supabase'
@@ -11,9 +11,28 @@ type Profile = { id: string; name: string; email: string }
 export type AppCtx = {
   profile: Profile | null
   codes: string[]; boosts: Boost[]; jobs: Job[]; loading: boolean; error: string
+  companySession: boolean // sessione aziendale attiva: il form candidato non ha senso
   reload: () => void
 }
 export const useApp = () => useOutletContext<AppCtx>()
+
+// Test superati da anonimo (link /t/:token): collegali al profilo appena entrato. Errori di rete → riprova al prossimo accesso.
+async function claimPending() {
+  let list: string[] = []
+  try {
+    const p: unknown = JSON.parse(localStorage.getItem('pendingClaims') ?? '[]')
+    list = Array.isArray(p) ? p.filter((t): t is string => typeof t === 'string') : []
+  } catch { /* ignora */ }
+  if (!list.length) return
+  const keep: string[] = []
+  for (const t of list) {
+    try { await claimAttempt(t) } catch (e) {
+      const st = (e as { status?: number }).status
+      if (st === undefined || st >= 500) keep.push(t) // 404/409/403 sono definitivi
+    }
+  }
+  try { keep.length ? localStorage.setItem('pendingClaims', JSON.stringify(keep)) : localStorage.removeItem('pendingClaims') } catch { /* ignora */ }
+}
 
 export default function AppLayout() {
   const [profile, setProfile] = useState<Profile | null>(null)
@@ -23,6 +42,7 @@ export default function AppLayout() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [tick, setTick] = useState(0)
+  const [companySession, setCompanySession] = useState(false)
   const [userId, setUserId] = useState<string | null>()
   useEffect(() => {
     if (!supabase) { setUserId(null); return }
@@ -44,6 +64,7 @@ export default function AppLayout() {
     let live = true
     setLoading(true)
     setError('')
+    setCompanySession(false)
 
     async function load() {
       if (userId && supabase) {
@@ -54,17 +75,20 @@ export default function AppLayout() {
           if (result.error) throw Error('Profilo non disponibile. Verifica la migrazione 006 su Supabase.')
           if (!live) return
           if (location.search.includes('recupera=1')) {
-            const claim = await supabase.rpc('claim_candidate_certificates')
-            if (claim.error) throw claim.error
+            await claimCertificates()
             history.replaceState(history.state, '', location.pathname)
           }
           if (!live) return
           const p = {id:user.id, name:result.data.full_name, email:user.email ?? ''}
           setActiveCandidate(p)
           setProfile(p)
+          await claimPending()
           const b = await getBoosts()
           if (live) setBoosts(b)
-        } else if (live) setError('Sessione aziendale attiva. Esci dal profilo per accedere come candidato.')
+        } else if (live) {
+          setCompanySession(true)
+          setError('Sessione aziendale attiva. Esci dal profilo per accedere come candidato.')
+        }
       }
       const j = await getJobs()
       if (live) setJobs(j)
@@ -73,7 +97,7 @@ export default function AppLayout() {
     return () => { live = false }
   }, [userId, tick])
 
-  const ctx: AppCtx = { profile, codes, boosts, jobs, loading, error, reload: () => setTick(t => t + 1) }
+  const ctx: AppCtx = { profile, codes, boosts, jobs, loading, error, companySession, reload: () => setTick(t => t + 1) }
 
   return (
     <div className="wallpaper min-h-screen text-fg">

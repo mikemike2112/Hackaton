@@ -66,8 +66,14 @@ export const adminSetCompanyStatus = (id: string, status: Company['status'], rej
 
 export const getCandidateTest = (token: string) =>
   call<CandidateTest>('GET', `/attempts/${token}`)
-export const startAttempt = (token: string, name: string) =>
-  call<{ started_at: string; deadline: string }>('POST', `/attempts/${token}/start`, { name })
+// link: collega il risultato al profilo candidato loggato (solo se richiesto esplicitamente)
+export const startAttempt = (token: string, name: string, link = false) =>
+  call<{ started_at: string; deadline: string }>('POST', `/attempts/${token}/start`, { name, link })
+// collega al profilo loggato un test anonimo superato (il token è la prova)
+export const claimAttempt = (token: string) =>
+  call<{ ok: true }>('POST', `/attempts/${token}/claim`)
+// recupero certificati storici per email (login OTP recente)
+export const claimCertificates = () => call<{ claimed: number }>('POST', '/candidates/claim')
 export const saveAnswer = (token: string, question_id: string, answer: Answer) =>
   call<{ ok: true }>('PATCH', `/attempts/${token}/answers`, { question_id, answer })
 export const tabSwitch = (token: string) =>

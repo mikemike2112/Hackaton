@@ -9,6 +9,7 @@
     "check": "node -e \"const fs=require('fs'),p=require('path'),{execFileSync}=require('child_process');for(const f of fs.readdirSync('src',{recursive:true}).filter(f=>f.endsWith('.js')))execFileSync(process.execPath,['--check',p.join('src',f)],{stdio:'inherit'});console.log('check ok')\"",
     "seed": "node scripts/seed.js",
     "seed:demo": "node scripts/seed-demo.js",
+    "seed:code": "node scripts/seed-code-test.js",
     "e2e": "node scripts/e2e.js"
   },
   "dependencies": {

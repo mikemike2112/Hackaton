@@ -3,7 +3,7 @@
 export type Plan = 'standard' | 'platform' | 'platform_pack';
 export type CompanyStatus = 'pending_review' | 'active' | 'rejected';
 export type EnergyMode = 'SOLAR' | 'ECO' | 'FAILOVER';
-export type QuestionType = 'mc' | 'tf' | 'video_mc' | 'video_spot';
+export type QuestionType = 'mc' | 'tf' | 'video_mc' | 'video_spot' | 'image_mc' | 'image_tf';
 
 export interface Company {
   id: string;
@@ -20,10 +20,10 @@ interface QuestionBase {
   id: string;
   prompt: string;
   points: number;
-  media?: string; // path in Supabase Storage
+  media?: string; // path in Supabase Storage (video o immagine)
 }
-export interface McQuestion extends QuestionBase { type: 'mc' | 'video_mc'; options: string[]; correct: number }
-export interface TfQuestion extends QuestionBase { type: 'tf'; correct: boolean }
+export interface McQuestion extends QuestionBase { type: 'mc' | 'video_mc' | 'image_mc'; options: string[]; correct: number }
+export interface TfQuestion extends QuestionBase { type: 'tf' | 'image_tf'; correct: boolean }
 export interface SpotQuestion extends QuestionBase { type: 'video_spot'; media: string; correct_sec: number; tolerance: number }
 export type Question = McQuestion | TfQuestion | SpotQuestion;
 
@@ -107,7 +107,7 @@ export interface Message {
   sent_at: string;
 }
 
-// Risposta: v = indice opzione (mc), boolean (tf), secondi (video_spot); ms = tempo impiegato.
+// Risposta: v = indice opzione (mc, image_mc), boolean (tf, image_tf), secondi (video_spot); ms = tempo impiegato.
 export interface Answer { v: number | boolean; ms: number }
 
 export interface Attempt {

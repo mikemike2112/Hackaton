@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { requireAuth } from '../middleware/auth.js';
+import { optionalAuth, requireAuth } from '../middleware/auth.js';
 import { Router } from 'express';
 import { scoreAttempt, stripSolutions } from '../lib/questions.js';
 import { getEnergyState } from '../lib/energy.js';
@@ -89,8 +89,10 @@ async function signMedia(questions, deadline, durationSec) {
 function validValue(q, v) {
   switch (q.type) {
     case 'mc':
-    case 'video_mc': return Number.isInteger(v) && v >= 0 && v < q.options.length;
-    case 'tf': return typeof v === 'boolean';
+    case 'video_mc':
+    case 'image_mc': return Number.isInteger(v) && v >= 0 && v < q.options.length;
+    case 'tf':
+    case 'image_tf': return typeof v === 'boolean';
     case 'video_spot': return typeof v === 'number' && Number.isFinite(v) && v >= 0;
     default: return false;
   }
@@ -127,15 +129,17 @@ r.get('/attempts/:token', h('get', async (req, res) => {
   });
 }));
 
-r.post('/attempts/:token/start', (req,res,next) => req.headers.authorization ? requireAuth(req,res,next) : next(), h('start', async (req, res) => {
+r.post('/attempts/:token/start', optionalAuth, h('start', async (req, res) => {
   const found = await loadAttempt(req.params.token);
   if (!found) return notFound(res);
   let { attempt } = found;
   if (expired(attempt)) return res.status(410).json({ error: 'Invito scaduto' });
   if (!attempt.started_at) {
-    const candidate = !attempt.candidate_id && req.user && (!attempt.email || attempt.email.toLowerCase() === req.user.email?.toLowerCase())
+    // collega l'account solo su richiesta esplicita (link: true) e con auth valida: dispositivi condivisi
+    const candidate = req.body?.link === true && !attempt.candidate_id && req.user && (!attempt.email || attempt.email.toLowerCase() === req.user.email?.toLowerCase())
       ? must(await supabase().from('candidate_profiles').select('id, full_name').eq('id',req.user.id).maybeSingle()) : null;
-    const name = typeof req.body?.name === 'string' ? req.body.name.trim() : '';
+    let name = typeof req.body?.name === 'string' ? req.body.name.trim() : '';
+    if (candidate && !name) name = candidate.full_name; // collegato senza nome digitato → nome del profilo
     if (name.length < 2 || name.length > 80) {
       return res.status(400).json({ error: 'Nome e cognome obbligatori (2-80 caratteri)' });
     }
@@ -143,13 +147,31 @@ r.post('/attempts/:token/start', (req,res,next) => req.headers.authorization ? r
     const upd = must(await supabase().from('attempts').update({
       started_at: new Date(now).toISOString(),
       deadline: new Date(now + found.test.duration_sec * 1000).toISOString(),
-      candidate_name: attempt.candidate_id ? attempt.candidate_name : candidate?.full_name ?? name,
+      candidate_name: attempt.candidate_id ? attempt.candidate_name : name,
       ...(candidate ? { candidate_id: candidate.id } : {}),
     }).eq('id', attempt.id).is('started_at', null).select().maybeSingle());
     // start concorrente: rileggi i valori esistenti
     attempt = upd ?? must(await supabase().from('attempts').select('*').eq('id', attempt.id).single());
   }
   res.json({ started_at: attempt.started_at, deadline: attempt.deadline });
+}));
+
+// Il token prova il possesso del test: chi ha fatto un invito anonimo può collegare il Boost al profilo.
+r.post('/attempts/:token/claim', requireAuth, h('claim', async (req, res) => {
+  const found = await loadAttempt(req.params.token);
+  if (!found) return notFound(res);
+  const { attempt, test } = found;
+  if (!attempt.submitted_at || !attempt.cert_code || !passed(attempt, test)) {
+    return res.status(409).json({ error: 'Test non superato o non consegnato' });
+  }
+  if (attempt.candidate_id === req.user.id) return res.json({ ok: true });
+  if (attempt.candidate_id) return res.status(409).json({ error: 'Test già collegato a un altro profilo' });
+  const profile = must(await supabase().from('candidate_profiles').select('id').eq('id', req.user.id).maybeSingle());
+  if (!profile) return res.status(403).json({ error: 'Serve un profilo candidato' });
+  const upd = must(await supabase().from('attempts').update({ candidate_id: req.user.id })
+    .eq('id', attempt.id).is('candidate_id', null).select('id').maybeSingle());
+  if (!upd) return res.status(409).json({ error: 'Test già collegato a un altro profilo' });
+  res.json({ ok: true });
 }));
 
 r.patch('/attempts/:token/answers', h('answers', async (req, res) => {

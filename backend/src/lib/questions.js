@@ -13,7 +13,7 @@ export function stripSolutions(questions) {
 function isCorrect(q, a) {
   switch (q.type) {
     case 'video_spot': return typeof a.v === 'number' && Math.abs(a.v - q.correct_sec) <= q.tolerance;
-    default: return a.v === q.correct; // mc, video_mc, tf
+    default: return a.v === q.correct; // mc, video_mc, image_mc, tf, image_tf
   }
 }
 

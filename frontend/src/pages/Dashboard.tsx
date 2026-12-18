@@ -221,6 +221,7 @@ export default function Dashboard() {
                   <span className="flex flex-wrap items-center gap-2 text-green-900/70">
                     {t.sector && `${t.sector} · `}{t.questions.length} domande · {Math.round(t.duration_sec / 60)} min · soglia {t.pass_score}%
                     {t.questions.some((q) => q.type === 'video_mc' || q.type === 'video_spot') && ' · 🎬 video'}
+                    {t.questions.some((q) => q.type.startsWith('image')) && ' · 🖼 immagini'}
                     <button type="button" className="rounded border border-green-300 px-2 py-0.5 text-xs"
                       onClick={() => setEditing(editing === t.id ? null : t.id)}>{editing === t.id ? 'Chiudi' : 'Modifica'}</button>
                     <button type="button" className="rounded border border-red-300 px-2 py-0.5 text-xs text-danger" onClick={() => askDelete(t)}>Elimina</button>

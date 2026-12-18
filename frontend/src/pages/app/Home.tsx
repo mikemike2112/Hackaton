@@ -8,7 +8,7 @@ import ApplySheet from './ApplySheet'
 import type { Job } from '../../../../shared/types'
 
 export default function AppHome() {
-  const { codes, profile, jobs, loading, error } = useApp()
+  const { codes, profile, jobs, loading, companySession } = useApp()
   const [sel, setSel] = useState<Job | null>(null)
   const shown = profile?.name
   const matching = jobs.filter((j) => j.matching_codes.length)
@@ -24,7 +24,7 @@ export default function AppHome() {
         </div>
       </header>
 
-      {!shown && !loading && !error && <Register />}
+      {!shown && !loading && !companySession && <Register />}
 
       {codes.length === 0 ? (
         <>
@@ -105,7 +105,7 @@ function Register() {
         <input type="password" name="password" required minLength={reg ? 12 : 1} className={field} autoComplete={reg ? 'new-password' : 'current-password'} /></label>
       {err && <p role="alert" className="text-sm text-red-600">{err}</p>}
       {info && <p role="status">{info}</p>}
-      <button disabled={busy} className="h-11 w-full rounded-full bg-lime font-bold text-ink">{busy ? 'Attendi?' : reg ? 'Crea profilo' : 'Accedi'}</button>
+      <button disabled={busy} className="h-11 w-full rounded-full bg-lime font-bold text-ink">{busy ? 'Attendi…' : reg ? 'Crea profilo' : 'Accedi'}</button>
     </form>
   )
 }
