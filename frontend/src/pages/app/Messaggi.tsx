@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import type { Message } from '../../../../shared/types'
 import { getMessages } from '../../api/client'
 import { Avatar } from '../../components/app/ui'
-import { useApp } from './AppLayout'
+import { useApp } from './useApp'
 
 const hm = (iso: string) => new Date(iso).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })
 

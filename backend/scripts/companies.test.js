@@ -1,6 +1,6 @@
 ﻿import test from 'node:test';
 import assert from 'node:assert/strict';
-import { companies, withDemoJobs } from '../src/config/demoCompanies.js';
+import { companies, interactiveCompany, withDemoJobs } from '../src/config/demoCompanies.js';
 
 test('Due aziende per categoria e una foto distinta per scheda', () => {
   const active = companies.map(c => ({...c, positions:[{ count:0 }]}));
@@ -26,4 +26,19 @@ test('Le foto degli annunci precedenti dipendono dal ruolo, anche cambiando ordi
   const jobs = ['Istruttore fitness – Ancona', 'PT sede Jesi', 'Istruttore sala pesi', 'Tecnico impianto fotovoltaico'].map(title => ({title}));
   assert.deepEqual(withDemoJobs(jobs, []).map(j => j.photo), [15, 12, 16, 13]);
   assert.deepEqual(withDemoJobs([{title:'Istruttore fitness', photo:9}], [])[0].photo, 9);
+});
+
+test('Sei Boost di prova distinti, senza certificati fittizi o foto duplicate', () => {
+  const active = companies.map(c => ({ ...c, positions: [{ count: 0 }] }));
+  const jobs = withDemoJobs([
+    { title: 'Falco Gym Club', sector: 'Fitness' },
+    { title: 'Sviluppatore web junior – debug', company_name: companies[6].name },
+    { title: interactiveCompany.title, company_name: interactiveCompany.name },
+  ], active);
+  const previews = jobs.filter(j => j.boost_preview);
+  assert.equal(previews.length, 6);
+  assert.equal(new Set(previews.map(j => j.boost_preview)).size, 6);
+  assert.ok(previews.every(j => j.preview && !j.accepted_boosts.length));
+  assert.equal(jobs[0].photo, -1);
+  assert.equal(new Set(jobs.map(j => j.codeCover ? 'code' : j.photo)).size, jobs.length);
 });

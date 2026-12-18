@@ -1,6 +1,6 @@
+import { demoPassword } from './demo-accounts.js';
 // Quiz interattivo (design Figma "Quiz" – Bartending Base): azienda demo Voro House con un test a scene.
 // Il candidato esplora il bar, tocca la tazza e risponde. Idempotente. Uso: npm run seed:interactive
-import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
@@ -53,8 +53,10 @@ for (let page = 1; !user; page++) {
   user = batch.find((u) => u.email === email) ?? null;
   if (batch.length < 500) break;
 }
-if (!user) user = must(await db.auth.admin.createUser({
-  email, password: randomBytes(32).toString('hex'), email_confirm: true, app_metadata: { demoVat: C.vat },
+if (user && user.app_metadata?.demoVat !== C.vat) throw Error('Account estraneo al seed');
+if (user) must(await db.auth.admin.updateUserById(user.id, { password: demoPassword() }));
+else user = must(await db.auth.admin.createUser({
+  email, password: demoPassword(), email_confirm: true, app_metadata: { demoVat: C.vat },
 })).user;
 const company_id = user.id;
 const existing = must(await db.from('companies').select('id').eq('vat', C.vat).maybeSingle());

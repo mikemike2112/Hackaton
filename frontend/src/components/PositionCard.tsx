@@ -193,7 +193,7 @@ export default function PositionCard({ position, test, catalog = [] }: { positio
                 </tbody>
               </table>
               <p className="mt-2 text-xs text-green-900/60">
-                {test && `Soglia di superamento: ${test.pass_score}%. `}CO₂ totale della posizione: {co2Total.toFixed(2)} g
+                {test && `Soglia di superamento: ${test.pass_score}%. `}CO₂ totale stimata nella simulazione: {co2Total.toFixed(2)} g
               </p>
               <p className="mt-1 text-xs text-green-900/60">
                 Uscite dal test: quante volte il candidato ha lasciato la pagina durante il test (altra scheda, altra app, schermo bloccato).

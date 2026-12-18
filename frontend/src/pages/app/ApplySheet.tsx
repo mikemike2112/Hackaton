@@ -4,7 +4,7 @@ import type { Job } from '../../../../shared/types'
 import { applyToJob, requestInterview } from '../../api/client'
 import { addTest, getEmail, getName, getTests } from '../../lib/wallet'
 import { input } from '../../components/app/ui'
-import { useApp } from './AppLayout'
+import { useApp } from './useApp'
 
 type P = { job: Job; onClose: () => void }
 
@@ -22,7 +22,7 @@ function Shell({ job, onClose, children }: P & { children: ReactNode }) {
         className="max-h-[90vh] w-full max-w-[430px] space-y-4 overflow-y-auto rounded-t-[28px] bg-white scheme-light p-6 text-ink md:max-w-lg md:rounded-[28px]">
         <div className="flex items-start justify-between gap-2">
           <div>
-            <h2 className="text-xl font-semibold">{job.title}</h2>
+            <h2 className="text-xl font-semibold">{job.opening && job.opening.brand + " · "}{job.title}</h2>
             <p className="text-sm font-light">{job.company_name}{job.city ? ` · ${job.city}` : ''}</p>
           </div>
           <button type="button" onClick={onClose} aria-label="Chiudi" className="text-2xl leading-none">×</button>
@@ -60,7 +60,7 @@ function TestApply({ job, onClose }: P) {
   return (
     <Shell job={job} onClose={onClose}>
       <p className="text-sm">
-        Candidati facendo il test {job.sector ? <b>{job.sector}</b> : null} dell’azienda: il risultato arriva a {job.company_name}.
+        Il risultato del test {job.sector ? <b>{job.sector}</b> : null} sarà visibile a {job.company_name}.
         Se lo superi ottieni un <b>Boost</b> da usare per i colloqui di altre aziende che lo accettano.
       </p>
       {job.requirements && <p className="text-sm font-light"><b className="font-semibold">Richiede:</b> {job.requirements}</p>}
@@ -111,11 +111,12 @@ function BoostApply({ job, onClose }: P) {
     <Shell job={job} onClose={onClose}>
         {done ? (
           <>
-            <p role="status" className="rounded-xl bg-lime/40 p-3 text-sm font-semibold">Richiesta inviata! L’azienda ti risponderà via email.</p>
+            <p role="status" className="rounded-xl bg-lime/40 p-3 text-sm font-semibold">{job.opening ? 'Richiesta registrata per questa posizione dimostrativa.' : 'Richiesta inviata! L’azienda ti risponderà via email.'}</p>
             <button onClick={onClose} className="h-11 w-full rounded-full bg-brand font-bold text-white">Chiudi</button>
           </>
         ) : (
           <form onSubmit={submit} className="space-y-3">
+            {job.opening && <p className="text-sm">Posizione dimostrativa. La richiesta verrà registrata nel profilo.</p>}
             {job.matching_codes.length > 1 && (
               <fieldset className="space-y-1">
                 <legend className="text-sm font-semibold">Con quale Boost ti candidi?</legend>

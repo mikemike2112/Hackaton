@@ -9,40 +9,15 @@ import { supabase } from '../src/lib/supabase.js';
 
 dotenv.config({ path: resolve(process.cwd(), '../.env') });
 
-// ponytail: video PROVVISORIO (CC0, MDN) per tutte le domande video → sostituire con le riprese vere
-// e aggiornare correct_sec al secondo esatto dell'errore.
-const VIDEO = 'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.webm';
-
 const CATALOG = [
   {
     title: 'Personal Trainer – Tecnica degli esercizi',
     sector: 'Fitness',
-    price: 299,
+    price: 0,
     duration_sec: 600,
     pass_score: 60,
     questions: [
       ...squatQuestions,
-      {
-        id: 'pt1', type: 'video_mc', media: VIDEO, points: 10,
-        prompt: 'Squat con bilanciere: quale errore di esecuzione vedi nel video?',
-        options: [
-          'Ginocchia in valgo', 'Talloni che si sollevano', 'Schiena che si arrotonda', 'Discesa troppo veloce',
-          'Sguardo verso il basso', 'Bilanciere troppo alto sul collo', 'Piedi troppo stretti',
-          'Bacino che "ammicca" in fondo', 'Respirazione trattenuta male', 'Nessun errore',
-        ],
-        correct: 0,
-      },
-      {
-        id: 'pt2', type: 'video_spot', media: VIDEO, points: 10,
-        prompt: 'Stacco da terra: ferma il video nell\'istante in cui la schiena perde la posizione neutra.',
-        correct_sec: 3, tolerance: 1.5,
-      },
-      {
-        id: 'pt3', type: 'video_mc', media: VIDEO, points: 10,
-        prompt: 'Push-up: l\'esecuzione nel video è corretta?',
-        options: ['Gomiti troppo aperti', 'Bacino che cede verso il basso', 'Range di movimento incompleto', 'Testa in avanti', 'Nessun errore'],
-        correct: 4,
-      },
       {
         id: 'pt4', type: 'tf', points: 5,
         prompt: 'Nel plank il bacino deve restare in linea con spalle e caviglie.',
@@ -64,24 +39,10 @@ const CATALOG = [
   {
     title: 'Installatore fotovoltaico – Sicurezza e cablaggio',
     sector: 'Energie rinnovabili',
-    price: 349,
+    price: 0,
     duration_sec: 600,
     pass_score: 60,
     questions: [
-      {
-        id: 'fv1', type: 'video_mc', media: VIDEO, points: 10,
-        prompt: 'Quale errore di installazione compare nel video?',
-        options: [
-          'Connettori MC4 di marche diverse', 'Cavo DC esposto senza protezione UV',
-          'Struttura senza messa a terra', 'Moduli parzialmente ombreggiati', 'Nessun errore',
-        ],
-        correct: 2,
-      },
-      {
-        id: 'fv2', type: 'video_spot', media: VIDEO, points: 10,
-        prompt: 'Ferma il video quando l\'installatore interviene sul quadro senza aver aperto il sezionatore DC.',
-        correct_sec: 3, tolerance: 1.5,
-      },
       {
         id: 'fv3', type: 'tf', points: 5,
         prompt: 'Prima di intervenire sul lato DC bisogna aprire il sezionatore e verificare l\'assenza di tensione.',
@@ -110,7 +71,7 @@ const CATALOG = [
     // solo mc/tf: niente video, va bene anche per il piano standard
     title: 'Barista caffetteria – Basi del servizio',
     sector: 'Ristorazione',
-    price: 149,
+    price: 0,
     duration_sec: 300,
     pass_score: 60,
     questions: [

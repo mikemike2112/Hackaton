@@ -1,6 +1,6 @@
 // Tipi condivisi frontend/backend. Modificarli SOLO avvisando gli altri (vedi LINEUP.md).
 
-export type Plan = 'standard' | 'platform' | 'platform_pack';
+export type Plan = 'standard' | 'pro';
 export type CompanyStatus = 'pending_review' | 'active' | 'rejected';
 export type EnergyMode = 'SOLAR' | 'ECO' | 'FAILOVER';
 export type QuestionType = 'mc' | 'tf' | 'video_mc' | 'video_spot' | 'image_mc' | 'image_tf' | 'scene';
@@ -49,6 +49,7 @@ export interface Test {
   title: string;
   sector?: string | null;
   price?: number | null;
+  source_id?: string | null;
   duration_sec: number;
   pass_score: number;
   questions: Question[];
@@ -80,6 +81,10 @@ export interface Boost {
 // GET /jobs?codes=A,B – posizioni pubbliche di aziende attive
 export interface Job {
   preview?: boolean;
+  boost_preview?: string;
+  codeCover?: boolean;
+  testOnly?: boolean;
+  opening?: { brand: string; logo: string };
   photo?: number;
   id: string;
   title: string;
@@ -138,6 +143,7 @@ export interface Attempt {
 
 // GET /attempts/:token
 export interface CandidateTest {
+  linked?: boolean;
   title: string;
   duration_sec: number;
   started_at: string | null;

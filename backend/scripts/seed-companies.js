@@ -1,4 +1,4 @@
-﻿import { randomBytes } from 'node:crypto';
+import { demoPassword } from './demo-accounts.js';
 import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
 import { supabase } from '../src/lib/supabase.js';
@@ -20,8 +20,9 @@ for (const {name, vat, ateco, title, city, requirements, catalog: sector} of com
   const existing = must(await db.from('companies').select('id,name').eq('vat', vat).maybeSingle());
   if ((user && user.app_metadata?.demoVat !== vat) ||
       (existing && (existing.id !== user?.id || existing.name !== name))) throw Error('Conflitto: ' + name);
-  if (!user) user = must(await db.auth.admin.createUser({
-    email, password: randomBytes(32).toString('hex'), email_confirm: true, app_metadata: {demoVat: vat},
+  if (user) must(await db.auth.admin.updateUserById(user.id, { password: demoPassword() }));
+  else user = must(await db.auth.admin.createUser({
+    email, password: demoPassword(), email_confirm: true, app_metadata: {demoVat: vat},
   })).user;
   const company_id = user.id;
   if (!existing) must(await db.from('companies').insert({id: company_id, name, vat, ateco, status:'active', plan:'platform_pack'}));

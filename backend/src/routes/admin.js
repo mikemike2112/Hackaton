@@ -1,3 +1,4 @@
+import { publicCompany } from '../config/plans.js';
 import { Router } from 'express';
 import { supabase } from '../lib/supabase.js';
 import { requireAdmin, requireAuth } from '../middleware/auth.js';
@@ -14,7 +15,7 @@ r.get('/admin/companies', requireAuth, requireAdmin, async (req, res) => {
     console.error('[admin] list', error);
     return res.status(500).json({ error: 'Errore database' });
   }
-  res.json(data);
+  res.json(data.map(publicCompany));
 });
 
 r.patch('/admin/companies/:id', requireAuth, requireAdmin, async (req, res) => {
@@ -33,7 +34,7 @@ r.patch('/admin/companies/:id', requireAuth, requireAdmin, async (req, res) => {
     return res.status(500).json({ error: 'Errore database' });
   }
   if (!data) return res.status(404).json({ error: 'Azienda non trovata' });
-  res.json(data);
+  res.json(publicCompany(data));
 });
 
 export default r;

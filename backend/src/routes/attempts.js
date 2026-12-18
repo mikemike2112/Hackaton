@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { optionalAuth, requireAuth } from '../middleware/auth.js';
 import { Router } from 'express';
-import { isOpen, scoreAttempt, stripSolutions } from '../lib/questions.js';
+import { playableQuestions, isOpen, scoreAttempt, stripSolutions } from '../lib/questions.js';
 import { getEnergyState } from '../lib/energy.js';
 import { supabase } from '../lib/supabase.js';
 
@@ -26,10 +26,14 @@ const h = (where, fn) => async (req, res) => {
 
 // {attempt, test} dal token o null
 async function loadAttempt(token) {
-  const attempt = must(await supabase().from('attempts').select('*').eq('token', token).maybeSingle());
-  if (!attempt) return null;
-  const pos = must(await supabase().from('positions').select('test_id').eq('id', attempt.position_id).single());
-  const test = must(await supabase().from('tests').select('*').eq('id', pos.test_id).single());
+  // Un solo round trip per tentativo, posizione e test, anche durante l'autosalvataggio.
+  const row = must(await supabase().from('attempts')
+    .select('*, position:positions(test:tests(id,title,duration_sec,pass_score,questions))')
+    .eq('token', token).maybeSingle());
+  if (!row) return null;
+  const { position, ...attempt } = row;
+  const test = position.test;
+  if (!attempt.submitted_at) test.questions = playableQuestions(test.questions);
   return { attempt, test };
 }
 
@@ -83,10 +87,16 @@ async function signMedia(questions, deadline, durationSec) {
     }
     return data.signedUrl;
   };
+  // Lo sfondo della stanza è condiviso da più oggetti.
+  const signed = new Map();
+  function signOnce(path) {
+    if (!signed.has(path)) signed.set(path, sign(path));
+    return signed.get(path);
+  }
   // media + livello dell'oggetto della scena
   return Promise.all(questions.map(async (q) => {
     const out = { ...q };
-    for (const k of ['media', 'layer']) if (q[k]) out[k] = await sign(q[k]);
+    for (const k of ['media', 'layer']) if (q[k]) out[k] = await signOnce(q[k]);
     return out;
   }));
 }
@@ -113,7 +123,7 @@ const notStarted = (res) => res.status(409).json({ error: 'Test non iniziato' })
 
 const r = Router();
 
-r.get('/attempts/:token', h('get', async (req, res) => {
+r.get('/attempts/:token', optionalAuth, h('get', async (req, res) => {
   const found = await loadAttempt(req.params.token);
   if (!found) return notFound(res);
   let { attempt } = found;
@@ -124,6 +134,7 @@ r.get('/attempts/:token', h('get', async (req, res) => {
     attempt = await finalize(attempt, test);
   }
   res.json({
+    linked: !!req.user && req.user.id === attempt.candidate_id,
     title: test.title,
     duration_sec: test.duration_sec,
     started_at: attempt.started_at,
@@ -162,7 +173,7 @@ r.post('/attempts/:token/start', optionalAuth, h('start', async (req, res) => {
     // start concorrente: rileggi i valori esistenti
     attempt = upd ?? must(await supabase().from('attempts').select('*').eq('id', attempt.id).single());
   }
-  res.json({ started_at: attempt.started_at, deadline: attempt.deadline });
+  res.json({ started_at: attempt.started_at, deadline: attempt.deadline, linked: !!req.user && req.user.id === attempt.candidate_id });
 }));
 
 // Il token prova il possesso del test: chi ha fatto un invito anonimo può collegare il Boost al profilo.
@@ -175,6 +186,9 @@ r.post('/attempts/:token/claim', requireAuth, h('claim', async (req, res) => {
   }
   if (attempt.candidate_id === req.user.id) return res.json({ ok: true });
   if (attempt.candidate_id) return res.status(409).json({ error: 'Test già collegato a un altro profilo' });
+  if (attempt.email && attempt.email.toLowerCase() !== req.user.email?.toLowerCase()) {
+    return res.status(403).json({ error: 'Accedi con l’indirizzo a cui è stato inviato il test.' });
+  }
   const profile = must(await supabase().from('candidate_profiles').select('id').eq('id', req.user.id).maybeSingle());
   if (!profile) return res.status(403).json({ error: 'Serve un profilo candidato' });
   const upd = must(await supabase().from('attempts').update({ candidate_id: req.user.id })

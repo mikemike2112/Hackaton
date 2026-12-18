@@ -5,9 +5,9 @@ import { getEnergy, getEnergyHistory, setCloud } from '../api/client'
 // Pannello energia (spostato dalla dashboard azienda al pannello admin).
 const button = 'rounded bg-green-700 px-4 py-2 font-semibold text-white hover:bg-green-800 disabled:opacity-50'
 const MODE: Record<EnergyMode, { label: string; cls: string; desc: string }> = {
-  SOLAR: { label: '☀️ SOLAR', cls: 'border-yellow-300 bg-yellow-50', desc: 'Surplus solare: girano anche i lavori pesanti.' },
-  ECO: { label: '🔋 ECO', cls: 'border-amber-300 bg-amber-50', desc: 'A batteria: solo i test in corso, lavori pesanti in attesa.' },
-  FAILOVER: { label: '☁️ FAILOVER', cls: 'border-sky-300 bg-sky-50', desc: 'Batteria critica: traffico sul cloud 100% rinnovabile.' },
+  SOLAR: { label: '☀️ SOLAR', cls: 'border-yellow-300 bg-yellow-50', desc: 'La produzione fotovoltaica supera il carico simulato.' },
+  ECO: { label: '🔋 ECO', cls: 'border-amber-300 bg-amber-50', desc: 'La batteria copre il fabbisogno simulato.' },
+  FAILOVER: { label: '☁️ FAILOVER', cls: 'border-sky-300 bg-sky-50', desc: 'Batteria critica. Il modello simula il passaggio alla rete.' },
 }
 const ENERGY_POLL_MS = 30_000 // stesso passo del collector
 
@@ -68,7 +68,7 @@ export default function EnergyPanel() {
   return (
   <section className={`rounded-lg border p-4 ${energy ? MODE[energy.mode].cls : 'border-green-200 bg-panel'}`}>
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <h2 className="text-lg font-semibold">Energia della piattaforma</h2>
+      <h2 className="text-lg font-semibold">Energia della piattaforma · simulazione</h2>
       {energy && (
         <button className={button} disabled={busy} onClick={onCloud}>
           {cloud ? '☀️ Torna il sole' : '☁️ Passa una nuvola'}

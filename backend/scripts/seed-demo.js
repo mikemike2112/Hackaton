@@ -1,3 +1,4 @@
+import { ADMIN, COMPANIES } from './demo-accounts.js';
 // Seed della DEMO: account, aziende, posizioni, classifica e inviti pronti da provare.
 // Uso: npm run seed:demo (dopo npm run seed)  |  Docker: `docker compose --profile demo up` (servizio `seed`).
 // Idempotente e "di reset": ogni avvio riporta i dati demo allo stato iniziale
@@ -22,17 +23,6 @@ const must = ({ data, error }) => { if (error) throw error; return data; };
 
 // --- Account ---
 // Nomi chiaramente fittizi ("Demo …"): nessun riferimento ad attività reali.
-const ADMIN = 'admin.clauders@example.com';
-const COMPANIES = [
-  // email, azienda, P.IVA, ATECO, piano. Lo stato lo decide screenAteco come nell'iscrizione vera;
-  // approved = già approvata dall'admin (dal 17/12 ogni iscrizione non bloccata parte in revisione).
-  { email: 'datore.greenfit@example.com', name: 'Demo Fit Palestre Srl', approved: true, vat: '04120350421', ateco: '93.13', plan: 'platform_pack' },
-  { email: 'datore.solare@example.com', name: 'Demo Solare Srl', vat: '02871640423', ateco: '35.11', plan: 'platform' },
-  { email: 'datore.vento@example.com', name: 'Demo Vento Srl', vat: '03345870428', ateco: '35.11', plan: 'standard' },
-  { email: 'datore.fossile@example.com', name: 'Demo Carbone Estrazioni Spa', vat: '05519230421', ateco: '05.10', plan: 'platform' },
-  { email: 'datore.gym@example.com', name: 'Demo Gym Ancona Srl', approved: true, vat: '04120350432', ateco: '93.13', plan: 'platform_pack' },
-  { email: 'datore.hotel@example.com', name: 'Demo Hotel Senigallia Srl', approved: true, vat: '04120350443', ateco: '55.10', plan: 'platform_pack' },
-];
 let allUsers = null;
 async function findUser(email) {
   if (!allUsers) {
@@ -97,7 +87,6 @@ async function ensurePosition(company_id, title, test_id, extra = {}) {
 }
 
 // Prova rapida (2 min) per la demo dal vivo: test proprio di GreenFit, non è nel catalogo.
-const VIDEO = 'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.webm';
 const DEMO_TEST = {
   title: 'Prova demo – Personal Trainer',
   sector: 'Fitness',
@@ -105,17 +94,6 @@ const DEMO_TEST = {
   pass_score: 60,
   questions: [
     ...squatQuestions,
-    {
-      id: 'd1', type: 'video_mc', media: VIDEO, points: 10,
-      prompt: 'Nel video c\'è un errore di esecuzione?',
-      options: ['Ginocchia in valgo', 'Talloni sollevati', 'Schiena arrotondata', 'Nessun errore'],
-      correct: 3,
-    },
-    {
-      id: 'd2', type: 'video_spot', media: VIDEO, points: 10,
-      prompt: 'Ferma il video quando il fiore si apre del tutto.',
-      correct_sec: 3, tolerance: 1.5,
-    },
     {
       id: 'd3', type: 'tf', points: 10,
       prompt: 'Durante lo squat le ginocchia devono restare allineate alle punte dei piedi.',
@@ -153,14 +131,14 @@ await ensurePosition(hotel, 'Tecnico impianto fotovoltaico – manutenzione', fv
 // --- Classifica già pronta (candidati che hanno consegnato) + inviti da fare ---
 const ago = (min) => new Date(Date.now() - min * 60_000).toISOString();
 const done = (email, candidate_name, score, minAgo, durMin, extra = {}) => ({
-  position_id: posPT, email: '', token: `demo-done-${email.split('@')[0]}`, candidate_name, // link senza email, come dalla dashboard
+  position_id: posPT, candidate_id: null, email: '', token: `demo-done-${email.split('@')[0]}`, candidate_name, // link senza email, come dalla dashboard
   expires_at: ago(-60 * 24 * 30), started_at: ago(minAgo + durMin), deadline: ago(minAgo + durMin - 10),
   submitted_at: ago(minAgo), answers: {}, score, tab_switches: 0, energy_wh: durMin * 0.05, co2_g: 0, // 3 W per sessione (SESSION_POWER_W)
   cert_code: null, ...extra,
 });
 // ponytail: risposte vuote nei tentativi finti (la classifica mostra solo i totali) → generarle se servono statistiche per domanda
 const fresh = (position_id, email, token) => ({
-  position_id, email: '', token, candidate_name: null, expires_at: ago(-60 * 24 * 30),
+  position_id, candidate_id: null, email: '', token, candidate_name: null, expires_at: ago(-60 * 24 * 30),
   started_at: null, deadline: null, submitted_at: null, answers: {}, score: null,
   tab_switches: 0, energy_wh: null, co2_g: null, cert_code: null,
 });

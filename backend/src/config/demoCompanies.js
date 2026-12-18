@@ -13,6 +13,15 @@
   ['Vento Lime','33.12','Energia','Tecnico eolico','Fabriano','Manutenzione turbine'],
 ];
 
+export const demoBoosts = {
+  Pizzaiolo: 'Impasti e lievitazione',
+  Elettricista: 'Lettura dei consumi',
+  Fisioterapista: 'Pianificazione delle sedute',
+  Sistemista: 'Reti e servizi Linux',
+  'Istruttore fitness': 'Circuiti di allenamento',
+  'Tecnico eolico': 'Monitoraggio delle turbine',
+};
+
 export const companies = rows.map(([brand, ateco, sector, title, city, requirements], photo) => ({
   name: 'Demo ' + brand, vat: String(99000000001 + photo), ateco,
   sector, title, city, requirements, photo,
@@ -33,19 +42,23 @@ export function withDemoJobs(jobs, active) {
     if (job) Object.assign(job, { photo, sector });
     else if (company.positions[0]?.count === 0) jobs.push({
       id: 'preview-' + photo, company_name: name, photo, title, city, sector, requirements,
-      preview: true, accepted_boosts: [], matching_codes: [], request_status: null,
+      preview: true, boost_preview: demoBoosts[title], accepted_boosts: [], matching_codes: [], request_status: null,
     });
   }
   for (const job of jobs) {
     if (job.photo != null) continue;
     // altri annunci di un'azienda demo: stessa foto dell'azienda
     const demo = companies.find(c => c.name === job.company_name);
-    if (demo) { job.photo = demo.photo; continue; }
+    if (demo) {
+      if (job.title === 'Sviluppatore web junior – debug') job.codeCover = true;
+      else job.photo = demo.photo;
+      continue;
+    }
     const role = job.title.toLowerCase();
     const roles = [/^pt /, /fotovolta|pannelli solari/, /animator/, /istruttore fitness/, /sala pesi|palestra/, /personal trainer/];
     const index = roles.findIndex(pattern => pattern.test(role));
     if (index >= 0) job.photo = 12 + index;
-    else if (/fitness/i.test(job.sector ?? '')) job.photo = 9;
+    else if (/fitness/i.test(job.sector ?? '')) job.photo = 12;
     else if (/energi/i.test(job.sector ?? '')) job.photo = 10;
   }
   for (const job of jobs) if (job.company_name === interactiveCompany.name) job.photo = -1;

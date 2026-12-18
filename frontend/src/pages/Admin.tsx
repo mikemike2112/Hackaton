@@ -1,3 +1,4 @@
+import { planLabel } from '../lib/pricing'
 import { useEffect, useState } from 'react'
 import type { Company, CompanyStatus } from '../../../shared/types'
 import { adminListCompanies, adminSetCompanyStatus } from '../api/client'
@@ -6,7 +7,7 @@ import ThemeToggle from '../components/ThemeToggle'
 import { supabase } from '../lib/supabase'
 
 const button = 'rounded px-3 py-1 text-sm font-semibold text-white disabled:opacity-50'
-const PLAN_LABEL = { standard: 'Standard', platform: 'Platform', platform_pack: 'Platform + Pack' }
+
 const STATUS_LABEL: Record<CompanyStatus, string> = { pending_review: 'In revisione', active: 'Attive', rejected: 'Rifiutate' }
 
 export default function Admin() {
@@ -90,7 +91,7 @@ export default function Admin() {
                   <td className="p-2 font-medium">{c.name}</td>
                   <td className="p-2">{c.vat}</td>
                   <td className="p-2">{c.ateco}</td>
-                  <td className="p-2">{PLAN_LABEL[c.plan]}</td>
+                  <td className="p-2">{planLabel(c.plan)}</td>
                   {status === 'rejected' && <td className="p-2">{c.reject_reason ?? '—'}</td>}
                   {status === 'pending_review' && (
                     <td className="space-x-2 whitespace-nowrap p-2 text-right">

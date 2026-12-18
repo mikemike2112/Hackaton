@@ -111,6 +111,10 @@ function shuffle<T>(xs: readonly T[], seed: string): T[] {
 
 export default function Player() {
   const { token = '' } = useParams()
+  return <PlayerView key={token} token={token} />
+}
+
+function PlayerView({ token }: { token: string }) {
   const [test, setTest] = useState<CandidateTest | null>(null)
   const [error, setError] = useState('')
 
@@ -234,7 +238,7 @@ function Runner({ test, token, onStarted }: { test: CandidateTest; token: string
   // sessione candidato Supabase (se c'è): collegamento esplicito del risultato al profilo
   const [me, setMe] = useState<{ name: string; email: string } | null>(null)
   const [link, setLink] = useState(true)
-  const [claimed, setClaimed] = useState(false)
+  const [claimed, setClaimed] = useState(!!test.linked)
   const [claimErr, setClaimErr] = useState('')
   const [busy, setBusy] = useState(false)
   const [startErr, setStartErr] = useState('')
@@ -346,16 +350,6 @@ function Runner({ test, token, onStarted }: { test: CandidateTest; token: string
     })
   }, [])
 
-  // superato senza profilo collegato: ricorda il token, il collegamento avviene al prossimo login in /app
-  useEffect(() => {
-    if (!s.passed || me || claimed) return
-    try {
-      const p: unknown = JSON.parse(localStorage.getItem('pendingClaims') ?? '[]')
-      const list = Array.isArray(p) ? p : []
-      if (!list.includes(token)) localStorage.setItem('pendingClaims', JSON.stringify([...list, token]))
-    } catch { /* ignora */ }
-  }, [s.passed, me, claimed, token])
-
   async function claim() {
     setClaimErr('')
     try {
@@ -373,7 +367,7 @@ function Runner({ test, token, onStarted }: { test: CandidateTest; token: string
     setStartErr('')
     try {
       const r = await startAttempt(token, name.trim(), !!me && link)
-      if (me && link) setClaimed(true)
+      setClaimed(r.linked)
       // l'orologio del server è già misurato dal GET (now): started_at può essere vecchio se il test è già avviato altrove
       const o = sRef.current.offset
       clock.current.at = Date.now()
@@ -458,7 +452,7 @@ function Runner({ test, token, onStarted }: { test: CandidateTest; token: string
         <div className="flex flex-col gap-3">
           {!claimed && (me
             ? <button className={btn2} onClick={claim}>Aggiungi al mio profilo</button>
-            : <Link className={btn2} to="/app">Accedi per aggiungerlo al profilo</Link>)}
+            : <Link className={btn2} to="/app" state={{ returnToken: token }}>Accedi per aggiungerlo al profilo</Link>)}
           {s.cert_code && <Link className={btn} to={`/cert/${s.cert_code}`}>Vedi certificato</Link>}
           <Link className={btn2} to="/app/colloqui">Candidati alle aziende che lo accettano</Link>
         </div>
@@ -467,8 +461,8 @@ function Runner({ test, token, onStarted }: { test: CandidateTest; token: string
     ) : (
       <section className="mx-auto max-w-xl space-y-3 pt-6">
         <h1 className="display text-3xl">Test consegnato</h1>
-        <p className="text-fg/80">Grazie per aver completato il test. Questa volta niente Boost: prova un altro colloquio.</p>
-        <Link className={btn2} to="/app/colloqui">Torna ai colloqui</Link>
+        <p className="text-fg/80">Grazie per aver completato il test. Questa volta niente Boost: puoi provare un altro test.</p>
+        <Link className={btn2} to="/app#test">Torna ai test</Link>
       </section>
     )
 
@@ -490,7 +484,7 @@ function Runner({ test, token, onStarted }: { test: CandidateTest; token: string
             <input className="mt-2 block w-full rounded-full bg-white px-4 py-3 font-normal text-ink outline-none focus:ring-2 focus:ring-lime" name="name" autoComplete="name"
               required minLength={2} maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />
           </label>
-          {me && (
+          {me && !claimed && (
             <label className="flex items-center gap-2 text-sm">
               <input type="checkbox" checked={link} onChange={(e) => setLink(e.target.checked)} />
               Collega il risultato al profilo di {me.name || me.email}

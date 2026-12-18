@@ -1,9 +1,13 @@
-// Piano: 'standard' | 'platform' | 'platform_pack' (vedi shared/types.ts)
+// Supabase conserva i codici storici. L'API espone solo Standard e Pro.
+const pro = { video: true, catalog: true };
 export const PLANS = {
   standard: { video: false, catalog: false },
-  platform: { video: true, catalog: false },
-  platform_pack: { video: true, catalog: true },
+  pro, platform: pro, platform_pack: pro,
 };
+
+export function publicCompany(company) {
+  return { ...company, plan: company.plan === 'standard' ? 'standard' : 'pro' };
+}
 
 // Tipi di domanda ammessi dal piano.
 export function allowedQuestionTypes(plan) {

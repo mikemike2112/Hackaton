@@ -21,13 +21,17 @@ const fmtDate = (iso: string) => new Date(iso).toLocaleDateString('it-IT', { day
 
 export default function Certificate() {
   const { code = '' } = useParams()
+  return <CertificateView key={code} code={code} />
+}
+
+function CertificateView({ code }: { code: string }) {
   const [cert, setCert] = useState<Cert | null>(null)
   const [error, setError] = useState(false)
 
   useEffect(() => {
-    setCert(null)
-    setError(false)
-    getCertificate(code).then(setCert).catch(() => setError(true))
+    let live = true
+    getCertificate(code).then(value => { if (live) setCert(value) }).catch(() => { if (live) setError(true) })
+    return () => { live = false }
   }, [code])
 
   if (error) return <p className="cert-msg">Certificato non trovato o non valido</p>
@@ -97,9 +101,7 @@ export default function Certificate() {
               {cert.co2_g !== null && (
                 <span className="cert-green">
                   <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5" fill="#b8913a" /></svg>
-                  {cert.co2_g === 0
-                    ? 'Prova erogata al 100% con energia solare · 0 g CO₂'
-                    : `Impronta della prova: ${cert.co2_g} g CO₂`}
+                  Emissioni stimate nella simulazione · {cert.co2_g} g CO₂
                 </span>
               )}
             </div>

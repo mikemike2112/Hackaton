@@ -1,8 +1,8 @@
 import { useState, type ReactNode } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { Avatar } from '../../components/app/ui'
 import { supabase } from '../../lib/supabase'
-import { useApp } from './AppLayout'
+import { useApp } from './useApp'
 
 function Big({ title, color, h, chip, children, disabled }: { title: string; color: string; h: number; chip?: ReactNode; children?: ReactNode; disabled?: boolean }) {
   const dark = color === 'bg-brand' // design: testo e freccia bianchi sul blu, neri sul lime
@@ -19,7 +19,7 @@ function Big({ title, color, h, chip, children, disabled }: { title: string; col
 }
 
 export default function Profilo() {
-  const { boosts, jobs, profile } = useApp()
+  const { boosts, jobs, profile, companySession } = useApp()
   const nav = useNavigate()
   const [confirm, setConfirm] = useState(false)
   const [notice, setNotice] = useState('')
@@ -37,11 +37,11 @@ export default function Profilo() {
       </div>
       <div className="space-y-3 md:row-span-2">
         <Big title="Curriculum" color="bg-brand" h={45} chip={<span>presto</span>} disabled />
-        <Big title="Boosts" color="bg-lime" h={92} chip={<><img src="/figma/nav-boosts.png" alt="" className="h-4 w-auto" />{boosts.length}</>} />
-        <Big title="Colloqui" color="bg-brand" h={92} chip={<><img src="/figma/nav-colloqui.png" alt="" className="h-4" />{colloqui}</>} />
+        <Link className="block" to="/app/boosts"><Big title="Boosts" color="bg-lime" h={92} chip={<><img src="/figma/nav-boosts.png" alt="" className="h-4 w-auto" />{boosts.length}</>} /></Link>
+        <Link className="block" to="/app/colloqui"><Big title="Colloqui" color="bg-brand" h={92} chip={<><img src="/figma/nav-colloqui.png" alt="" className="h-4" />{colloqui}</>} /></Link>
         <div className="overflow-hidden rounded-[17px] bg-lime shadow-[0_4px_3.5px_#00000036]">
           <div className="flex items-center justify-between px-5 py-4">
-            <span className="display text-[28px] text-ink">Posizione</span>
+            <span className="display text-[28px] text-ink">Posizione demo</span>
             <span className="flex items-center gap-2"><span className="flex items-center gap-1 rounded-full bg-white/80 px-3 py-1 text-sm font-semibold text-ink"><img src="/figma/pin.png" alt="" className="h-4" />40 km</span><img src="/figma/arrow.png" alt="" className="h-8" /></span>
           </div>
           <img src="/figma/map.png" alt="Mappa" className="h-28 w-full rounded-b-[17px] object-cover md:h-56" />
@@ -57,7 +57,9 @@ export default function Profilo() {
           setNotice(error?.message ?? 'Apri il link ricevuto via email per recuperare i certificati precedenti.')
         }}>Recupera certificati precedenti via email</button>
       </div>}
-      {confirm ? (
+      {!profile && !companySession ? (
+        <Link className="block rounded-full bg-lime p-3 text-center font-bold text-ink" to="/app">Accedi o registrati</Link>
+      ) : confirm ? (
         <div role="alertdialog" className="space-y-2 rounded-2xl bg-white p-4 text-ink">
           <p className="text-sm">Vuoi uscire su questo dispositivo? I tuoi Boost resteranno nel profilo.</p>
           <div className="flex gap-2">

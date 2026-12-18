@@ -36,7 +36,7 @@ export const health = () => call<{ ok: true }>('GET', '/health')
 export const createCompany = (b: { name: string; vat: string; ateco: string; plan: Plan }) =>
   call<Company>('POST', '/companies', b)
 export const getMyCompany = () => call<Company>('GET', '/companies/me')
-// pagamento simulato: passa al piano Platform + Pack
+// pagamento simulato: passa al piano Pro
 export const upgradePlan = () => call<Company>('POST', '/companies/me/upgrade')
 
 export const listTests = () => call<Test[]>('GET', '/tests')
@@ -68,7 +68,7 @@ export const getCandidateTest = (token: string) =>
   call<CandidateTest>('GET', `/attempts/${token}`)
 // link: collega il risultato al profilo candidato loggato (solo se richiesto esplicitamente)
 export const startAttempt = (token: string, name: string, link = false) =>
-  call<{ started_at: string; deadline: string }>('POST', `/attempts/${token}/start`, { name, link })
+  call<{ started_at: string; deadline: string; linked: boolean }>('POST', `/attempts/${token}/start`, { name, link })
 // collega al profilo loggato un test anonimo superato (il token è la prova)
 export const claimAttempt = (token: string) =>
   call<{ ok: true }>('POST', `/attempts/${token}/claim`)

@@ -1,3 +1,4 @@
+import { planLabel } from '../lib/pricing'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import type { Company, Position, Test } from '../../../shared/types'
 import { buyCatalogTest, createPosition, deleteTest, getMyCompany, listPositions, listTests, upgradePlan } from '../api/client'
@@ -10,7 +11,7 @@ const button = 'rounded bg-green-700 px-4 py-2 font-semibold text-white hover:bg
 const input = 'rounded border border-green-300 px-3 py-2'
 const card = 'rounded-lg border border-green-200 bg-panel p-4'
 
-const PLAN_LABEL = { standard: 'Standard', platform: 'Platform', platform_pack: 'Platform + Pack' }
+
 
 export default function Dashboard() {
   const [company, setCompany] = useState<Company | null>(null)
@@ -27,10 +28,9 @@ export default function Dashboard() {
 
   const catalog = tests.filter((t) => t.company_id === null)
   const own = tests.filter((t) => t.company_id !== null)
-  // test creati dall'azienda (non copie del catalogo). ponytail: copia riconosciuta dal titolo come D20 → source_id nei tipi condivisi
-  const custom = own.filter((o) => !catalog.some((c) => c.title === o.title))
+  const custom = own.filter((o) => !o.source_id)
   const boostChoices = [...catalog, ...custom]
-  const canBuy = company?.plan === 'platform_pack'
+  const canBuy = company?.plan === 'pro'
 
   const act = async (key: string, fn: () => Promise<void>) => {
     setError('')
@@ -91,7 +91,7 @@ export default function Dashboard() {
       <header className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h1 className="text-2xl font-bold text-leaf">{company?.name ?? 'Dashboard'}</h1>
-          {company && <p className="text-sm text-green-900/70">Piano {PLAN_LABEL[company.plan]} · ATECO {company.ateco}</p>}
+          {company && <p className="text-sm text-green-900/70">Piano {planLabel(company.plan)} · ATECO {company.ateco}</p>}
         </div>
         <div className="flex items-center gap-3">
           <ThemeToggle />
@@ -126,7 +126,7 @@ export default function Dashboard() {
           )}
           <button className={button} disabled={busy === 'position' || !own.length}>Crea</button>
         </form>
-        {!own.length && <p className="text-sm text-green-900/60">Non hai ancora test: creane uno qui sotto («I tuoi test») o acquista un pacchetto dal catalogo.</p>}
+        {!own.length && <p className="text-sm text-green-900/60">Non hai ancora test: creane uno qui sotto («I tuoi test») o usa un modello del catalogo Pro.</p>}
         {positions.length === 0 && <p className="text-sm text-green-900/60">Nessuna posizione.</p>}
         <div className="space-y-2">
           {positions.map((p) => <PositionCard key={p.id} position={p} test={tests.find((t) => t.id === p.test_id)} catalog={catalog} />)}
@@ -174,18 +174,17 @@ export default function Dashboard() {
 
       {/* Catalogo */}
       <section className={`${card} space-y-3`}>
-        <h2 className="text-lg font-semibold">Catalogo pacchetti green jobs</h2>
+        <h2 className="text-lg font-semibold">Modelli del catalogo Pro</h2>
         {!canBuy && company && (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-300 bg-amber-50 p-3">
-            <p className="text-sm text-amber-800">L'acquisto dei pacchetti richiede il piano Platform + Pack (hai {PLAN_LABEL[company.plan]}).</p>
-            <button className={button} onClick={() => { setError(''); upgradeDialog.current?.showModal() }}>Passa a Platform + Pack</button>
+            <p className="text-sm text-amber-800">Il catalogo richiede il piano Pro (hai {planLabel(company.plan)}).</p>
+            <button className={button} onClick={() => { setError(''); upgradeDialog.current?.showModal() }}>Passa a Pro</button>
           </div>
         )}
         {catalog.length === 0 && <p className="text-sm text-green-900/60">Catalogo vuoto.</p>}
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {catalog.map((t) => {
-            // D20: il backend non blocca il doppio acquisto → controllo per titolo
-            const bought = own.some((o) => o.title === t.title)
+            const bought = own.some((o) => o.source_id === t.id)
             return (
               <article key={t.id} className="flex flex-col justify-between gap-3 rounded-lg border border-green-200 p-3">
                 <div>
@@ -195,9 +194,9 @@ export default function Dashboard() {
                   </p>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-lg font-bold">{t.price != null ? `${t.price} €` : ''}</span>
+                  <span className="text-lg font-bold">Modello Pro</span>
                   <button className={button} disabled={bought || !canBuy || busy === `buy-${t.id}`} onClick={() => onBuy(t)}>
-                    {bought ? 'Già acquistato' : 'Acquista'}
+                    {bought ? 'Già aggiunto' : 'Aggiungi'}
                   </button>
                 </div>
               </article>
@@ -208,13 +207,13 @@ export default function Dashboard() {
       <dialog ref={upgradeDialog} aria-labelledby="upgrade-title"
         className="m-auto w-[min(92vw,28rem)] rounded-xl border border-green-200 bg-panel p-0 shadow-xl backdrop:bg-black/50">
         <div className="space-y-4 p-6">
-          <h2 id="upgrade-title" className="text-xl font-bold text-leaf">Passa a Platform + Pack</h2>
+          <h2 id="upgrade-title" className="text-xl font-bold text-leaf">Passa a {planLabel('pro')}</h2>
           <ul className="list-disc space-y-1 pl-5 text-sm">
-            <li>Sblocca l'acquisto dei pacchetti del catalogo green jobs.</li>
-            <li>Mantieni test video e builder del piano Platform.</li>
+            <li>Usa i modelli del catalogo per creare test aziendali.</li>
+            <li>Crea anche test con video.</li>
           </ul>
           <p className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-800">
-            Pagamento simulato: nella demo non viene addebitato nulla.
+            Prezzi IVA esclusa. Nella demo il pagamento è simulato.
           </p>
           {error && <p role="alert" className="text-sm text-danger">{error}</p>}
           <div className="flex justify-end gap-2">

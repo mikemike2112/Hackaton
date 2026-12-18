@@ -27,6 +27,7 @@ export default function RequireAuth({ children, admin = false }: { children: Rea
   }, [admin])
 
   if (state === 'loading') return <p className="p-8 text-green-900/70">Caricamento…</p>
-  if (state === 'denied') return <Navigate to="/login" replace />
+  // admin → login admin; azienda non attiva o senza sessione → /azienda (che rimanda ad /app se serve l'accesso)
+  if (state === 'denied') return <Navigate to={admin ? '/login' : '/azienda'} replace />
   return children
 }

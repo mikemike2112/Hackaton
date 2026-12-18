@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { PLANS } from '../config/plans.js';
+import { PLANS, publicCompany } from '../config/plans.js';
 import { screenAteco } from '../config/ateco.js';
 import { supabase } from '../lib/supabase.js';
 import { requireAuth } from '../middleware/auth.js';
@@ -28,7 +28,7 @@ r.post('/companies', requireAuth, async (req, res) => {
     name: name.trim(),
     vat: vat.trim(),
     ateco: ateco.trim(),
-    plan,
+    plan: plan === 'standard' ? plan : 'platform_pack',
     status,
     reject_reason: status === 'rejected' ? reason : null,
   }).select().single();
@@ -43,9 +43,9 @@ r.post('/companies', requireAuth, async (req, res) => {
     return res.status(500).json({ error: 'Errore database' });
   }
   if (status === 'rejected') {
-    return res.status(403).json({ error: `Iscrizione rifiutata: ${reason}`, reject_reason: reason, company: data });
+    return res.status(403).json({ error: `Iscrizione rifiutata: ${reason}`, reject_reason: reason, company: publicCompany(data) });
   }
-  res.status(201).json(data);
+  res.status(201).json(publicCompany(data));
 });
 
 r.get('/companies/me', requireAuth, async (req, res) => {
@@ -55,20 +55,20 @@ r.get('/companies/me', requireAuth, async (req, res) => {
     return res.status(500).json({ error: 'Errore database' });
   }
   if (!data) return res.status(404).json({ error: 'Azienda non registrata' });
-  res.json(data);
+  res.json(publicCompany(data));
 });
 
-// Passaggio al piano Platform + Pack (sblocca il catalogo). Solo aziende approvate.
+// Passaggio al piano Pro (sblocca il catalogo). Solo aziende approvate.
 // ponytail: pagamento simulato, nessun downgrade → integrazione pagamenti + PATCH del piano
 r.post('/companies/me/upgrade', requireAuth, requireActiveCompany, async (req, res) => {
-  if (req.company.plan === 'platform_pack') return res.status(409).json({ error: 'Hai già il piano Platform + Pack' });
+  if (PLANS[req.company.plan].catalog) return res.status(409).json({ error: 'Hai già il piano Pro' });
   const { data, error } = await supabase().from('companies').update({ plan: 'platform_pack' })
     .eq('id', req.company.id).select().single();
   if (error) {
     console.error('[companies] upgrade', error);
     return res.status(500).json({ error: 'Errore database' });
   }
-  res.json(data);
+  res.json(publicCompany(data));
 });
 
 export default r;

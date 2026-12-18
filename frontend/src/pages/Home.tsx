@@ -1,6 +1,7 @@
+import { currentYear, dailyAdMinimum, planLabel, rates } from '../lib/pricing'
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { FutureBanner } from '../components/app/ui'
+import { FutureBanner } from '../components/app/FutureBanner'
 import ThemeToggle from '../components/ThemeToggle'
 
 const Sec = ({ id, title, children, tone = 'dark' }: { id: string; title: string; children: ReactNode; tone?: 'dark' | 'light' }) => (
@@ -24,6 +25,8 @@ const DOCENTI = ['Prof.ssa Elisabetta Zingaretti', 'Prof. Matteo Arcangeli', 'Pr
 // Landing della startup. Mantiene l'ingresso candidato col link/codice d'invito (→ /t/:token).
 export default function Home() {
   const navigate = useNavigate()
+  const [year, setYear] = useState<keyof typeof rates>(currentYear)
+  const prices = rates[year]
   const [error, setError] = useState('')
   const [cert, setCert] = useState('')
 
@@ -52,8 +55,8 @@ export default function Home() {
           <div className="flex items-center gap-1 sm:gap-2">
             <ThemeToggle />
             <Link to="/app" className="rounded-full bg-brand px-2.5 py-2 text-sm sm:px-6 sm:py-3 sm:text-base xl:text-lg font-bold text-white">Candidati</Link>
-            <Link to="/login" className="rounded-full bg-lime px-2.5 py-2 text-sm font-bold text-ink sm:px-5 sm:py-3 sm:text-base xl:text-lg">Accedi</Link>
-            <Link to="/login?mode=signup" className="hidden sm:inline-block rounded-full border border-current px-2.5 py-2 text-sm sm:px-6 sm:py-3 sm:text-base xl:text-lg font-bold">Aziende</Link>
+            {/* aziende: accesso e registrazione in /app (scelta Candidato/Azienda) */}
+            <Link to="/app?tipo=azienda" className="rounded-full bg-lime px-2.5 py-2 text-sm font-bold text-ink sm:px-6 sm:py-3 sm:text-base xl:text-lg">Aziende</Link>
           </div>
         </nav>
       </header>
@@ -66,9 +69,9 @@ export default function Home() {
             <span className="lg:block">Le competenze</span> <span className="lg:block">si&nbsp;dimostrano,</span> <span className="lg:block">non si&nbsp;dichiarano.</span>
           </h1>
           <div className="space-y-6">
-            <p className="max-w-3xl text-xl font-light leading-relaxed text-fg/85 sm:text-2xl">Test pratici e a tempo per selezionare il personale in ogni settore, su server alimentati dal sole. Chi li supera ottiene un Boost: un certificato che vale anche presso altre aziende.</p>
+            <p className="max-w-3xl text-xl font-light leading-relaxed text-fg/85 sm:text-2xl">Test pratici e a tempo per selezionare il personale in diversi settori. Chi li supera ottiene un Boost: un certificato che vale anche presso altre aziende.</p>
             <div className="flex flex-wrap gap-3">
-              <Link to="/login" className="display-med rounded-full bg-lime px-8 py-4 text-lg text-ink sm:px-10 sm:py-5 sm:text-xl">Sono un'azienda</Link>
+              <Link to="/app?tipo=azienda" className="display-med rounded-full bg-lime px-8 py-4 text-lg text-ink sm:px-10 sm:py-5 sm:text-xl">Sono un'azienda</Link>
               <Link to="/app" className="display-med rounded-full bg-brand px-8 py-4 text-lg text-white sm:px-10 sm:py-5 sm:text-xl">Sono un candidato</Link>
             </div>
             <form onSubmit={onInvite} className="max-w-xl space-y-2">
@@ -109,19 +112,19 @@ export default function Home() {
 
         <Sec id="video" title="Ferma il video sull'errore">
           <div className="grid items-center gap-6 md:grid-cols-2">
-            <p className="text-xl font-light text-fg/85">Il candidato guarda un video di lavoro vero, un montaggio o un esercizio, e mette in pausa nell’istante in cui vede l’errore. Se è entro 1,5 secondi dal momento giusto, la risposta è corretta. Una prova pratica che nessun CV può simulare.</p>
+            <p className="text-xl font-light text-fg/85">Il candidato guarda un video di lavoro vero, un montaggio o un esercizio, e mette in pausa nell’istante in cui vede l’errore. La tolleranza è configurabile per ogni domanda. Una prova pratica che nessun CV può simulare.</p>
             <div className="rounded-[20px] bg-glass p-5 backdrop-blur">
-              <div className="flex h-32 items-center justify-center rounded-xl bg-black/50 text-sm text-white/60">▶ video di montaggio</div>
+              <div className="flex h-32 items-center justify-center rounded-xl bg-black/50 text-sm text-white/60">Esempio di prova video</div>
               <div className="relative mt-4 h-2 rounded-full bg-fg/20"><span className="absolute left-[62%] top-1/2 h-5 w-5 -translate-y-1/2 rounded-full bg-lime" /></div>
               <p className="mt-3 text-center text-sm font-semibold">Errore qui!</p>
             </div>
           </div>
         </Sec>
 
-        <Sec id="boosts" title="Boosts: lo superi una volta, lo usi ovunque">
+        <Sec id="boosts" title="Un Boost per più candidature">
           <div className="grid items-center gap-6 md:grid-cols-2">
             <div className="space-y-3 text-xl font-light text-fg/85">
-              <p>Superato il test, ricevi un certificato con codice. Il codice è il tuo portafoglio: niente account da creare.</p>
+              <p>Superato il test, ricevi un certificato con codice. Puoi verificarlo senza account. Accedi al profilo candidato per conservare i Boost e richiedere colloqui.</p>
               <p>Altre aziende possono accettare il tuo Boost come requisito: ti candidi al colloquio con un tocco, senza rifare il test.</p>
               <Link to="/app" className="display-med inline-block rounded-full bg-lime px-6 py-3 text-ink">Apri l’app candidato</Link>
             </div>
@@ -129,26 +132,36 @@ export default function Home() {
           </div>
         </Sec>
 
-        <Sec id="green" title="Green, davvero">
+        <Sec id="green" title="Energia e sostenibilità">
           <div className="grid gap-4 md:grid-cols-3">
-            <Card title="Server a energia solare" accent>Fotovoltaico + batteria. SOLAR: col sole girano anche i lavori pesanti. ECO: a batteria, solo i test in corso. FAILOVER: batteria critica, il traffico passa su un cloud 100% rinnovabile.</Card>
-            <Card title="Clienti selezionati">All’iscrizione screening ESG su P.IVA e codice ATECO: i settori inquinanti sono rifiutati con motivo, i casi dubbi li valuta un admin.</Card>
-            <Card title="CO₂ per ogni test">Misuriamo energia e CO₂ di ogni tentativo e le mostriamo al cliente, con il badge «servito al X% dal sole».</Card>
+            <Card title="Simulazione energetica" accent>Il pannello simula un impianto fotovoltaico con batteria e mostra quando il sistema passerebbe alla rete.</Card>
+            <Card title="Selezione delle aziende">Lo screening ATECO blocca i settori esclusi. Un amministratore verifica le altre iscrizioni prima di attivarle.</Card>
+            <Card title="Stime per ogni test">Stimiamo il consumo dalla durata della prova e da una potenza media. La stima di CO₂ dipende dalla modalità energetica alla consegna.</Card>
           </div>
         </Sec>
 
-        <Sec id="pacchetti" title="Pacchetti pronti">
-          <div className="grid gap-4 md:grid-cols-2">
-            <Card title="Personal Trainer · 299 €">Video di esercizi, scelta multipla a 10 opzioni di cui una «Nessun errore».</Card>
-            <Card title="Installatore fotovoltaico · 349 €">Video di montaggio: riconosci gli errori di sicurezza e di cablaggio.</Card>
+        <Sec id="piani" title="Piani per le aziende">
+          <div className="flex flex-wrap items-center gap-3">
+            {([2027, 2028] as const).map(y => (
+              <button type="button" key={y} aria-pressed={year === y} onClick={() => setYear(y)}
+                className={`rounded-full px-5 py-2 font-semibold ${year === y ? 'bg-lime text-ink' : 'bg-glass'}`}>
+                {y === 2027 ? 'Lancio 2027' : 'Dal 2028'}
+              </button>
+            ))}
+            <span>Prezzi per azienda, IVA esclusa. Con il piano annuale paghi dieci mensilità.</span>
           </div>
-        </Sec>
-
-        <Sec id="piani" title="Piani">
-          <div className="grid gap-4 md:grid-cols-3">
-            <Card title="Standard · 45 €/mese">Quiz uguale per tutti i settori: domande a scelta multipla e vero/falso.</Card>
-            <Card title="Piattaforma · 139 €/mese" accent>Builder completo, domande con video e «ferma il video sull’errore».</Card>
-            <Card title="Piattaforma + pacchetti">139 €/mese + 299–349 € a pacchetto. Acquisti i nostri test pronti.</Card>
+          <div aria-live="polite" className="space-y-6">
+            <div className="grid gap-4 md:grid-cols-2">
+              <Card title={planLabel('standard', year)}>Crea test a tempo con domande a scelta multipla, vero o falso e immagini. Invita i candidati e confronta i risultati.</Card>
+              <Card title={planLabel('pro', year)} accent>Tutto il piano Standard, più il catalogo dei modelli e le prove video in cui il candidato individua il momento dell’errore.</Card>
+            </div>
+            {year === 2027 && <p>Promozione prevista nei primi sei mesi dal lancio. Le aziende che autorizzano la condivisione delle proprie domande per il catalogo potranno provare Standard gratis per un mese.</p>}
+            <h3 id="pacchetti" className="text-2xl font-semibold">Servizi aggiuntivi</h3>
+            <div className="grid gap-4 md:grid-cols-3">
+              <Card title="Selezione su misura">{prices.custom} € una tantum per un pacchetto progettato per la tua azienda.</Card>
+              <Card title="Aggiornamento pacchetto">{prices.update} € per ogni intervento richiesto.</Card>
+              <Card title="Pubblicità in app">A consumo, a partire da {dailyAdMinimum} € al giorno. Il costo varia in base alla durata e al pubblico stimato.</Card>
+            </div>
           </div>
         </Sec>
 
@@ -172,7 +185,7 @@ export default function Home() {
             </div>
           </form>
           <nav aria-label="Link" className="flex gap-6 text-base">
-            <Link to="/login" className="hover:text-brand dark:hover:text-lime">Area aziende</Link>
+            <Link to="/app?tipo=azienda" className="hover:text-brand dark:hover:text-lime">Area aziende</Link>
             <Link to="/app" className="hover:text-brand dark:hover:text-lime">App candidato</Link>
           </nav>
           <p className="display text-sm">CLAUDERS</p>

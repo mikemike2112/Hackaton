@@ -61,7 +61,7 @@ async function run(n) {
     // 1. Iscrizione: una accettata, una inquinante rifiutata
     const a = await user('fit'), b = await user('fossile'), c = await user('altra');
     energyTok = a.token;
-    let r = await api(a.token, 'POST', '/companies', { name: `${tag} Fit`, vat: vat(), ateco: '93.13', plan: 'platform_pack' });
+    let r = await api(a.token, 'POST', '/companies', { name: `${tag} Fit`, vat: vat(), ateco: '93.13', plan: 'pro' });
     ok(r.status === 201 && r.data.status === 'pending_review', `1. azienda green iscritta, in revisione (${r.status} ${r.data?.status})`);
     r = await api(a.token, 'POST', '/positions', { title: 'x', test_id: 'x' });
     ok(r.status === 403, `   in revisione non usa i servizi → 403 (${r.status})`);
@@ -243,7 +243,7 @@ async function run(n) {
     await api(null, 'PATCH', `/attempts/${tok.lento}/answers`, { question_id: copy.questions[3].id, answer: { v: rightAnswer(copy.questions[3]), ms: 900 } });
     const { error: eUpd } = await svc.from('attempts').update({ deadline: new Date(Date.now() - 1000).toISOString() }).eq('token', tok.lento);
     if (eUpd) throw eUpd;
-    r = await api(null, 'PATCH', `/attempts/${tok.lento}/answers`, { question_id: copy.questions[4].id, answer: { v: 1, ms: 900 } });
+    r = await api(null, 'PATCH', `/attempts/${tok.lento}/answers`, { question_id: copy.questions[4].id, answer: { v: rightAnswer(copy.questions[4]), ms: 900 } });
     ok(r.status === 409, `1.3 risposta dopo la deadline → 409 (${r.status})`);
     r = await api(null, 'GET', `/attempts/${tok.lento}`);
     ok(r.status === 200 && r.data.submitted_at && r.data.passed === false, '1.3 test scaduto chiuso da solo, non superato');
@@ -278,7 +278,7 @@ async function run(n) {
     r = await api(c.token, 'POST', `/catalog/${pt.id}/buy`);
     ok(r.status === 403, `   piano standard non compra dal catalogo → 403 (${r.status})`);
     r = await api(c.token, 'POST', '/companies/me/upgrade');
-    ok(r.status === 200 && r.data.plan === 'platform_pack', `   passaggio a Platform + Pack (${r.status} ${r.data?.plan})`);
+    ok(r.status === 200 && r.data.plan === 'pro', `   passaggio a Pro (${r.status} ${r.data?.plan})`);
     r = await api(c.token, 'POST', '/companies/me/upgrade');
     ok(r.status === 409, `   secondo passaggio → 409 (${r.status})`);
     r = await api(c.token, 'POST', `/catalog/${pt.id}/buy`);

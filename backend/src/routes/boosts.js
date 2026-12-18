@@ -1,5 +1,7 @@
+import { allPages, inBatches } from '../lib/pages.js';
+import { demoPositions, openings, isDemoTest } from '../config/openings.js';
 import { randomBytes } from 'node:crypto';
-import { interactiveCompany, withDemoJobs } from '../config/demoCompanies.js';
+import { companies, interactiveCompany, withDemoJobs } from '../config/demoCompanies.js';
 import { Router } from 'express';
 import { supabase } from '../lib/supabase.js';
 import { optionalAuth, requireAuth } from '../middleware/auth.js';
@@ -22,30 +24,26 @@ const fail = (res, where) => (e) => {
 async function resolveBoosts(user, code) {
   if (!user) return [];
   const db = supabase();
-  const query = db.from('attempts')
-    .select('cert_code, candidate_name, score, submitted_at, position_id').eq('candidate_id', user.id)
-    .not('cert_code', 'is', null).not('submitted_at', 'is', null);
-  const att = must(await (code ? query.eq('cert_code', code) : query));
-  if (!att.length) return [];
-  const pos = must(await db.from('positions').select('id, test_id, company_id').in('id', att.map((a) => a.position_id)));
-  const tests = must(await db.from('tests').select('id, title, sector, pass_score, source_id').in('id', pos.map((p) => p.test_id)));
-  const srcIds = [...new Set(tests.map((t) => t.source_id).filter(Boolean))];
-  const [src, comps] = await Promise.all([
-    srcIds.length ? db.from('tests').select('id, title, sector').in('id', srcIds).then(must) : [],
-    db.from('companies').select('id, name').in('id', pos.map((p) => p.company_id)).then(must),
-  ]);
+  const att = await allPages(() => {
+    const query = db.from('attempts')
+      .select('cert_code,candidate_name,score,submitted_at,positions(companies(name),tests(id,title,sector,pass_score,source_id))')
+      .eq('candidate_id', user.id).not('cert_code', 'is', null).not('submitted_at', 'is', null).order('id');
+    return code ? query.eq('cert_code', code) : query;
+  });
+  const ids = [...new Set(att.map(a => a.positions?.tests?.source_id).filter(Boolean))];
+  const sources = await inBatches(ids, batch => db.from('tests').select('id,title,sector').in('id', batch).then(must));
+  const bySource = new Map(sources.map(t => [t.id, t]));
   const out = [];
   for (const a of att) {
-    const p = pos.find((x) => x.id === a.position_id);
-    const t = tests.find((x) => x.id === p?.test_id);
+    const t = a.positions?.tests;
     if (!t || a.score === null || a.score < t.pass_score) continue;
-    const s = src.find((x) => x.id === t.source_id); // pacchetto di catalogo d'origine
+    const s = bySource.get(t.source_id);
     out.push({
       code: a.cert_code,
       boost_id: t.source_id ?? t.id,
       title: s?.title ?? t.title,
       sector: s?.sector ?? t.sector,
-      company_name: comps.find((c) => c.id === p.company_id)?.name ?? '',
+      company_name: a.positions.companies?.name ?? '',
       candidate_name: a.candidate_name,
       score: a.score,
       issued_at: a.submitted_at,
@@ -85,35 +83,45 @@ r.get('/boosts', requireAuth, async (req, res) => {
 r.get('/jobs', optionalAuth, async (req, res) => {
   try {
     const db = supabase();
-    const boosts = await resolveBoosts(req.user);
-    const comps = must(await db.from('companies').select('id, name, vat, positions(count)').eq('status', 'active'));
-    if (!comps.length) return res.json([]);
-    const pos = must(await db.from('positions').select('id, title, company_id, test_id, city, requirements, accepted_boosts')
-      .in('company_id', comps.map((c) => c.id)).order('created_at', { ascending: false }).limit(50));
-    const ids = [...new Set(pos.flatMap((p) => p.accepted_boosts ?? []))];
-    const [cat, tests, reqs] = await Promise.all([
-      ids.length ? db.from('tests').select('id, title').in('id', ids).then(must) : [],
-      pos.length ? db.from('tests').select('id, sector').in('id', pos.map((p) => p.test_id)).then(must) : [],
-      boosts.length && pos.length
-        ? db.from('interview_requests').select('position_id, cert_code, status')
-          .in('position_id', pos.map((p) => p.id)).in('cert_code', boosts.map((b) => b.code)).then(must)
-        : [],
+    const [boosts, demos, pos] = await Promise.all([
+      resolveBoosts(req.user),
+      db.from('companies').select('id,name,vat,positions(count)').eq('status', 'active')
+        .in('vat', [...companies, interactiveCompany].map(c => c.vat)).then(must),
+      allPages(() => db.from('positions')
+        .select('id,title,company_id,test_id,city,requirements,accepted_boosts,companies!inner(name),tests(sector)')
+        .eq('companies.status', 'active').order('created_at', { ascending: false }).order('id')),
     ]);
+    const byCompany = new Map(pos.map(p => [p.company_id, p.companies]));
+    for (const demo of demos) byCompany.set(demo.id, demo);
+    const sectors = new Map(pos.map(p => [p.test_id, p.tests?.sector]));
+    for (const offer of demoPositions(demos, pos)) if (!pos.some(p => p.id === offer.id)) pos.push(offer);
+    const ids = [...new Set(pos.flatMap(p => p.accepted_boosts ?? []))];
+    const [cat, reqs] = await Promise.all([
+      inBatches(ids, batch => db.from('tests').select('id,title').in('id', batch).then(must)),
+      inBatches(boosts.map(b => b.code), batch => allPages(() => db.from('interview_requests')
+        .select('position_id,status').in('cert_code', batch).order('id'))),
+    ]);
+    const titles = new Map(cat.map(t => [t.id, t.title]));
+    const statuses = new Map(reqs.map(r => [r.position_id, r.status]));
     const jobs = pos.map((p) => {
+      const opening = openings.find(o => o.id === p.id);
       const acc = p.accepted_boosts ?? [];
       return {
         id: p.id,
+        ...(isDemoTest(byCompany.get(p.company_id), p) && { testOnly: true }),
+        ...(opening && { opening: { brand: opening.brand, logo: opening.logo } }),
         title: p.title,
-        company_name: comps.find((c) => c.id === p.company_id)?.name ?? '',
-        sector: tests.find((t) => t.id === p.test_id)?.sector ?? null,
+        company_name: byCompany.get(p.company_id)?.name ?? '',
+        sector: sectors.get(p.test_id) ?? null,
         city: p.city,
         requirements: p.requirements,
-        accepted_boosts: acc.map((id) => ({ id, title: cat.find((t) => t.id === id)?.title ?? '' })),
+        accepted_boosts: acc.map((id) => ({ id, title: titles.get(id) ?? '' })),
         matching_codes: boosts.filter((b) => acc.includes(b.boost_id)).map((b) => b.code),
-        request_status: reqs.find((x) => x.position_id === p.id)?.status ?? null,
+        request_status: statuses.get(p.id) ?? null,
       };
     });
-    res.json(withDemoJobs(jobs, comps));
+    const regular = withDemoJobs(jobs.filter(j => !j.opening), demos);
+    res.json([...regular, ...jobs.filter(j => j.opening)]);
   } catch (e) {
     fail(res, 'jobs')(e);
   }
@@ -123,7 +131,7 @@ r.get('/jobs', optionalAuth, async (req, res) => {
 // Solo per le posizioni dell'azienda demo interattiva: ogni chiamata crea un tentativo anonimo (24 h).
 r.post('/jobs/:id/demo', async (req, res) => {
   try {
-    if (!UUID.test(req.params.id)) return res.status(404).json({ error: 'Posizione non trovata' });
+    if (!UUID.test(req.params.id) || openings.some(o => o.id === req.params.id)) return res.status(404).json({ error: 'Posizione non trovata' });
     const db = supabase();
     const pos = must(await db.from('positions').select('id, companies!inner(name, status)').eq('id', req.params.id).maybeSingle());
     if (!pos || pos.companies.name !== interactiveCompany.name || pos.companies.status !== 'active') {
@@ -145,7 +153,7 @@ r.post('/jobs/:id/apply', requireAuth, async (req, res) => {
     if (!profile) return res.status(403).json({error: 'Profilo candidato richiesto'});
     const name = profile.full_name;
     const email = req.user.email;
-    if (!UUID.test(req.params.id)) return res.status(404).json({ error: 'Posizione non trovata' });
+    if (!UUID.test(req.params.id) || openings.some(o => o.id === req.params.id)) return res.status(404).json({ error: 'Posizione non trovata' });
     const nm = typeof name === 'string' ? name.trim() : '';
     if (nm.length < 2 || nm.length > 80) return res.status(400).json({ error: 'Nome e cognome obbligatori (2-80 caratteri)' });
     const em = typeof email === 'string' ? email.trim().toLowerCase() : '';
@@ -154,7 +162,15 @@ r.post('/jobs/:id/apply', requireAuth, async (req, res) => {
     const pos = must(await db.from('positions').select('id, company_id').eq('id', req.params.id).maybeSingle());
     const co = pos && must(await db.from('companies').select('status').eq('id', pos.company_id).single());
     if (!pos || co.status !== 'active') return res.status(404).json({ error: 'Posizione non trovata' });
-    // un tentativo per email e posizione. ponytail: il token non si restituisce (chi conosce l'email non ruba il test)
+    // Ripresa su un altro dispositivo solo per lo stesso account autenticato.
+    const [existing] = must(await db.from('attempts').select('token,started_at,expires_at')
+      .eq('position_id', pos.id).eq('candidate_id', req.user.id).order('expires_at', { ascending: false }).limit(1));
+    if (existing) {
+      if (!existing.started_at && Date.parse(existing.expires_at) < Date.now()) {
+        return res.status(410).json({ error: 'Invito scaduto. Richiedi un nuovo invito all’azienda.' });
+      }
+      return res.json({ token: existing.token });
+    }
     const old = must(await db.from('attempts').select('id').eq('position_id', pos.id).eq('email', em).limit(1));
     if (old.length) return res.status(409).json({ error: 'Hai già un test per questa posizione' });
     const token = randomBytes(24).toString('base64url');
@@ -180,18 +196,39 @@ r.post('/interview-requests', requireAuth, async (req, res) => {
     }
     const [boost] = await resolveBoosts(req.user, cert_code);
     if (!boost) return res.status(404).json({ error: 'Certificato non valido' });
-    const pos = must(await supabase().from('positions').select('*').eq('id', position_id).maybeSingle());
-    const co = pos && must(await supabase().from('companies').select('status').eq('id', pos.company_id).single());
+    const db = supabase();
+    const offer = openings.find(o => o.id === position_id);
+    let pos = must(await db.from('positions').select('*').eq('id', position_id).maybeSingle());
+    // Materializza solo la posizione richiesta, senza modificare i test o le posizioni esistenti.
+    if (!pos && offer) {
+      const company = must(await db.from('companies').select('id,name,vat')
+        .eq('vat', offer.company.vat).eq('name', offer.company.name).eq('status', 'active').maybeSingle());
+      if (!company) return res.status(404).json({ error: 'Azienda non disponibile' });
+      const sources = must(await db.from('positions').select('company_id,title,test_id,accepted_boosts')
+        .eq('company_id', company.id).eq('title', offer.source));
+      const row = demoPositions([company], sources).find(p => p.id === position_id);
+      if (!row?.accepted_boosts.includes(boost.boost_id)) return res.status(403).json({ error: 'Boost non idoneo' });
+      must(await db.from('positions').upsert(row, { onConflict: 'id', ignoreDuplicates: true }));
+      pos = must(await db.from('positions').select('*').eq('id', position_id).eq('company_id', company.id).single());
+    }
+    const co = pos && must(await db.from('companies').select('status,vat,name').eq('id', pos.company_id).single());
+    if (isDemoTest(co, pos)) {
+      return res.status(403).json({ error: 'Seleziona un’offerta di lavoro nella sezione Colloqui' });
+    }
     if (!pos || co.status !== 'active') return res.status(404).json({ error: 'Posizione non trovata' });
     if (!(pos.accepted_boosts ?? []).includes(boost.boost_id)) {
       return res.status(403).json({ error: 'Questo boost non è accettato per la posizione' });
     }
     const { data, error } = await supabase().from('interview_requests').insert({
       position_id, cert_code, candidate_name: boost.candidate_name, email: email.trim().toLowerCase(), message: message?.trim() || null,
-    }).select('id').single();
+    }).select('*').single();
     if (error?.code === '23505') return res.status(409).json({ error: 'Richiesta già inviata' });
     if (error) throw error;
-    res.status(201).json((await requestsOf([pos])).find((x) => x.id === data.id));
+    res.status(201).json({
+      id: data.id, position_id, position_title: pos.title, cert_code, boost_title: boost.title,
+      candidate_name: data.candidate_name, email: data.email, message: data.message,
+      status: data.status, created_at: data.created_at,
+    });
   } catch (e) {
     fail(res, 'interview-request')(e);
   }

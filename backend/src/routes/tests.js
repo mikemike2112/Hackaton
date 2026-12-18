@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { supabase } from '../lib/supabase.js';
-import { stripSolutions } from '../lib/questions.js';
+import { playableQuestions, stripSolutions } from '../lib/questions.js';
 import { disallowedTypes, normalizeTest, validateTest } from '../lib/validateTest.js';
 import { requireAuth } from '../middleware/auth.js';
 import { requireActiveCompany } from '../middleware/company.js';
@@ -15,7 +15,12 @@ r.get('/tests', requireAuth, async (req, res) => {
     console.error('[tests] list', error);
     return res.status(500).json({ error: 'Errore database' });
   }
-  res.json(data.map((t) => (t.company_id === null ? { ...t, questions: stripSolutions(t.questions) } : t)));
+  res.json(data.map(t => {
+    const questions = playableQuestions(t.questions);
+    return t.company_id === null
+      ? { ...t, price: null, questions: stripSolutions(questions) }
+      : { ...t, questions };
+  }));
 });
 
 const fail = (res, where) => (e) => {

@@ -39,13 +39,13 @@ export function Avatar({ name, size = 56 }: { name: string; size?: number }) {
   )
 }
 
-export const CATS = [
+const CATS = [
   { label: 'Ristorazione', img: 'cat-ristorazione.jpg', key: 'ristor' },
   { label: 'Elettricità', img: 'cat-elettricita.jpg', key: 'elettric' },
   { label: 'Sanità', img: 'cat-sanita.jpg', key: 'sanit' },
   { label: 'Informatica', img: 'cat-informatica.jpg', key: 'inform' },
   { label: 'Fitness', img: 'cat-5.jpg', key: 'fitness' },
-  { label: 'Energia', img: 'cat-6.jpg', key: 'energia' },
+  { label: 'Energia', img: 'cat-6.jpg', key: 'energi' },
 ]
 
 export function CategoryRow({ active, onPick }: { active: string; onPick: (key: string) => void }) {
@@ -62,7 +62,7 @@ export function CategoryRow({ active, onPick }: { active: string; onPick: (key: 
   )
 }
 
-export function jobPhoto(j: Job, i = 0) {
+function jobPhoto(j: Job, i = 0) {
   const t = `${j.title} ${j.sector ?? ''}`.toLowerCase()
   if (/camerier|sala|ristor/.test(t)) return 'job-cameriere.jpg'
   if (/cuoc|cucina|chef/.test(t)) return 'job-aiutocuoco.jpg'
@@ -73,21 +73,16 @@ export function jobPhoto(j: Job, i = 0) {
 
 const STATUS = { pending: 'Richiesta inviata', accepted: 'Accettata', declined: 'Rifiutata' }
 
-// tested = test già aperto da questo dispositivo (portafoglio): il pulsante lo riprende
-export function JobCard({ job, index, onApply, tested }: { job: Job; index: number; onApply: (j: Job) => void; tested?: boolean }) {
+export function JobCover({ job, index = 0 }: { job: Job; index?: number }) {
   const photo = job.photo ?? 0
   const cols = photo >= 12 ? 3 : 4
   const rows = photo >= 12 ? 2 : 3
   const tile = photo % 12
-  const ok = job.matching_codes.length > 0
-  const pct = ok ? 100 : 10 + ((job.id.length * 7 + index * 9) % 21)
-  const st = job.request_status
-  const nav = useNavigate()
-  const interactive = job.photo === -1
   return (
-    <article className="flex h-[322px] w-[137px] shrink-0 flex-col overflow-hidden rounded-[10px] bg-white shadow-[0_4px_4.5px_#00000057] md:h-[360px] md:w-auto">
-      <div className="relative h-[54%] shrink-0 md:h-[52%]">
-        {job.photo === -1 ? (
+    <>
+        {job.codeCover ? (
+          <div className="flex h-full items-center justify-center bg-slate-950 font-mono text-5xl font-bold text-lime" aria-hidden="true">&lt;/&gt;</div>
+        ) : job.photo === -1 ? (
           // senza foto (azienda del quiz interattivo): si riconosce subito
           <div className="flex h-full w-full items-center justify-center bg-lime p-3 text-center"><span className="display text-lg leading-tight text-ink">Quiz interattivo</span></div>
         ) : job.photo != null ? (
@@ -99,16 +94,56 @@ export function JobCard({ job, index, onApply, tested }: { job: Job; index: numb
             }} />
           </div>
         ) : <img src={IMG + jobPhoto(job, index)} alt="" className="h-full w-full object-cover shadow-[inset_0_-20px_20px_-10px_#0006]" loading="lazy" />}
-        {job.photo != null && <span className="absolute inset-x-0 bottom-0 bg-black/70 px-2 py-1 text-xs text-white">{job.company_name}</span>}
+    </>
+  )
+}
+
+// tested = test già aperto da questo dispositivo (portafoglio): il pulsante lo riprende
+export function JobCard({ job, index, onApply, tested }: { job: Job; index: number; onApply: (j: Job) => void; tested?: boolean }) {
+  const ok = job.matching_codes.length > 0
+  const st = job.request_status
+  const nav = useNavigate()
+  const interactive = job.photo === -1
+  if (job.opening) {
+    const { brand, logo } = job.opening
+    return (
+      <article className="flex w-[288px] shrink-0 flex-col overflow-hidden rounded-2xl bg-white text-ink shadow-lg md:w-auto">
+        <img src={`/marchi/${logo}.svg`} alt={brand} className="aspect-[5/3] w-full" />
+        <div className="flex flex-1 flex-col gap-2 p-4">
+          <div className="flex items-center justify-between gap-2 text-sm">
+            <span>{job.city}</span>
+            {ok && <strong className="rounded-full bg-lime px-3 py-1 text-xs">✓ Idoneo</strong>}
+          </div>
+          <h3 className="text-lg font-bold leading-tight">{job.title}</h3>
+          <p className="text-xs text-ink/70">{job.company_name}</p>
+          <p className="mb-2 text-sm"><b>Boost richiesto</b> · {job.accepted_boosts.map(b => b.title.replace(/^Demo · /, '')).join(' o ')}</p>
+          {ok ? (
+            <button type="button" disabled={!!st} onClick={() => onApply(job)}
+              className="mt-auto h-11 rounded-xl bg-brand font-bold text-white disabled:bg-ink/60">
+              {st ? STATUS[st] : 'Richiedi colloquio'}
+            </button>
+          ) : (
+            <button type="button" onClick={() => nav('/app#test')}
+              className="mt-auto h-11 rounded-xl border border-brand font-bold text-brand">Vai ai test</button>
+          )}
+        </div>
+      </article>
+    )
+  }
+  return (
+    <article className="flex h-[322px] w-[137px] shrink-0 flex-col overflow-hidden rounded-[10px] bg-white shadow-[0_4px_4.5px_#00000057] md:h-[360px] md:w-auto">
+      <div className="relative h-[54%] shrink-0 md:h-[52%]">
+        <JobCover job={job} index={index} />
+        {(job.photo != null || job.codeCover) && <span className="absolute inset-x-0 bottom-0 bg-black/70 px-2 py-1 text-xs text-white">{job.company_name}</span>}
       </div>
       <div className="flex flex-1 flex-col gap-0.5 p-2 text-ink md:gap-1 md:p-3">
         <div className="flex items-start gap-1">
           <h3 className="line-clamp-2 flex-1 text-[14px] font-semibold leading-tight md:text-base">{job.title}</h3>
-          <Ring pct={pct} size={22} />
+          {ok && !interactive && <span className="text-xs font-bold text-brand">Idoneo</span>}
         </div>
         <p className="line-clamp-2 text-xs font-light leading-snug md:text-sm"><b className="font-semibold">Richiede:</b> {job.requirements ?? job.accepted_boosts.map((b) => b.title).join(', ')}</p>
         <p className="flex items-center gap-1 text-[13px] font-light md:text-sm"><img src={IMG + 'pin.png'} alt="" className="h-3" />{job.city ?? '—'}</p>
-        <button type="button" onClick={() => job.preview ? window.alert('azienda di prova con nessun quiz configurato')
+        <button type="button" disabled={!!st && !interactive} onClick={() => job.preview ? window.alert('azienda di prova con nessun quiz configurato')
           : interactive ? playDemoQuiz(job.id).then((r) => nav(`/t/${r.token}`), (e: Error) => window.alert(e.message))
           : onApply(job)}
           className={`mt-auto h-7 rounded-[5px] md:h-9 text-[13px] font-bold ${job.preview ? 'border border-brand bg-transparent text-brand' : 'bg-brand text-white disabled:bg-brand/40'}`}>
@@ -119,17 +154,19 @@ export function JobCard({ job, index, onApply, tested }: { job: Job; index: numb
   )
 }
 
-export function dm(iso: string) {
+function dm(iso: string) {
   const d = new Date(iso)
   return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`
 }
 
-export function BoostCard({ boost }: { boost: Boost }) {
+export function BoostCard({ boost, job }: { boost: Boost; job?: Job }) {
   return (
     <div>
       <p className="display-reg mb-1 text-xl text-fg">{dm(boost.issued_at)}</p>
       <article className="flex h-[120px] overflow-hidden rounded-[20px] bg-white">
-        <img src={IMG + 'boost.png'} alt="" className="w-[36%] object-cover" />
+        <div className="w-[36%] shrink-0 overflow-hidden">
+          {job ? <JobCover job={job} /> : <div className="grid h-full place-items-center bg-brand text-xl font-bold text-white">{boost.score}%</div>}
+        </div>
         <div className="flex min-w-0 flex-1 flex-col p-3 text-ink">
           <div className="flex items-start gap-2">
             <div className="min-w-0 flex-1">
@@ -138,7 +175,6 @@ export function BoostCard({ boost }: { boost: Boost }) {
             </div>
             <div className="flex flex-col items-end text-xs">
               <span className="flex items-center gap-1"><img src={IMG + 'heart-dark.svg'} alt="" className="h-3" />{boost.score}%</span>
-              <span className="flex items-center gap-1"><img src={IMG + 'people.png'} alt="" className="h-3" />1</span>
             </div>
           </div>
           <a href={`/cert/${encodeURIComponent(boost.code)}`} className="mt-auto flex h-8 items-center justify-center gap-1 rounded-[9px] bg-lime text-sm font-bold text-ink">
@@ -169,13 +205,3 @@ export function Section({ title, light, children }: { title: string; light?: boo
 }
 
 export const input = 'w-full rounded-full bg-white shadow px-4 py-3 text-base text-ink outline-none placeholder:text-muted focus:ring-2 focus:ring-lime'
-
-// Banner "Il tuo futuro è la nostra impresa" (testo del design Figma) senza l'immagine originale, che conteneva un marchio reale
-export function FutureBanner({ wide }: { wide?: boolean }) {
-  return (
-    <div className={`relative flex aspect-[3/2] w-full items-end overflow-hidden rounded-[20px] bg-[url(/figma/wallpaper.jpg)] bg-cover bg-center p-6 shadow-lg ${wide ? 'md:aspect-[4/1]' : ''}`}>
-      <img src={`${IMG}nav-boosts.png`} alt="" className="absolute right-4 top-4 w-24 opacity-90 invert" />
-      <p className="display text-3xl leading-tight text-white sm:text-4xl">Il tuo futuro è la nostra impresa</p>
-    </div>
-  )
-}

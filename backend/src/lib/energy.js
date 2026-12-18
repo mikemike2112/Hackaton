@@ -52,7 +52,7 @@ export function getEnergyState(now = new Date()) {
 export function startCollector() {
   const tick = () => {
     try {
-      const { solar_share_pct, ...reading } = getEnergyState();
+      const { solar_share_pct: _share, ...reading } = getEnergyState();
       insertReading(reading);
     } catch (e) { console.error('[energy] collector', e); }
   };

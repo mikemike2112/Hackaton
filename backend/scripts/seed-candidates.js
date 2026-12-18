@@ -1,4 +1,5 @@
-﻿// Eseguire dopo seed-companies.js, con gli account Demo e il catalogo standard.
+import { demoPassword } from './demo-accounts.js';
+// Eseguire dopo seed-companies.js, con gli account Demo e il catalogo standard.
 import { randomBytes } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
@@ -51,7 +52,8 @@ for (const [i,first] of names.entries()) {
   const marker = 'candidates-v1';
   let user = users.get(email);
   if (user && user.app_metadata.clauders_seed !== marker) throw Error('Account estraneo al seed');
-  if (!user) user = must(await db.auth.admin.createUser({ email, password:randomBytes(32).toString('base64url'), email_confirm:true,
+  if (user) must(await db.auth.admin.updateUserById(user.id, { password: demoPassword() }));
+  else user = must(await db.auth.admin.createUser({ email, password:demoPassword(), email_confirm:true,
     user_metadata:{account_type:'candidate', full_name:candidate_name}, app_metadata:{clauders_seed:marker} })).user;
   const position_id = i < 3 ? fitness.id : positions[(i-3)%4];
   const {tests:test} = must(await db.from('positions').select('tests(questions,pass_score)').eq('id',position_id).single());

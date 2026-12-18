@@ -42,7 +42,7 @@ const fromQuestion = (q: Test['questions'][number]): Draft => ({
   ...(q.type === 'video_spot' && { correct_sec: q.correct_sec, tolerance: q.tolerance }),
 })
 
-// Builder dei test propri ("boost personalizzati"): domande a scelta multipla, vero/falso e, coi piani Platform, video.
+// Builder dei test propri ("boost personalizzati"): domande a scelta multipla, vero/falso e, con Pro, video.
 // Con `initial` modifica un test esistente.
 export default function TestBuilder({ plan, initial, onSaved, onCancel }: {
   plan: Plan; initial?: Test; onSaved: (t: Test) => void; onCancel?: () => void
@@ -135,7 +135,7 @@ export default function TestBuilder({ plan, initial, onSaved, onCancel }: {
           </label>
         </div>
       </div>
-      {!video && <p className="text-xs text-green-900/60">Con il piano Standard: scelta multipla e vero/falso, anche con immagine. Le domande video sono incluse nei piani Platform.</p>}
+      {!video && <p className="text-xs text-green-900/60">Con il piano Standard: scelta multipla e vero/falso, anche con immagine. Le domande video sono incluse nel piano Pro.</p>}
 
       <ol className="space-y-3">
         {qs.map((q, i) => {

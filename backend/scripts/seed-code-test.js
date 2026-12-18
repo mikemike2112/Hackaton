@@ -92,7 +92,7 @@ for (const [i, { file, code, q }] of items.entries()) {
   questions.push({ id: `code-${i + 1}`, media, ...q });
 }
 
-const test = { title: TITLE, sector: 'Informatica', price: 249, duration_sec: 600, pass_score: 60, questions };
+const test = { title: TITLE, sector: 'Informatica', price: 0, duration_sec: 600, pass_score: 60, questions };
 let catalog = must(await db.from('tests').select('id').is('company_id', null).eq('title', TITLE).maybeSingle());
 if (catalog) must(await db.from('tests').update(test).eq('id', catalog.id));
 else catalog = must(await db.from('tests').insert({ ...test, company_id: null }).select('id').single());

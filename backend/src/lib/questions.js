@@ -1,11 +1,16 @@
+// Compatibilità con i vecchi seed già caricati in Supabase.
+// Solo i segnaposto identificati da ID e URL originali vengono esclusi.
+const placeholderIds = new Set(['pt1', 'pt2', 'pt3', 'fv1', 'fv2', 'd1', 'd2']);
+export function playableQuestions(questions) {
+  const valid = questions.filter(q => !(placeholderIds.has(q.id) &&
+    q.media === 'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.webm'));
+  return valid.length ? valid : questions;
+}
+
 // Toglie correct / correct_sec / tolerance prima di inviare al candidato.
 export function stripSolutions(questions) {
   return questions.map((q) => {
-    if (q.type === 'video_spot') {
-      const { correct_sec, tolerance, ...pub } = q;
-      return pub;
-    }
-    const { correct, ...pub } = q;
+    const { correct: _answer, correct_sec: _second, tolerance: _tolerance, ...pub } = q;
     return pub;
   });
 }

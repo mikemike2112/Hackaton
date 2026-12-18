@@ -1,6 +1,6 @@
 # CLAUDERS – Demo
 
-Tutti i pannelli si aprono da un solo PC con Docker. I dati demo stanno nel Supabase condiviso e **si riportano allo stato iniziale a ogni avvio**.
+Tutti i pannelli si aprono da un solo PC con Docker. I dati demo stanno nel Supabase condiviso e si ripristinano solo avviando esplicitamente il profilo demo.
 
 ## Avvio
 1. Docker Desktop acceso; `.env` nella root (lo passa il coordinatore) con:
@@ -10,17 +10,23 @@ Tutti i pannelli si aprono da un solo PC con Docker. I dati demo stanno nel Supa
 3. Con il profilo `demo`, aspetta nel log la riga `[seed-demo] pronto` del servizio `seed`, che poi termina: è normale.
 4. Apri <http://localhost:5173>.
 
-Password di **tutti** gli account demo: il valore di `DEMO_PASSWORD` nel `.env`. Non è nella repo.
+Password di **tutti** gli account demo: il valore di `DEMO_PASSWORD` nel `.env`. Non è nella repo. Per sincronizzare gli account demo esistenti senza azzerare i dati, eseguire `npm --prefix backend run demo:password` dalla root.
+
+## Controllo rapido
+
+Con l'app in esecuzione, dalla root eseguire `npm --prefix backend run demo:check`. Non avvia tentativi. Per la checklist tecnica e la prova davanti alla commissione vedere [REVIEW-HACKATHON.md](REVIEW-HACKATHON.md).
+
+In un ambiente dedicato, dopo il seed base, `npm --prefix backend run seed:extras` popola aziende, quiz interattivo, esempi informatici e candidati. Questa operazione scrive su Supabase.
 
 ## Pannelli
 | # | Pannello | Dove | Accesso |
 |---|---|---|---|
-| 1 | **Admin CLAUDERS** (la nostra piattaforma) | <http://localhost:5173/login> → `/admin` | `admin.clauders@example.com` |
-| 2 | **Admin di un'azienda fittizia**: Demo Fit Palestre Srl, piano Platform + Pack | <http://localhost:5173/login> → `/dashboard` | `datore.greenfit@example.com` |
+| 1 | **Admin CLAUDERS** (la nostra piattaforma) | <http://localhost:5173/login> (solo admin) → `/admin` | `admin.clauders@example.com` |
+| 2 | **Admin di un'azienda fittizia**: Demo Fit Palestre Srl, piano Pro | <http://localhost:5173/app> (Accedi) → `/dashboard` | `datore.greenfit@example.com` |
 | 3 | **Utente fittizio**: candidato Marco Rossi (test completo, 10 min) | <http://localhost:5173/t/demo-marco-rossi> | nessun account (link d'invito) |
 | 3b | Candidato per la prova rapida (2 min, porta al certificato) | <http://localhost:5173/t/demo-prova> | nessun account |
 | 4 | **Login utente** (area candidati) | <http://localhost:5173/> → "Area candidati": incolla `demo-marco-rossi` o il link intero | nessun account |
-| 5 | **Login azienda** (accesso e registrazione con screening ATECO) | <http://localhost:5173/login> | account demo, oppure "Registrati" con un'email nuova |
+| 5 | **Login azienda** (accesso e registrazione con screening ATECO) | <http://localhost:5173/app?tipo=azienda> → `/azienda` | account demo, oppure "Registrati" con un'email nuova |
 
 Altri account e pagine:
 | Cosa | Accesso |
@@ -46,7 +52,7 @@ Gli screenshot di tutti i pannelli sono in `docs/mockup/`.
 - [ ] Posizione "Personal trainer – sede di Jesi": classifica con Anna (92%, certificato), Luca (75%, certificato), Sara (42%, 5 cambi scheda, CO₂ 0,13 g) e 2 link "Non ancora iniziato" (uno è quello di Marco Rossi).
 - [ ] Link "Certificato" → si apre in una nuova scheda.
 - [ ] "Genera link" con il numero di link (nessuna email) → link copiabili; aprine uno in una finestra anonima, inserisci un nome, fai il test → "Aggiorna": compare in classifica col nome scritto.
-- [ ] Catalogo (2 pacchetti, niente più prova da 0 €): PT "Già acquistato"; "Acquista" il pacchetto Fotovoltaico → compare tra i test; crea una posizione con quel test.
+- [ ] Catalogo Pro. PT mostra "Già aggiunto". Aggiungi il modello Fotovoltaico → compare tra i test; crea una posizione con quel test.
 
 **3. Candidato Marco Rossi**
 - [ ] Intro → nome e cognome → "Inizia": countdown dal server.
@@ -62,7 +68,7 @@ Gli screenshot di tutti i pannelli sono in `docs/mockup/`.
 **5. Login azienda**
 - [ ] Credenziali sbagliate → errore.
 - [ ] "Registrati" con una nuova email → form d'iscrizione: ATECO `93.13` → "in revisione" (ogni nuova azienda va approvata); entro 10 s compare nel pannello admin, che la approva → «Ricontrolla» porta alla dashboard. Con un altro account ATECO `05.10` → rifiutata subito.
-- [ ] Con un'azienda sul piano Standard o Platform: nel catalogo «Passa a Platform + Pack» (pagamento simulato) → il pulsante sparisce e «Acquista» si attiva.
+- [ ] Con un'azienda sul piano Standard: nel catalogo «Passa a Pro» (pagamento simulato) → il pulsante sparisce e «Aggiungi» si attiva.
 - [ ] «I tuoi test» → «+ Crea un test»: una domanda a scelta multipla, una vero/falso e una «Video: ferma sull'errore» (carica un video WebM/MP4, mettilo in pausa sull'errore, «Usa questo istante come errore») → «Salva il test» → compare con 🎬. Crea una posizione con quel test e spunta il test tra i boost «(tuo)» → genera un link → fai il test come candidato (il video si vede) → risultato in classifica.
 - [ ] «Modifica» su un tuo test: si apre con le domande e l'anteprima del video; cambia il titolo → «Salva le modifiche». «Elimina» su un test usato da una posizione → il popup spiega che non si può; su un test libero → sparisce. Un test già svolto da un candidato non si può modificare (messaggio).
 
@@ -84,6 +90,6 @@ Dalla radice del progetto, con le dipendenze backend installate e il file .env c
 
     node backend/scripts/seed-companies.js
 
-Lo script usa SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY sul server. Crea account dimostrativi con password casuali e aziende attive. Si può rilanciare per completare un caricamento interrotto. Con il catalogo standard disponibile collega i test Personal Trainer e Installatore fotovoltaico. Se manca un test, si può rilanciare dopo aver caricato il catalogo.
+Lo script usa SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY sul server. Crea account dimostrativi con la password DEMO_PASSWORD e aziende attive. Si può rilanciare per completare un caricamento interrotto. Con il catalogo standard disponibile collega i test Personal Trainer e Installatore fotovoltaico. Se manca un test, si può rilanciare dopo aver caricato il catalogo.
 
-Le aziende senza posizioni compaiono solo come anteprime in Colloqui. I dati delle anteprime sono in backend/src/config/demoCompanies.js. Le foto usano una griglia di quattro colonne per tre righe in frontend/public/figma/demo-aziende.png. Mantenere invariati gli indici delle foto.
+Le aziende senza posizioni possono mostrare anteprime nella pagina Boost. I dati delle anteprime sono in backend/src/config/demoCompanies.js. Le foto usano una griglia di quattro colonne per tre righe in frontend/public/figma/demo-aziende.png. Mantenere invariati gli indici delle foto.
