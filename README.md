@@ -1,6 +1,49 @@
 # CLAUDERS
 
-Piattaforma green di selezione del personale: test interattivi a tempo (anche video), classifica e CO₂ per test.
+**Assumi chi sa fare il lavoro, con server che vanno a sole.**
+
+CLAUDERS è la startup green che porta la selezione del personale fuori dai CV: il candidato dimostra cosa sa fare con prove pratiche interattive e a tempo, il datore riceve una classifica oggettiva in pochi minuti. Progetto della squadra CLAUDERS (IIS "Marconi Pieralisi", Jesi) per l'hackathon CLAUDERS 2026, identità assegnata: **GREEN**.
+
+## Il problema
+- CV e colloqui mostrano cosa una persona *dice* di saper fare, non cosa *sa fare*.
+- I test online esistenti sono pensati per programmatori e impiegati, non per i mestieri pratici: un personal trainer impreparato significa un cliente infortunato, un installatore impreparato un impianto pericoloso.
+- Le aziende attente all'ambiente non trovano un fornitore HR coerente con i loro valori.
+
+## La soluzione
+Il datore crea una posizione e manda un link; il candidato svolge il test dal telefono, senza installare nulla; il datore vede la classifica.
+- **"Ferma il video sull'errore"**: il candidato guarda un lavoro vero (uno squat, un cablaggio) e lo mette in pausa nell'istante esatto dell'errore. L'errore si riconosce guardando, non si cerca su Google.
+- **Quiz interattivi a scene**: il candidato esplora un ambiente (es. il bancone di un bar) e risponde toccando gli oggetti.
+- **Domande con immagini, scelta multipla e vero/falso**, sempre a tempo, con timer deciso dal server.
+- **Boost**: chi supera un test ottiene un certificato verificabile e lo usa per candidarsi alle aziende che lo accettano, senza rifare la prova.
+- **Anti-copiatura**: soluzioni mai inviate al browser, domande mescolate, un tentativo per link, cambi di scheda conteggiati e mostrati al datore.
+
+## Identità green
+1. **Sole**: i server vanno a fotovoltaico con batteria; i lavori pesanti partono solo quando c'è surplus solare (modalità SOLAR → ECO → FAILOVER su cloud 100% rinnovabile).
+2. **Clienti scelti**: all'iscrizione lo screening ESG sul codice ATECO rifiuta i settori ad alto impatto (carbone, petrolio e gas, raffinazione); i casi dubbi li valuta una persona.
+3. **CO₂ misurata**: per ogni test mostriamo quanta CO₂ è costata, da inserire nel bilancio di sostenibilità del cliente. Il catalogo punta sui green jobs.
+
+## Modello di business
+| Piano | Cosa include | Prezzo |
+|---|---|---|
+| **Standard** | Quiz a tempo scritti dal datore (scelta multipla, vero/falso, immagini) | 45 €/mese |
+| **Platform** | Builder completo, domande video e "ferma il video", test propri o di terzi | 139 €/mese |
+| **Platform + Pack** | Platform + pacchetti pronti del nostro catalogo (personal trainer, installatore fotovoltaico, barista…) | 139 €/mese + 299–349 € a pacchetto |
+
+Più pacchetti su misura (3.000–5.000 €), prova gratuita di 14 giorni, sconto del 15% alle aziende certificate (B Corp, ISO 14001).
+
+## Mercato e numeri
+- **Primi mercati**: palestre (5.000–8.000 in Italia) e installatori di rinnovabili (circa 95.000 imprese); poi agenzie per il lavoro, enti di formazione e PMI. Si parte dalle Marche, poi Centro Italia e nazionale.
+- **Piano a 3 anni (ipotesi del team)**: ricavi 47.000 € → 179.000 € → 453.000 €, pareggio nel secondo anno, fabbisogno massimo di cassa circa 42.000 € coperto dal capitale iniziale.
+- Dettagli e fonti in `docs/business-plan.md`; pitch in `docs/pitch.md`.
+
+## Squadra
+Animobono Michele (coordinatore), Guendouz Amira, Borzi Lorenzo, Cesaretti Devis, Ghouzlani Amir, Urbani Alessandro.
+
+---
+
+# Per sviluppatori
+
+Stack: React + Vite + TypeScript + Tailwind (frontend), Node + Express (API), Supabase (Postgres + RLS, Auth, Storage), Docker Compose. Architettura in `docs/architettura.md`.
 Analisi completa in `CLAUDE.md`, decisioni, contratto API e assegnazioni in `LINEUP.md`.
 
 ## Requisiti

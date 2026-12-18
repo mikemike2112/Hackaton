@@ -262,3 +262,8 @@
 - **Verifiche**: icone servite 200 `image/png` da `http://10.160.16.37:5173`, pannello energia con icona, `vite build` copia le icone in `dist`.
 - **Impatti su altri agenti**: nessuno (solo asset e `<head>`).
 - **Push**: commit diretto su `main` (GitHub).
+
+## 2026-12-18 – README con descrizione della startup
+- **File**: `README.md`: in cima slogan, problema, soluzione, identità green, modello di business (piani e prezzi), mercato e numeri, squadra; numeri presi da `docs/pitch.md` e `docs/business-plan.md`. La parte tecnica resta invariata sotto «Per sviluppatori».
+- **Impatti su altri agenti**: nessuno. Se cambiano prezzi o numeri del business plan, aggiornare anche il README.
+- **Push**: commit diretto su `main` (GitHub).
