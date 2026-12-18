@@ -30,5 +30,15 @@ export function withDemoJobs(jobs, active) {
       preview: true, accepted_boosts: [], matching_codes: [], request_status: null,
     });
   }
+  for (const job of jobs) {
+    if (job.photo != null) continue;
+    const role = job.title.toLowerCase();
+    if (/sala pesi|palestra/.test(role)) job.photo = 9;
+    else if (/fitness|personal trainer|\bpt\b/.test(role)) job.photo = 8;
+    else if (/fotovolta|pannelli solari/.test(role)) job.photo = 10;
+    else if (/eolic/.test(role)) job.photo = 11;
+    else if (/fitness/i.test(job.sector ?? '')) job.photo = 9;
+    else if (/energi/i.test(job.sector ?? '')) job.photo = 10;
+  }
   return jobs;
 }
