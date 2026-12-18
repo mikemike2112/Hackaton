@@ -1,0 +1,52 @@
+# Ambiente DEV condiviso (hot reload). DB = Supabase cloud condiviso, niente Postgres locale.
+# Struttura in container: /app/backend, /app/frontend, /app/shared (gli import ../shared e envDir '..' funzionano).
+services:
+  backend:
+    build: { context: ., dockerfile: backend/Dockerfile }
+    env_file: [{ path: .env, required: false }] # se manca: copiare .env.example in .env
+    ports: ["3001:3001"]
+    volumes:
+      - ./backend:/app/backend
+      - ./shared:/app/shared
+      - ./certs:/app/certs:ro # Docker la crea vuota se manca
+      - backend_node_modules:/app/backend/node_modules # non usare i node_modules di Windows
+      - energy_data:/app/backend/data # DB energia locale (SQLite), sopravvive ai riavvii
+    healthcheck:
+      test: ["CMD-SHELL", "wget --no-check-certificate -qO- http://localhost:3001/health || wget --no-check-certificate -qO- https://localhost:3001/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 5s
+
+  # Solo su richiesta: `docker compose --profile demo up` → catalogo + dati demo (idempotente; riporta la demo allo stato iniziale, vedi DEMO.md).
+  seed:
+    profiles: ["demo"]
+    build: { context: ., dockerfile: backend/Dockerfile }
+    env_file: [{ path: .env, required: false }]
+    command: sh -c "npm run seed && npm run seed:demo"
+    restart: "no"
+    depends_on:
+      backend: { condition: service_healthy }
+    volumes:
+      - ./backend:/app/backend
+      - ./shared:/app/shared
+      - backend_node_modules:/app/backend/node_modules
+
+  frontend:
+    build: { context: ., dockerfile: frontend/Dockerfile }
+    env_file: [{ path: .env, required: false }]
+    environment:
+      DOCKER: "true" # vite usa il polling per i bind mount su Windows
+    ports: ["5173:5173"]
+    depends_on:
+      backend: { condition: service_healthy }
+    volumes:
+      - ./frontend:/app/frontend
+      - ./shared:/app/shared
+      - ./certs:/app/certs:ro
+      - frontend_node_modules:/app/frontend/node_modules
+
+volumes:
+  backend_node_modules:
+  energy_data:
+  frontend_node_modules:

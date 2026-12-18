@@ -1,0 +1,107 @@
+import { useEffect, useState } from 'react'
+import type { Company, CompanyStatus } from '../../../shared/types'
+import { adminListCompanies, adminSetCompanyStatus } from '../api/client'
+import ThemeToggle from '../components/ThemeToggle'
+import { supabase } from '../lib/supabase'
+
+const button = 'rounded px-3 py-1 text-sm font-semibold text-white disabled:opacity-50'
+const PLAN_LABEL = { standard: 'Standard', platform: 'Platform', platform_pack: 'Platform + Pack' }
+const STATUS_LABEL: Record<CompanyStatus, string> = { pending_review: 'In revisione', active: 'Attive', rejected: 'Rifiutate' }
+
+export default function Admin() {
+  const [status, setStatus] = useState<CompanyStatus>('pending_review')
+  const [companies, setCompanies] = useState<Company[] | null>(null)
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState('')
+
+  const [tick, setTick] = useState(0) // ricarica manuale
+
+  useEffect(() => {
+    let stale = false // cambio filtro veloce: ignora risposte vecchie
+    const load = () => adminListCompanies(status)
+      .then((c) => { if (!stale) { setCompanies(c); setError('') } })
+      .catch((e: Error) => { if (!stale) setError(e.message) })
+    load()
+    // le nuove iscrizioni compaiono da sole. ponytail: polling ogni 10 s → realtime Supabase se serve subito
+    const id = setInterval(load, 10_000)
+    window.addEventListener('focus', load)
+    return () => { stale = true; clearInterval(id); window.removeEventListener('focus', load) }
+  }, [status, tick])
+
+  const decide = async (c: Company, next: 'active' | 'rejected') => {
+    let reason: string | undefined
+    if (next === 'rejected') {
+      // ponytail: prompt nativo per il motivo → modale se serve un testo più lungo
+      const r = prompt(`Motivo del rifiuto di ${c.name} (facoltativo)`)
+      if (r === null) return
+      reason = r.trim() || undefined
+    }
+    setError('')
+    setBusy(c.id)
+    try {
+      await adminSetCompanyStatus(c.id, next, reason)
+      setCompanies((prev) => prev?.filter((x) => x.id !== c.id) ?? null)
+    } catch (e) {
+      setError((e as Error).message)
+    } finally {
+      setBusy('')
+    }
+  }
+
+  return (
+    <main className="mx-auto max-w-6xl space-y-6 p-4 sm:p-6">
+      <header className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="text-2xl font-bold text-leaf">Revisione aziende</h1>
+        <div className="flex items-center gap-3">
+          <ThemeToggle />
+          {supabase && <button className="text-leaf underline" onClick={() => supabase?.auth.signOut()}>Esci</button>}
+        </div>
+      </header>
+
+      <label className="flex items-center gap-2 text-green-900">
+        Stato
+        <select className="rounded border border-green-300 px-3 py-2" value={status}
+          onChange={(e) => { setCompanies(null); setStatus(e.target.value as CompanyStatus) }}>
+          {Object.entries(STATUS_LABEL).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+        </select>
+        <button type="button" className="rounded border border-green-300 px-3 py-2 text-sm" onClick={() => setTick((t) => t + 1)}>Aggiorna</button>
+        <span className="text-xs text-green-900/60">si aggiorna da sola ogni 10 s</span>
+      </label>
+
+      {error && <p role="alert" className="text-danger">{error}</p>}
+
+      {companies === null ? <p className="text-green-900/70">Caricamento…</p>
+        : companies.length === 0 ? <p className="text-green-900/70">Nessuna azienda in questo stato.</p>
+        : (
+          <div className="overflow-x-auto"><table className="w-full rounded-lg border border-green-200 bg-panel text-left text-sm">
+            <thead className="bg-green-50 text-green-900">
+              <tr>
+                <th className="p-2">Nome</th><th className="p-2">P.IVA</th><th className="p-2">ATECO</th><th className="p-2">Piano</th>
+                {status === 'rejected' && <th className="p-2">Motivo</th>}
+                {status === 'pending_review' && <th className="p-2"><span className="sr-only">Azioni</span></th>}
+              </tr>
+            </thead>
+            <tbody>
+              {companies.map((c) => (
+                <tr key={c.id} className="border-t border-green-100">
+                  <td className="p-2 font-medium">{c.name}</td>
+                  <td className="p-2">{c.vat}</td>
+                  <td className="p-2">{c.ateco}</td>
+                  <td className="p-2">{PLAN_LABEL[c.plan]}</td>
+                  {status === 'rejected' && <td className="p-2">{c.reject_reason ?? '—'}</td>}
+                  {status === 'pending_review' && (
+                    <td className="space-x-2 whitespace-nowrap p-2 text-right">
+                      <button className={`${button} bg-green-700 hover:bg-green-800`} disabled={busy === c.id}
+                        onClick={() => decide(c, 'active')}>Approva</button>
+                      <button className={`${button} bg-red-700 hover:bg-red-800`} disabled={busy === c.id}
+                        onClick={() => decide(c, 'rejected')}>Rifiuta</button>
+                    </td>
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </table></div>
+        )}
+    </main>
+  )
+}

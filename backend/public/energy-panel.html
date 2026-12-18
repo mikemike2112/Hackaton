@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Pannello energia – prova</title>
+<style>
+  body { font-family: Arial, sans-serif; max-width: 640px; margin: 2rem auto; color: #1f2937; }
+  button { padding: .5rem 1rem; margin-right: .5rem; cursor: pointer; }
+  #mode { font-size: 2rem; font-weight: bold; margin: 1rem 0; }
+  .SOLAR { color: #16a34a; } .ECO { color: #ca8a04; } .FAILOVER { color: #dc2626; }
+  pre { background: #f3f4f6; padding: 1rem; }
+</style>
+</head>
+<body>
+<h1>Energia – inverter simulato</h1>
+<button onclick="call('GET')">GET /energy</button>
+<button onclick="call('POST', true)">Nuvola ON</button>
+<button onclick="call('POST', false)">Nuvola OFF</button>
+<label>Token (JWT di un utente loggato, serve per la nuvola) <input id="tok" size="40"></label>
+<label><input type="checkbox" id="auto" checked> aggiorna ogni 5 s</label>
+<div id="mode">–</div>
+<pre id="out"></pre>
+<script>
+  async function call(method, on) {
+    const res = await fetch(method === 'GET' ? '/energy' : '/energy/cloud', {
+      method, headers: { 'Content-Type': 'application/json', ...(method !== 'GET' && { Authorization: 'Bearer ' + document.getElementById('tok').value.trim() }) },
+      body: method === 'GET' ? undefined : JSON.stringify({ on }),
+    });
+    const data = await res.json();
+    document.getElementById('mode').textContent = data.mode ?? 'errore ' + res.status;
+    document.getElementById('mode').className = data.mode ?? '';
+    document.getElementById('out').textContent = method + ' → ' + res.status + '\n' + JSON.stringify(data, null, 2);
+  }
+  setInterval(() => document.getElementById('auto').checked && call('GET'), 5000);
+  call('GET');
+</script>
+</body>
+</html>
