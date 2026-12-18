@@ -73,7 +73,7 @@ Gli screenshot di tutti i pannelli sono in `docs/mockup/`.
 - [ ] «Modifica» su un tuo test: si apre con le domande e l'anteprima del video; cambia il titolo → «Salva le modifiche». «Elimina» su un test usato da una posizione → il popup spiega che non si può; su un test libero → sparisce. Un test già svolto da un candidato non si può modificare (messaggio).
 
 ## Copione della demo (5 punti, circa 75 secondi)
-1. **Iscrizione**: login azienda → registra un'azienda con ATECO `93.13` (accettata); mostra `datore.fossile@…` rifiutata.
+1. **Iscrizione**: `/app` → Registrati → "Sono un'azienda" → registra un'azienda con ATECO `93.13` (accettata); mostra `datore.fossile@…` rifiutata.
 2. **Posizione**: in Demo Fit crea una posizione con il pacchetto PT o Fotovoltaico.
 3. **Candidato**: dal secondo PC o da una finestra anonima apri `/t/demo-prova` → test video a tempo con "ferma il video sull'errore" → certificato.
 4. **Classifica e CO₂**: su Demo Fit apri la posizione "Istruttore sala pesi – prova rapida" → "Aggiorna".

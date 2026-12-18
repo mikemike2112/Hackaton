@@ -1,5 +1,7 @@
 # CLAUDERS – Brief per il Business Plan
 
+> **Superato**: questo è il brief iniziale. I numeri ufficiali sono nel business plan (`docs/business-plan.pdf`, riassunto in `docs/business-plan.md`).
+
 > Documento di partenza per chi scrive il business plan. Le cifre sono **stime indicative da validare**, non dati verificati.
 
 ## 1. In una frase

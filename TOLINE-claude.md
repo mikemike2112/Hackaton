@@ -104,3 +104,13 @@
 - **Decisioni**: nuovo tipo `scene` (tutti i piani): immagine della scena + livelli trasparenti (`layer` oggetti, `layer_hover` oggetto evidenziato) + `hotspot` in %. Passando sull'oggetto si accende, cliccandolo si apre la domanda. Con `options` è a scelta multipla e si corregge da sola; senza è a risposta aperta (testo ≤ 2000), fuori dal punteggio automatico. Azienda Demo Voro House (P.IVA 99000000013) con "Barista – quiz interattivo": card senza foto (lime, "Quiz interattivo"), prima nella lista.
 - **Impatti**: tipo domanda nuovo in shared/types.ts; risposte `v` anche stringa.
 - **Aperto**: il builder non crea scene (solo seed); le risposte aperte non si vedono ancora nella classifica del datore; da aggiornare LINEUP (tipi domanda).
+
+## 2026-12-18 – Coordinatore: LINEUP e documenti allineati al codice
+- **File**: LINEUP.md (D3, D5, D17, D32 aggiornate; nuove D37–D45; regole di validazione; struttura repo; contratto API; stato; punti aperti; flusso demo), docs/architettura.md (diagramma con /app, /azienda, /login admin, Storage immagini, SQLite energia; scelte chiave; sequenza quiz a scene; schemi DB), docs/pitch.md (Boost, quiz a scene, anti-copiatura, GDPR), DEMO.md, docs/checklist-team.md, docs/mockup/ (rigenerati).
+- **Decisioni**: integrate in LINEUP le voci TOLINE approvate (profili candidato, login unificato, immagini, scene, un test per Boost, Boost obbligatorio, piani Standard/Pro, app candidato riorganizzata).
+- **Aperto**: business plan e README usano ancora i nomi Standard / Platform / Platform + Pack (45 / 139 €), mentre l'app mostra Standard / Pro: da allineare (decisione business).
+
+## 2026-12-18 – Numeri allineati al business plan
+- **File**: docs/business-plan.pdf (nuovo, versione aggiornata fornita dallo sviluppatore), docs/business-plan.md (riscritto come trascrizione del PDF), README.md, docs/pitch.md, docs/brief-business-plan.md (segnato come superato), LINEUP.md (D43, punti aperti), frontend/src/lib/pricing.ts, frontend/src/pages/Home.tsx.
+- **Decisioni**: il business plan PDF fa fede per tutti i numeri (Standard 49/79 €, Pro 59/99 €, annuale = 10 mensilità, su misura 299/399 €, aggiornamento 199/249 €, ricavi 34.128 → 140.660 → 295.696 €, fondi 103.000 €). Ads in app mostrati nella web app come "variabili a consumo" (tolto il minimo di 10 €/giorno, che non era nel business plan).
+- **Aperto**: il PDF promette la correzione automatica delle risposte aperte con AI locale (Qwen); nell'MVP le risposte aperte sono escluse dal punteggio.

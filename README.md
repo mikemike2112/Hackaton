@@ -23,17 +23,21 @@ Il datore crea una posizione e manda un link; il candidato svolge il test dal te
 3. **CO₂ misurata**: per ogni test mostriamo quanta CO₂ è costata, da inserire nel bilancio di sostenibilità del cliente. Il catalogo punta sui green jobs.
 
 ## Modello di business
-| Piano | Cosa include | Prezzo |
-|---|---|---|
-| **Standard** | Quiz a tempo scritti dal datore (scelta multipla, vero/falso, immagini) | 45 €/mese |
-| **Platform** | Builder completo, domande video e "ferma il video", test propri o di terzi | 139 €/mese |
-| **Platform + Pack** | Platform + pacchetti pronti del nostro catalogo (personal trainer, installatore fotovoltaico, barista…) | 139 €/mese + 299–349 € a pacchetto |
+Numeri dal business plan (`docs/business-plan.pdf`, fa fede su tutto il resto). Prezzi IVA esclusa.
 
-Più pacchetti su misura (3.000–5.000 €), prova gratuita di 14 giorni, sconto del 15% alle aziende certificate (B Corp, ISO 14001).
+| Voce | 2027 | dal 2028 |
+|---|---|---|
+| **Standard** – quiz a tempo scritti dal datore (scelta multipla, vero/falso, immagini, scene) | 49 €/mese · 490 €/anno | 79 €/mese · 790 €/anno |
+| **Pro** – anche domande video, "ferma il video" e pacchetti del catalogo | 59 €/mese · 590 €/anno | 99 €/mese · 990 €/anno |
+| Pacchetto selezione su misura (una tantum) | 299 € | 399 € |
+| Aggiornamento pacchetto (a chiamata) | 199 € | 249 € |
+| Ads in app (offerte di lavoro in evidenza) | variabili a consumo | variabili a consumo |
+
+Annuale = 10 mensilità (due mesi gratis). Al lancio, un mese gratuito di Standard nei primi 6 mesi.
 
 ## Mercato e numeri
 - **Primi mercati**: palestre (5.000–8.000 in Italia) e installatori di rinnovabili (circa 95.000 imprese); poi agenzie per il lavoro, enti di formazione e PMI. Si parte dalle Marche, poi Centro Italia e nazionale.
-- **Piano a 3 anni (ipotesi del team)**: ricavi 47.000 € → 179.000 € → 453.000 €, pareggio nel secondo anno, fabbisogno massimo di cassa circa 42.000 € coperto dal capitale iniziale.
+- **Piano a 3 anni**: ricavi 34.128 € (2027) → 140.660 € (2028) → 295.696 € (2029); perdita di 3.277 € nel primo anno, utile dal secondo. Fondi 103.000 € (95.000 € di capitale + 8.000 € di bonus green) per un fabbisogno di avvio di 75.604 €; restano 12.479 € di riserva.
 - Dettagli e fonti in `docs/business-plan.md`; pitch in `docs/pitch.md`.
 
 ## Squadra

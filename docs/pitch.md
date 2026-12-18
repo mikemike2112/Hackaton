@@ -15,7 +15,8 @@ Numeri coerenti con `docs/business-plan.md`. Tempi indicativi tra parentesi. Chi
 **3. La soluzione, in una frase (0:40)**
 > "CLAUDERS è una piattaforma in cui il candidato guarda il video di un lavoro vero e deve fermarlo nell'istante esatto dell'errore. Il datore riceve una classifica oggettiva in pochi minuti."
 
-- Link al candidato, nessuna registrazione, test a tempo, classifica, certificato per chi supera.
+- Test a tempo (anche con immagini e **scene da esplorare**, come un'escape room), classifica oggettiva per il datore.
+- Chi supera ottiene un **Boost**: un certificato riutilizzabile per chiedere colloqui ad altre aziende senza rifare il test.
 
 **4. Identità green (0:40)**
 - **Sole**: i nostri server vanno a fotovoltaico; i lavori pesanti partono solo quando c'è sole.
@@ -24,19 +25,22 @@ Numeri coerenti con `docs/business-plan.md`. Tempi indicativi tra parentesi. Chi
 
 **5. Perché è innovativo (0:30)**
 - "Ferma il video sull'errore": non esiste nei concorrenti.
+- Quiz a scene: il candidato esplora un ambiente di lavoro (il bancone di un bar) e risponde toccando gli oggetti.
+- Boost: la competenza dimostrata una volta vale per più aziende.
 - Server che si adattano all'energia disponibile: sole → batteria → cloud rinnovabile.
 
 **6. Modello di business (0:40)**
-- Standard **45 €/mese**, Piattaforma **139 €/mese**, pacchetti pronti **299–349 €**, pacchetti su misura.
-- Prova gratuita di 14 giorni.
+- Standard **49 €/mese**, Pro **59 €/mese** nel 2027 (79 / 99 € dal 2028); annuale = 10 mensilità.
+- Pacchetto su misura **299 €**, aggiornamento **199 €**; ads in app per le offerte di lavoro, a consumo.
+- Al lancio: un mese gratuito di Standard nei primi 6 mesi.
 
 **7. Mercato e lancio (0:30)**
 - Si parte da palestre (5.000–8.000 in Italia) e installatori fotovoltaici (95.000 imprese nelle rinnovabili).
 - Marche → Centro Italia → nazionale, con le associazioni di categoria.
 
 **8. Numeri (0:30)**
-- Ricavi: **47.000 € → 179.000 € → 453.000 €** nei primi tre anni.
-- Pareggio nel secondo anno; il capitale copre la perdita del primo.
+- Ricavi: **34.128 € → 140.660 € → 295.696 €** (2027–2029).
+- Perdita di 3.277 € nel primo anno, utile dal secondo. Fondi 103.000 € (95.000 € capitale + 8.000 € bonus green), fabbisogno 75.604 €, riserva 12.479 €.
 
 **9. Attinenza alla traccia (0:15)**
 - Prove pratiche e sfide interattive per settori **non informatici**: esattamente la richiesta.
@@ -60,7 +64,7 @@ Regola: la policy clienti si presenta come **criterio ATECO/ESG**. Non si nomina
 - **Soluzioni mai al client**: `stripSolutions` toglie risposte corrette, secondi e tolleranze.
 - **JWT Supabase** verificato su ogni endpoint; ruolo admin in `app_metadata`.
 - **RLS** su ogni tabella: un'azienda non vede i dati di un'altra. Verificato da un test automatico (`npm run e2e`).
-- Anti-copiatura: domande in ordine casuale, un tentativo per link, conteggio dei cambi di scheda.
+- Anti-copiatura: domande in ordine casuale, ogni test (Boost) una sola volta per candidato, conteggio dei cambi di scheda.
 
 **4. Scalabilità (0:30)**: API stateless → più istanze; video su CDN; Postgres gestito; il failover sul cloud dimostra che regge anche senza sole.
 
@@ -77,9 +81,9 @@ Regola: la policy clienti si presenta come **criterio ATECO/ESG**. Non si nomina
 | Cosa succede senza sole? | Prima la batteria (modalità ECO: solo i test in corso), poi il failover automatico su cloud 100% rinnovabile. Il servizio non si ferma mai: lo mostriamo in demo con la "nuvola". | tecnico |
 | Come scegliete i clienti? | Codice ATECO all'iscrizione: settori ad alto impatto rifiutati in automatico, casi dubbi (es. produzione di energia) valutati da una persona. È un criterio pubblico, non un giudizio sulle singole aziende. | business |
 | Chi produce i video? | Esperti del settore (personal trainer certificati, installatori) pagati con royalty sulle vendite del pacchetto. Poi marketplace per contenuti di terzi. | business |
-| Quanto costa produrre un pacchetto? | 2.000–4.000 € (riprese + esperto). Con un prezzo di 299–349 € si ripaga con circa 10 vendite. | business |
+| Quanto costa produrre un pacchetto? | Nel piano investimenti la produzione video dei pacchetti catalogo (PT, FV) vale 2.000 €; un pacchetto su misura si vende a 299 € (399 € dal 2028). | business |
 | Come scala con 1.000 aziende? | API stateless replicabile, DB gestito, video su CDN. 1.000 aziende sono qualche migliaio di test al giorno: poco carico. L'impianto FV si potenzia e il cloud green assorbe i picchi. | tecnico |
-| GDPR? | Il candidato non crea un account: email, nome e risposte, legati al solo test. Dati in UE (regione europea del progetto Supabase), cancellazione su richiesta; l'informativa privacy prima dell'inizio del test è da aggiungere prima del lancio. Il certificato pubblico mostra solo nome, test e punteggio. | business + tecnico |
+| GDPR? | Il test si apre anche solo con il link; il profilo candidato (nome ed email) serve solo per conservare i Boost e chiedere colloqui. Risposte legate al singolo test. Dati in UE (regione europea del progetto Supabase), cancellazione su richiesta; l'informativa privacy prima dell'inizio del test è da aggiungere prima del lancio. Il certificato pubblico mostra solo nome, test e punteggio. | business + tecnico |
 | Perché un'azienda dovrebbe pagare? | Un'assunzione sbagliata costa mesi di stipendio; un test costa pochi euro e fa risparmiare ore di colloqui. | business |
 
 ## 4. Ruoli sul palco (proposta)

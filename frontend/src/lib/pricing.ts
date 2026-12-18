@@ -1,7 +1,7 @@
 import type { Plan } from '../../../shared/types'
 
-// Boost Business Plan, pp. 5 e 7. La demo anticipa le tariffe di lancio.
-export const dailyAdMinimum = 10
+// Business plan (docs/business-plan.pdf, p. 5): fa fede per tutti i prezzi.
+// Gli ads in app non hanno un prezzo fisso: sono variabili a consumo (giorni e pubblico).
 export const rates = {
   2027: { standard: 49, pro: 59, custom: 299, update: 199 },
   2028: { standard: 79, pro: 99, custom: 399, update: 249 },

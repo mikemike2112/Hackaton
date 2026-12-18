@@ -1,4 +1,4 @@
-import { currentYear, dailyAdMinimum, planLabel, rates } from '../lib/pricing'
+import { currentYear, planLabel, rates } from '../lib/pricing'
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { FutureBanner } from '../components/app/FutureBanner'
@@ -160,7 +160,7 @@ export default function Home() {
             <div className="grid gap-4 md:grid-cols-3">
               <Card title="Selezione su misura">{prices.custom} € una tantum per un pacchetto progettato per la tua azienda.</Card>
               <Card title="Aggiornamento pacchetto">{prices.update} € per ogni intervento richiesto.</Card>
-              <Card title="Pubblicità in app">A consumo, a partire da {dailyAdMinimum} € al giorno. Il costo varia in base alla durata e al pubblico stimato.</Card>
+              <Card title="Pubblicità in app">Variabili a consumo: il costo dipende dai giorni di pubblicazione e dal pubblico che vuoi raggiungere.</Card>
             </div>
           </div>
         </Sec>

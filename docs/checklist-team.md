@@ -60,7 +60,7 @@ Regola: un branch per area, merge request piccole e frequenti su `main`, rebase 
 ## 1.5 Materiale tecnico da consegnare
 - [x] Diagramma dell'architettura software (da CLAUDE.md, sezione 3) — `docs/architettura.md` (Mermaid)
 - [x] Schema del database — `docs/schema-concettuale-db.png` (E-R concettuale)
-- [x] Mockup dell'interfaccia: dashboard datore, player candidato, dashboard energia, iscrizione azienda — screenshot reali in `docs/mockup/`
+- [x] Mockup dell'interfaccia: 17 screenshot reali in `docs/mockup/` (18/12): landing, accesso unificato, iscrizione e stati azienda, dashboard datore, login e pannello admin, app candidato (home, colloqui, Boosts), quiz a scene, domanda, certificato, energia
 - [x] Codice su GitLab con tutti i branch integrati in `main` — nessun branch remoto fuori da `main` (17/12)
 
 # 2. BUSINESS PLAN
@@ -124,4 +124,4 @@ Copione, risposte e proposta dei ruoli: `docs/pitch.md`. Copione della demo: `DE
 
 # 4. PUNTI DA INSERIRE NELLA PRESENTAZIONE
 
-- [ ] Evidenziare la sicurezza con JWT: token di Supabase Auth verificato dal backend su ogni endpoint protetto, scadenza breve, `service_role` solo lato server, RLS su ogni tabella, candidato senza account con token d'invito monouso
+- [ ] Evidenziare la sicurezza con JWT: token di Supabase Auth verificato dal backend su ogni endpoint protetto, scadenza breve, `service_role` solo lato server, RLS su ogni tabella, test aperto col token d'invito, Boost e colloqui legati al profilo candidato
