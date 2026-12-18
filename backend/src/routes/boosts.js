@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto';
+import { withDemoJobs } from '../config/demoCompanies.js';
 import { Router } from 'express';
 import { supabase } from '../lib/supabase.js';
 import { requireAuth } from '../middleware/auth.js';
@@ -69,7 +70,7 @@ r.get('/jobs', async (req, res) => {
   try {
     const db = supabase();
     const boosts = await resolveBoosts(parseCodes(req.query.codes));
-    const comps = must(await db.from('companies').select('id, name').eq('status', 'active'));
+    const comps = must(await db.from('companies').select('id, name, vat, positions(count)').eq('status', 'active'));
     if (!comps.length) return res.json([]);
     const pos = must(await db.from('positions').select('id, title, company_id, test_id, city, requirements, accepted_boosts')
       .in('company_id', comps.map((c) => c.id)).order('created_at', { ascending: false }).limit(50));
@@ -82,7 +83,7 @@ r.get('/jobs', async (req, res) => {
           .in('position_id', pos.map((p) => p.id)).in('cert_code', boosts.map((b) => b.code)).then(must)
         : [],
     ]);
-    res.json(pos.map((p) => {
+    const jobs = pos.map((p) => {
       const acc = p.accepted_boosts ?? [];
       return {
         id: p.id,
@@ -95,7 +96,8 @@ r.get('/jobs', async (req, res) => {
         matching_codes: boosts.filter((b) => acc.includes(b.boost_id)).map((b) => b.code),
         request_status: reqs.find((x) => x.position_id === p.id)?.status ?? null,
       };
-    }));
+    });
+    res.json(withDemoJobs(jobs, comps));
   } catch (e) {
     fail(res, 'jobs')(e);
   }

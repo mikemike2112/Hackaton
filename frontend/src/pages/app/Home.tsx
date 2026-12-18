@@ -34,7 +34,7 @@ export default function AppHome() {
             <p className="text-sm text-fg/80">1. Scegli un colloquio e fai il test dell’azienda · 2. Se lo superi ottieni un Boost · 3. Usalo per candidarti alle altre aziende che lo accettano, senza rifare il test.</p>
             {loading && <p className="text-sm text-fg/70">Caricamento…</p>}
             <CardRow>
-              {jobs.slice(0, 6).map((j, i) => <JobCard key={j.id} job={j} index={i} onApply={setSel} tested={!!tests[j.id]} />)}
+              {jobs.filter(j => !j.preview).slice(0, 6).map((j, i) => <JobCard key={j.id} job={j} index={i} onApply={setSel} tested={!!tests[j.id]} />)}
             </CardRow>
           </Section>
           <section className="space-y-3 rounded-[20px] bg-white p-5 text-ink">

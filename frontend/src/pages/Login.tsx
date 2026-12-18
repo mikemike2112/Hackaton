@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import type { Company, Plan } from '../../../shared/types'
 import { createCompany, getMyCompany } from '../api/client'
 import ThemeToggle from '../components/ThemeToggle'
@@ -19,8 +19,9 @@ type Step = 'loading' | 'auth' | 'company' | 'status'
 
 export default function Login() {
   const navigate = useNavigate()
+  const [params] = useSearchParams()
   const [step, setStep] = useState<Step>(supabase ? 'loading' : 'auth')
-  const [mode, setMode] = useState<'login' | 'signup'>('login')
+  const [mode, setMode] = useState<'login' | 'signup'>(params.get('mode') === 'signup' ? 'signup' : 'login')
   const [company, setCompany] = useState<Company | null>(null)
   const [error, setError] = useState('')
   const [info, setInfo] = useState('')

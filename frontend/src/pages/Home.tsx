@@ -52,7 +52,8 @@ export default function Home() {
           <div className="flex items-center gap-1 sm:gap-2">
             <ThemeToggle />
             <Link to="/app" className="rounded-full bg-brand px-2.5 py-2 text-sm sm:px-6 sm:py-3 sm:text-base xl:text-lg font-bold text-white">Candidati</Link>
-            <Link to="/login" className="rounded-full bg-lime px-2.5 py-2 text-sm sm:px-6 sm:py-3 sm:text-base xl:text-lg font-bold text-ink">Aziende</Link>
+            <Link to="/login" className="rounded-full bg-lime px-2.5 py-2 text-sm font-bold text-ink sm:px-5 sm:py-3 sm:text-base xl:text-lg">Accedi</Link>
+            <Link to="/login?mode=signup" className="hidden sm:inline-block rounded-full border border-current px-2.5 py-2 text-sm sm:px-6 sm:py-3 sm:text-base xl:text-lg font-bold">Aziende</Link>
           </div>
         </nav>
       </header>

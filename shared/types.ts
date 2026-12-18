@@ -69,6 +69,8 @@ export interface Boost {
 
 // GET /jobs?codes=A,B – posizioni pubbliche di aziende attive
 export interface Job {
+  preview?: boolean;
+  photo?: number;
   id: string;
   title: string;
   company_name: string;

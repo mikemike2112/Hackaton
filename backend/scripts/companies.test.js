@@ -1,0 +1,23 @@
+﻿import test from 'node:test';
+import assert from 'node:assert/strict';
+import { companies, withDemoJobs } from '../src/config/demoCompanies.js';
+
+test('Due aziende per categoria e una foto distinta per scheda', () => {
+  const active = companies.map(c => ({...c, positions:[{ count:0 }]}));
+  const jobs = withDemoJobs([], active);
+  assert.equal(new Set(jobs.map(j => j.photo)).size, 12);
+  for (const sector of ['Ristorazione','Elettricità','Sanità','Informatica','Fitness','Energia']) {
+    assert.equal(jobs.filter(j => j.sector === sector && j.preview).length, 2);
+  }
+  assert.ok(jobs.every(j => !j.id.includes('-0000') && !j.matching_codes.length));
+});
+
+test('Il quiz sostituisce la scheda di prova e mantiene i Boost', () => {
+  const c = companies[8];
+  const job = {company_name:c.name, title:c.title, matching_codes:['CLD']};
+  const jobs = withDemoJobs([job], [{...c, positions:[{count:1}]}]);
+  assert.equal(jobs.length, 1);
+  assert.equal(jobs[0].photo, 8);
+  assert.ok(!jobs[0].preview);
+  assert.deepEqual(jobs[0].matching_codes, ['CLD']);
+});

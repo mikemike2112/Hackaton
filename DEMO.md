@@ -77,3 +77,13 @@ Gli screenshot di tutti i pannelli sono in `docs/mockup/`.
 - **Riportare la demo allo stato iniziale** (inviti di nuovo da fare, aziende di nuovo in revisione): `docker compose --profile demo up seed` oppure `docker compose exec backend npm run seed:demo`. Le aziende registrate a mano durante le prove restano: cancellarle da Supabase se serve.
 - **Test automatico del flusso** (crea e cancella dati temporanei): `docker compose exec backend npm run e2e -- --runs 3`; con `-- --energia` verifica anche il FAILOVER (circa 60 s in più).
 - **Da un altro PC o dal telefono**: apri la dashboard da `http://<ip-del-PC>:5173` (non da `localhost`) e genera lì i link: useranno l'IP del PC e funzioneranno su ogni dispositivo della stessa rete. Dettagli nel README.
+
+## Dodici aziende per la schermata Colloqui
+
+Dalla radice del progetto, con le dipendenze backend installate e il file .env configurato per Supabase, eseguire:
+
+    node backend/scripts/seed-companies.js
+
+Lo script usa SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY sul server. Crea account dimostrativi con password casuali e aziende attive. Si può rilanciare per completare un caricamento interrotto. Con il catalogo standard disponibile collega i test Personal Trainer e Installatore fotovoltaico. Se manca un test, si può rilanciare dopo aver caricato il catalogo.
+
+Le aziende senza posizioni compaiono solo come anteprime in Colloqui. I dati delle anteprime sono in backend/src/config/demoCompanies.js. Le foto usano una griglia di quattro colonne per tre righe in frontend/public/figma/demo-aziende.png. Mantenere invariati gli indici delle foto.

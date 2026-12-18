@@ -79,7 +79,16 @@ export function JobCard({ job, index, onApply, tested }: { job: Job; index: numb
   return (
     <article className="flex h-[322px] w-[137px] shrink-0 flex-col overflow-hidden rounded-[10px] bg-white shadow-[0_4px_4.5px_#00000057] md:h-[360px] md:w-auto">
       <div className="relative h-[54%] shrink-0 md:h-[52%]">
-        <img src={IMG + jobPhoto(job, index)} alt="" className="h-full w-full object-cover shadow-[inset_0_-20px_20px_-10px_#0006]" loading="lazy" />
+        {job.photo != null ? (
+          <div className="relative h-full w-full overflow-hidden [container-type:size]">
+            <div className="absolute left-1/2 top-1/2 aspect-square w-[max(101cqw,101cqh)] -translate-x-1/2 -translate-y-1/2" style={{
+              backgroundImage: 'url(' + IMG + 'demo-aziende.png)',
+              backgroundSize: '400% 300%',
+              backgroundPosition: ((job.photo % 4) * 100 / 3) + '% ' + (Math.floor(job.photo / 4) * 50) + '%',
+            }} />
+          </div>
+        ) : <img src={IMG + jobPhoto(job, index)} alt="" className="h-full w-full object-cover shadow-[inset_0_-20px_20px_-10px_#0006]" loading="lazy" />}
+        {job.photo != null && <span className="absolute inset-x-0 bottom-0 bg-black/70 px-2 py-1 text-xs text-white">{job.company_name}</span>}
         <div className="absolute right-2 top-2 flex flex-col items-end gap-1 text-xs text-white">
           <span className="flex items-center gap-1"><img src={IMG + 'heart-white.svg'} alt="" className="h-3" />{12 + index * 5}</span>
           <span className="flex items-center gap-1"><img src={IMG + 'share.png'} alt="" className="h-3 invert" />{3 + index}</span>
@@ -92,7 +101,7 @@ export function JobCard({ job, index, onApply, tested }: { job: Job; index: numb
         </div>
         <p className="line-clamp-2 text-xs font-light leading-snug md:text-sm"><b className="font-semibold">Richiede:</b> {job.requirements ?? job.accepted_boosts.map((b) => b.title).join(', ')}</p>
         <p className="flex items-center gap-1 text-[13px] font-light md:text-sm"><img src={IMG + 'pin.png'} alt="" className="h-3" />{job.city ?? '—'}</p>
-        <button type="button" onClick={() => onApply(job)}
+        <button type="button" onClick={() => job.preview ? window.alert('azienda di prova con nessun quiz configurato') : onApply(job)}
           className="mt-auto h-7 rounded-[5px] md:h-9 bg-brand text-[13px] font-bold text-white disabled:bg-brand/40">
           {st ? STATUS[st] : ok ? 'Candidati' : tested ? 'Riprendi test' : 'Fai il test'}
         </button>
