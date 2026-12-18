@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>CLAUDERS – Schema ER concettuale</title>
+<style>
+  body { margin: 0; width: 2000px; height: 1250px; background: #fff; font-family: "Segoe UI", Arial, sans-serif; }
+  svg text { font-size: 14px; fill: #111015; }
+  .ent rect { fill: #e8edff; stroke: #2547E7; stroke-width: 2; }
+  .ent text { font-size: 17px; font-weight: 700; }
+  .rel polygon { fill: #fff6d6; stroke: #b98a00; stroke-width: 2; }
+  .rel text { font-size: 13px; font-weight: 700; }
+  .link { stroke: #333; stroke-width: 1.6; fill: none; }
+  .card { font-size: 14px; font-weight: 700; fill: #c0392b; }
+  .attr line { stroke: #555; stroke-width: 1.2; }
+  .attr circle { stroke: #333; stroke-width: 1.4; fill: #fff; }
+  .attr.key circle { fill: #111; }
+  .attr text { font-size: 13px; fill: #333; }
+  .isa { stroke: #2547E7; stroke-width: 2; fill: none; }
+  .frame { fill: none; stroke-width: 2; stroke-dasharray: 8 6; }
+  .title { font-size: 30px; font-weight: 700; }
+  .sub { font-size: 16px; fill: #555; }
+</style>
+</head>
+<body>
+<svg id="er" width="2000" height="1250" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="arrow" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="14" markerHeight="14" orient="auto">
+      <path d="M1 1 L11 6 L1 11 Z" fill="#fff" stroke="#2547E7" stroke-width="1.5"/>
+    </marker>
+  </defs>
+  <text class="title" x="40" y="48">CLAUDERS – Schema ER concettuale</text>
+  <text class="sub" x="40" y="74">Entità (rettangoli), associazioni (rombi), attributi (pallino pieno = identificatore), cardinalità (min, max)</text>
+</svg>
+<script>
+const svg = document.getElementById('er');
+const NS = 'http://www.w3.org/2000/svg';
+const el = (tag, attrs, parent = svg) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent.appendChild(e); return e; };
+const txt = (s, attrs, parent) => { const t = el('text', attrs, parent); t.textContent = s; return t; };
+
+const W = 190, H = 58;
+// entità: centro, attributi [nome, identificatore?], lato e ampiezza del ventaglio (gradi, 0 = destra, 90 = giù)
+// gruppi di attributi in colonna: lato (sinistra/destra), x della colonna, y della prima riga
+const E = {
+  Utente:     { x: 330, y: 640, g: [['l', 200, 630, [['id', 1], ['email']]]] },
+  Azienda:    { x: 330, y: 330, g: [['l', 200, 255, [['id', 1], ['nome'], ['partita_iva'], ['codice_ateco'], ['stato'], ['piano'], ['motivo_rifiuto'], ['creata_il']]]] },
+  Candidato:  { x: 330, y: 950, g: [['l', 200, 928, [['id', 1], ['nome_completo'], ['creato_il']]]] },
+  Test:       { x: 1100, y: 270, g: [['r', 1225, 190, [['id', 1], ['titolo'], ['settore'], ['prezzo'], ['durata_sec'], ['soglia_superamento'], ['domande'], ['creato_il']]]] },
+  Posizione:  { x: 1100, y: 600, g: [['r', 1225, 640, [['id', 1], ['titolo'], ['requisiti'], ['città'], ['creata_il']]]] },
+  Tentativo:  { x: 1100, y: 950, g: [
+    ['l', 1040, 1000, [['id', 1], ['token'], ['email'], ['nome_candidato'], ['scadenza'], ['inizio'], ['deadline']]],
+    ['r', 1160, 1000, [['consegna'], ['risposte'], ['punteggio'], ['cambi_scheda'], ['energia_wh'], ['co2_g'], ['codice_certificato']]]] },
+  'Richiesta colloquio': { x: 1700, y: 600, g: [['r', 1825, 545, [['id', 1], ['nome_candidato'], ['email'], ['messaggio'], ['stato'], ['creata_il']]]] },
+  Messaggio:  { x: 1700, y: 1010, g: [['r', 1825, 965, [['id', 1], ['azienda'], ['testo'], ['da_azienda'], ['inviato_il']]]] },
+  'Lettura energia': { x: 1700, y: 250, g: [['r', 1825, 205, [['istante', 1], ['produzione_w'], ['consumo_w'], ['batteria_pct'], ['modalità']]]] },
+};
+// associazioni: centro, [entità, cardinalità dal lato dell'entità, offset dell'aggancio]
+const R = [
+  { n: 'CREA', x: 720, y: 270, l: [['Azienda', '(0,N)'], ['Test', '(0,1)']] },
+  { n: 'PUBBLICA', x: 720, y: 470, l: [['Azienda', '(0,N)'], ['Posizione', '(1,1)']] },
+  { n: 'SVOLGE', x: 720, y: 950, l: [['Candidato', '(0,N)'], ['Tentativo', '(0,1)']] },
+  { n: 'COPIA DI', x: 1100, y: 160, l: [['Test', '(0,N)', -60], ['Test', '(0,1)', 60]] },
+  { n: 'USA', x: 1000, y: 435, l: [['Test', '(0,N)', -50], ['Posizione', '(1,1)', -50]] },
+  { n: 'ACCETTA', x: 1220, y: 435, l: [['Test', '(0,N)', 50], ['Posizione', '(0,N)', 50]] },
+  { n: 'RICEVE', x: 1100, y: 775, l: [['Posizione', '(0,N)'], ['Tentativo', '(1,1)']] },
+  { n: 'PER', x: 1420, y: 600, l: [['Posizione', '(0,N)'], ['Richiesta colloquio', '(1,1)']] },
+  { n: 'CON BOOST', x: 1440, y: 800, l: [['Tentativo', '(0,N)'], ['Richiesta colloquio', '(1,1)']] },
+  { n: 'RIGUARDA', x: 1440, y: 1010, l: [['Tentativo', '(0,N)'], ['Messaggio', '(1,1)']] },
+];
+
+// cornici dei due database
+el('rect', { class: 'frame', x: 30, y: 105, width: 1560, height: 1120, rx: 18, stroke: '#2547E7' });
+txt('Supabase – PostgreSQL', { x: 50, y: 128, fill: '#2547E7', 'font-weight': 700, 'font-size': 16 });
+el('rect', { class: 'frame', x: 1610, y: 105, width: 370, height: 330, rx: 18, stroke: '#3a8a3a' });
+txt('SQLite – energy.db', { x: 1630, y: 128, fill: '#3a8a3a', 'font-weight': 700, 'font-size': 16 });
+
+// punto sul bordo del rettangolo nella direzione di (tx, ty)
+function edge(e, tx, ty) {
+  const dx = tx - e.x, dy = ty - e.y;
+  const s = Math.min(Math.abs((W / 2) / (dx || 1e-9)), Math.abs((H / 2) / (dy || 1e-9)));
+  return [e.x + dx * s, e.y + dy * s];
+}
+
+// collegamenti e cardinalità (sotto le figure)
+const links = el('g', {});
+for (const r of R) for (const [name, card, off = 0] of r.l) {
+  const e = E[name];
+  const ax = e.x + off, ay = e.y;
+  const [px, py] = off ? [ax, ay + (r.y < e.y ? -H / 2 : H / 2)] : edge(e, r.x, r.y);
+  el('line', { class: 'link', x1: px, y1: py, x2: r.x, y2: r.y }, links);
+  const len = Math.hypot(r.x - px, r.y - py);
+  const ux = (r.x - px) / len, uy = (r.y - py) / len;
+  // etichetta a 34 px lungo la linea, spostata di lato (fuori dal rettangolo)
+  const side = ux >= 0 ? 1 : -1;
+  txt(card, { class: 'card', x: px + ux * 34 - uy * 14 * side, y: py + uy * 34 + ux * 14 * side + 5, 'text-anchor': 'middle' }, links);
+}
+
+// gerarchia: Azienda e Candidato sono Utenti (parziale, esclusiva)
+const u = E.Utente;
+for (const c of [E.Azienda, E.Candidato]) {
+  const y1 = c.y + (c.y < u.y ? H / 2 : -H / 2), y2 = u.y + (c.y < u.y ? -H / 2 : H / 2);
+  el('line', { class: 'isa', x1: c.x, y1, x2: u.x, y2, 'marker-end': 'url(#arrow)' });
+}
+txt('(p, e)', { x: u.x + 16, y: u.y - 60, fill: '#2547E7', 'font-weight': 700 });
+
+// attributi: colonna verticale collegata all'entità, un pallino per attributo
+const ROW = 23;
+for (const e of Object.values(E)) for (const [side, sx, y0, attrs] of e.g) {
+  const ys = attrs.map((_, i) => y0 + i * ROW);
+  const inside = sx > e.x - W / 2 && sx < e.x + W / 2; // colonna sotto l'entità
+  const g = el('g', { class: 'attr' });
+  if (inside) el('line', { x1: sx, y1: e.y + H / 2, x2: sx, y2: ys.at(-1) }, g);
+  else {
+    const ex = sx < e.x ? e.x - W / 2 : e.x + W / 2;
+    const ay = Math.min(Math.max(e.y, ys[0]), ys.at(-1));
+    const attach = Math.min(Math.max(ay, e.y - H / 2 + 8), e.y + H / 2 - 8);
+    el('line', { x1: ex, y1: attach, x2: sx, y2: attach }, g);
+    el('line', { x1: sx, y1: Math.min(ys[0], attach), x2: sx, y2: Math.max(ys.at(-1), attach) }, g);
+  }
+  const dir = side === 'l' ? -1 : 1;
+  attrs.forEach(([a, key], i) => {
+    const cx = sx + dir * 16, cy = ys[i];
+    const k = el('g', { class: 'attr' + (key ? ' key' : '') });
+    el('line', { x1: sx, y1: cy, x2: cx, y2: cy }, k);
+    el('circle', { cx: cx + dir * 5, cy, r: 5 }, k);
+    txt(a, { x: cx + dir * 15, y: cy + 5, 'text-anchor': side === 'l' ? 'end' : 'start' }, k);
+  });
+}
+
+// associazioni
+for (const r of R) {
+  const g = el('g', { class: 'rel' });
+  const w = Math.max(70, r.n.length * 6.5 + 26), h = 38;
+  el('polygon', { points: `${r.x - w},${r.y} ${r.x},${r.y - h} ${r.x + w},${r.y} ${r.x},${r.y + h}` }, g);
+  txt(r.n, { x: r.x, y: r.y + 5, 'text-anchor': 'middle' }, g);
+}
+
+// entità
+for (const [name, e] of Object.entries(E)) {
+  const g = el('g', { class: 'ent' });
+  el('rect', { x: e.x - W / 2, y: e.y - H / 2, width: W, height: H, rx: 4 }, g);
+  txt(name, { x: e.x, y: e.y + 6, 'text-anchor': 'middle' }, g);
+}
+</script>
+</body>
+</html>
