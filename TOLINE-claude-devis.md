@@ -256,3 +256,9 @@
 - **Verifiche**: `npm run check`, `tsc`, lint (nessun warning nuovo); API su azienda temporanea (disattiva 200 → posizione 403, status non valido 400, non admin 403, riapprova 200); browser: popup, Annulla, conferma, ricerca. Dati di prova cancellati.
 - **Impatti su altri agenti**: **Mike**: contratto `PATCH /admin/companies/:id` allargato a `pending_review`. Nel DB condiviso ci sono aziende di prova attive («fwfw», «Porconare», «aaa», «ciao») da disattivare prima della demo.
 - **Push**: commit diretto su `main` (GitHub).
+
+## 2026-12-18 – logo come icona di tutte le pagine
+- **File**: `frontend/public/favicon.png` (256 px) e `apple-touch-icon.png` (180 px), ritagliati dal `Logo.png` di Devis (5000×5000, sfondo bianco mantenuto: si vede anche sulle schede scure). `frontend/index.html` le usa (tutta l'app SPA); tolto `favicon.svg` (non più usato). `backend/public/energy-panel.html`: icona inline in base64 (servito dal backend, non da vite). `docs/*.html`: link relativo `../frontend/public/favicon.png`.
+- **Verifiche**: icone servite 200 `image/png` da `http://10.160.16.37:5173`, pannello energia con icona, `vite build` copia le icone in `dist`.
+- **Impatti su altri agenti**: nessuno (solo asset e `<head>`).
+- **Push**: commit diretto su `main` (GitHub).
