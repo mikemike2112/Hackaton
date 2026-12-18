@@ -267,3 +267,9 @@
 - **File**: `README.md`: in cima slogan, problema, soluzione, identità green, modello di business (piani e prezzi), mercato e numeri, squadra; numeri presi da `docs/pitch.md` e `docs/business-plan.md`. La parte tecnica resta invariata sotto «Per sviluppatori».
 - **Impatti su altri agenti**: nessuno. Se cambiano prezzi o numeri del business plan, aggiornare anche il README.
 - **Push**: commit diretto su `main` (GitHub).
+
+## 2026-12-18 – profilo e sidebar nello stile del mockup
+- **File**: `frontend/src/components/app/Sidebar.tsx` (nuovo), `frontend/src/components/app/tabs.ts` (nuovo, voci di menu condivise), `TabBar.tsx` (solo mobile), `AppLayout.tsx` (sidebar + margine desktop), `pages/app/Profilo.tsx`.
+- **Decisioni**: sidebar "Menu principale" su tutte le pagine `/app` da md in su (il menu è condiviso); mobile invariato con la tab bar. Profilo: titolo, riquadro con avatar/nome/email/Curriculum, card Boosts e Colloqui affiancate, Posizione con mappa e cerchio. Matita e Curriculum mostrano "disponibile presto" (funzioni inesistenti); selettore raggio solo visivo (ponytail). Esci e recupero certificati mantenuti.
+- **Impatti**: nessun cambio API/DB. Tocca codice di Mike (TabBar, AppLayout, Profilo).
+- **Aperto**: foto profilo reale, curriculum, raggio collegato agli annunci.

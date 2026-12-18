@@ -3,6 +3,7 @@ import type { Profile, AppCtx } from './useApp'
 import { Outlet, useLocation, Navigate } from 'react-router-dom'
 import type { Boost, Job } from '../../../../shared/types'
 import { claimCertificates, getBoosts, getJobs } from '../../api/client'
+import Sidebar from '../../components/app/Sidebar'
 import TabBar from '../../components/app/TabBar'
 import ThemeToggle from '../../components/ThemeToggle'
 import { supabase } from '../../lib/supabase'
@@ -80,7 +81,8 @@ function CandidateArea({ userId }: { userId: string | null }) {
   return (
     <div className="wallpaper min-h-screen text-fg">
       <TabBar />
-      <div className="relative mx-auto max-w-[430px] px-5 pb-36 pt-8 md:max-w-6xl md:px-8 md:pb-16 md:pt-12">
+      <Sidebar name={profile?.name ?? null} />
+      <div className="relative mx-auto max-w-[430px] px-5 pb-36 pt-8 md:ml-[270px] md:mr-0 md:max-w-6xl md:px-8 md:pb-16 md:pt-12">
         <ThemeToggle className="absolute right-5 top-9 z-10 md:hidden" />
         {error && <p role="alert" className="mb-4 rounded-xl bg-red-600/80 p-3 text-sm text-white">{error} {!companySession && <button className="underline" onClick={ctx.reload}>Riprova</button>}</p>}
         <Outlet key={userId ?? "guest"} context={ctx} />
