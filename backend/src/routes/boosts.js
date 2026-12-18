@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { withDemoJobs } from '../config/demoCompanies.js';
+import { interactiveCompany, withDemoJobs } from '../config/demoCompanies.js';
 import { Router } from 'express';
 import { supabase } from '../lib/supabase.js';
 import { optionalAuth, requireAuth } from '../middleware/auth.js';
@@ -116,6 +116,26 @@ r.get('/jobs', optionalAuth, async (req, res) => {
     res.json(withDemoJobs(jobs, comps));
   } catch (e) {
     fail(res, 'jobs')(e);
+  }
+});
+
+// Quiz interattivo demo: si gioca subito, senza account né richiesta, e si può rigiocare.
+// Solo per le posizioni dell'azienda demo interattiva: ogni chiamata crea un tentativo anonimo (24 h).
+r.post('/jobs/:id/demo', async (req, res) => {
+  try {
+    if (!UUID.test(req.params.id)) return res.status(404).json({ error: 'Posizione non trovata' });
+    const db = supabase();
+    const pos = must(await db.from('positions').select('id, companies!inner(name, status)').eq('id', req.params.id).maybeSingle());
+    if (!pos || pos.companies.name !== interactiveCompany.name || pos.companies.status !== 'active') {
+      return res.status(404).json({ error: 'Posizione non trovata' });
+    }
+    const token = randomBytes(24).toString('base64url');
+    must(await db.from('attempts').insert({
+      position_id: pos.id, email: '', token, expires_at: new Date(Date.now() + 24 * 3600_000).toISOString(),
+    }).select('id'));
+    res.status(201).json({ token });
+  } catch (e) {
+    fail(res, 'demo')(e);
   }
 });
 

@@ -98,3 +98,9 @@
   - JobCard: il bottone delle aziende segnaposto (`preview`) ha sfondo trasparente e bordo; i test disponibili restano blu.
 - **Impatti**: `QuestionType` in shared/types.ts cambiato. LINEUP D35 e riga 56 ("Piano standard: solo mc e tf") da aggiornare: Standard = mc, tf, image_mc, image_tf.
 - **Aperto**: docker-compose non lancia `seed:code` (va eseguito a mano: `npm run seed:code`).
+
+## 2026-12-18 – Quiz interattivo (scene) dal design Figma "Quiz – Bartending Base"
+- **File**: shared/types.ts (SceneQuestion, Answer.v string), backend/src/config/plans.js, backend/src/lib/validateTest.js, backend/src/lib/questions.js (isOpen), backend/src/routes/attempts.js (firma layer, validValue scene), backend/src/routes/tests.js (controllo media anche su layer), backend/src/config/demoCompanies.js (interactiveCompany, card in cima), backend/scripts/seed-interactive.js + assets/bar/*.png, backend/package.json (`seed:interactive`), frontend/src/pages/Player.tsx (Scene, OpenAnswer), frontend/src/components/app/ui.tsx (card senza foto), frontend/public/figma/quiz/*, backend/scripts/questions.test.js.
+- **Decisioni**: nuovo tipo `scene` (tutti i piani): immagine della scena + livelli trasparenti (`layer` oggetti, `layer_hover` oggetto evidenziato) + `hotspot` in %. Passando sull'oggetto si accende, cliccandolo si apre la domanda. Con `options` è a scelta multipla e si corregge da sola; senza è a risposta aperta (testo ≤ 2000), fuori dal punteggio automatico. Azienda Demo Voro House (P.IVA 99000000013) con "Barista – quiz interattivo": card senza foto (lime, "Quiz interattivo"), prima nella lista.
+- **Impatti**: tipo domanda nuovo in shared/types.ts; risposte `v` anche stringa.
+- **Aperto**: il builder non crea scene (solo seed); le risposte aperte non si vedono ancora nella classifica del datore; da aggiornare LINEUP (tipi domanda).

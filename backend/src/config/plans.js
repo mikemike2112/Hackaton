@@ -8,6 +8,6 @@ export const PLANS = {
 // Tipi di domanda ammessi dal piano.
 export function allowedQuestionTypes(plan) {
   // immagini in tutti i piani: pesano poco (green)
-  const base = ['mc', 'tf', 'image_mc', 'image_tf'];
+  const base = ['mc', 'tf', 'image_mc', 'image_tf', 'scene'];
   return PLANS[plan].video ? [...base, 'video_mc', 'video_spot'] : base;
 }

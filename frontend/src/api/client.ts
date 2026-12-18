@@ -96,6 +96,8 @@ export const getJobs = () => call<Job[]>('GET', '/jobs')
 export const requestInterview = (b: { position_id: string; cert_code: string; email: string; message?: string }) =>
   call<InterviewRequest>('POST', '/interview-requests', b)
 
+// quiz interattivo demo: tentativo anonimo nuovo a ogni clic, nessun account
+export const playDemoQuiz = (positionId: string) => call<{ token: string }>('POST', `/jobs/${positionId}/demo`)
 export const applyToJob = (positionId: string) =>
   call<{ token: string }>('POST', `/jobs/${positionId}/apply`)
 

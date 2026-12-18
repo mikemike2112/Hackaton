@@ -44,7 +44,7 @@ app.use('/certificates', rateLimit(30, 60_000));
 // Limite richieste per annunci e area candidato.
 app.use(['/boosts', '/jobs', '/messages', '/interview-requests'], rateLimit(60, 60_000));
 // Pentest M1: la nuvola cambia lo stato energia di tutti → solo utenti autenticati (GET resta pubblico)
-app.post('/jobs/:id/apply', rateLimit(10, 60_000));
+app.post(['/jobs/:id/apply', '/jobs/:id/demo'], rateLimit(10, 60_000));
 // Collegamento profilo: il token/codice è la credenziale → limite anti forza bruta
 app.post(['/attempts/:token/claim', '/candidates/claim'], rateLimit(20, 60_000));
 app.post('/energy/cloud', rateLimit(20, 60_000), requireAuth);

@@ -168,6 +168,51 @@ function Spot({ src, sec, onMark }: { src: string; sec?: number; onMark: (sec: n
   )
 }
 
+// Scena interattiva (design Figma "Quiz"): una stanza con più oggetti. Passando su un oggetto si accende,
+// cliccandolo si apre la domanda su quell'oggetto; dopo la risposta l'oggetto sparisce dalla scena.
+type SceneQ = Extract<PublicQuestion, { type: 'scene' }>
+const sceneKey = (q: PublicQuestion) => (q.type === 'scene' ? q.media.split('?')[0] : null) // signed URL: conta il path
+function Scene({ objects, onPick }: { objects: SceneQ[]; onPick: (q: SceneQ) => void }) {
+  const [hover, setHover] = useState<string | null>(null)
+  const [ready, setReady] = useState(false)
+  const base = objects[0]
+  return (
+    <div className={`relative mx-auto mt-3 aspect-[354/628] max-h-[70vh] overflow-hidden rounded-[20px] transition-opacity duration-300 ${ready ? 'opacity-100' : 'opacity-0'}`}>
+      {base && <img src={base.media} alt="Scena da esplorare" decoding="sync" className="absolute inset-0 h-full w-full object-cover"
+        ref={(el) => { if (el?.complete) setReady(true) }} onLoad={() => setReady(true)} />}
+      {objects.map((o) => (
+        <img key={o.id} src={o.layer} alt="" className="pointer-events-none absolute inset-0 h-full w-full object-cover transition-[filter] duration-200"
+          style={hover === o.id ? { filter: 'drop-shadow(0 0 3px #2f5bff) drop-shadow(0 0 8px #2f5bff)' } : undefined} />
+      ))}
+      {/* sfumature in alto e in basso come nel design */}
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-1/4 bg-gradient-to-b from-black to-transparent" />
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/4 bg-gradient-to-t from-black to-transparent" />
+      {objects.map((o) => (
+        <button key={o.id} type="button" aria-label={o.title ?? 'Oggetto della scena'} className="absolute cursor-pointer rounded-xl focus-visible:outline-2 focus-visible:outline-lime"
+          style={{ left: `${o.hotspot.x}%`, top: `${o.hotspot.y}%`, width: `${o.hotspot.w}%`, height: `${o.hotspot.h}%` }}
+          onMouseEnter={() => setHover(o.id)} onMouseLeave={() => setHover(null)} onFocus={() => setHover(o.id)} onBlur={() => setHover(null)}
+          onClick={() => onPick(o)} />
+      ))}
+      <p className="pointer-events-none absolute inset-x-0 bottom-4 px-4 text-center text-sm font-medium text-white/90">
+        {objects.length > 0 && `Oggetti da esaminare: ${objects.length}`}
+      </p>
+    </div>
+  )
+}
+
+// Risposta aperta: si conferma col pulsante, poi si torna alla scena
+function OpenAnswer({ value, onSave }: { value: string; onSave: (v: string) => void }) {
+  const [text, setText] = useState(value)
+  return (
+    <>
+      <textarea value={text} rows={6} maxLength={2000} aria-label="La tua risposta" placeholder="Scrivi qua la tua risposta..."
+        className="mt-4 block w-full resize-none rounded-[20px] bg-white scheme-light p-5 text-base font-medium text-ink placeholder:text-muted"
+        onChange={(e) => setText(e.target.value)} />
+      <button type="button" className={`${btn} mt-3 w-full`} disabled={!text.trim()} onClick={() => onSave(text)}>Conferma risposta</button>
+    </>
+  )
+}
+
 function restore(test: CandidateTest, token: string): Stored {
   const l = load(token)
   const pending = l.pending.filter((id) => l.answers[id])
@@ -361,16 +406,39 @@ function Runner({ test, token, onStarted }: { test: CandidateTest; token: string
     return c.ms[id]
   }
 
-  const qs = useMemo(() => shuffle(test.questions, token), [test.questions, token])
+  // ordine casuale, ma gli oggetti della stessa scena restano vicini (una stanza = un blocco)
+  // immagini delle scene scaricate e decodificate subito: aprendo la stanza non c'è il lampo nero
+  const preload = useRef<HTMLImageElement[]>([])
+  useEffect(() => {
+    preload.current = test.questions.flatMap((x) => (x.type === 'scene' ? [x.media, x.layer] : [])).map((src) => {
+      const i = new Image()
+      i.src = src
+      i.decode().catch(() => { /* la mostra comunque l'<img> */ })
+      return i
+    })
+  }, [test.questions])
+
+  const qs = useMemo(() => {
+    const mixed = shuffle(test.questions, token)
+    const out: PublicQuestion[] = []
+    for (const x of mixed) {
+      if (out.includes(x)) continue
+      const k = sceneKey(x)
+      out.push(...(k ? mixed.filter((y) => sceneKey(y) === k) : [x]))
+    }
+    return out
+  }, [test.questions, token])
   const index = Math.min(s.index, Math.max(qs.length - 1, 0))
   const q: PublicQuestion | undefined = qs[index]
 
   const go = (i: number) => {
     if (q) spend(q.id)
     setConfirming(false)
+    setOpen(null)
     update((p) => ({ ...p, index: i }))
   }
-  const answer = (v: number | boolean) => {
+  const [open, setOpen] = useState<string | null>(null) // oggetto della scena aperto
+  const answer = (v: number | boolean | string) => {
     if (!q) return
     const a: Answer = { v, ms: spend(q.id) }
     update((p) => ({ ...p, answers: { ...p.answers, [q.id]: a }, pending: p.pending.includes(q.id) ? p.pending : [...p.pending, q.id] }))
@@ -437,11 +505,24 @@ function Runner({ test, token, onStarted }: { test: CandidateTest; token: string
   const a = q ? s.answers[q.id] : undefined
   const locked = expired || busy
   const unanswered = qs.filter((x) => !s.answers[x.id]).length
-  const last = index === qs.length - 1
+  // blocco della scena corrente: le frecce lo saltano tutto
+  const key = q ? sceneKey(q) : null
+  const first = key ? qs.findIndex((x) => sceneKey(x) === key) : index
+  const end = key ? qs.length - 1 - [...qs].reverse().findIndex((x) => sceneKey(x) === key) : index
+  const room = key ? qs.slice(first, end + 1) as SceneQ[] : []
+  const opened = q?.type === 'scene' && open === q.id
+  const last = end === qs.length - 1
+  // risposto all'oggetto: se la stanza è finita si passa da soli alla domanda dopo (o alla consegna)
+  const closeObject = (id: string) => {
+    if (room.some((o) => o.id !== id && !s.answers[o.id])) return setOpen(null)
+    if (!last) return go(end + 1)
+    setOpen(null)
+    setConfirming(true)
+  }
   const opts: { label: string; v: number | boolean }[] =
     q?.type === 'tf' || q?.type === 'image_tf'
       ? [{ label: 'Vero', v: true }, { label: 'Falso', v: false }]
-      : q && 'options' in q ? shuffle(q.options.map((label, v) => ({ label, v })), token + q.id) : [] // v = indice originale
+      : q && 'options' in q && q.options ? shuffle(q.options.map((label, v) => ({ label, v })), token + q.id) : [] // v = indice originale
 
   const answered = qs.filter((x) => s.answers[x.id]).length
 
@@ -453,9 +534,35 @@ function Runner({ test, token, onStarted }: { test: CandidateTest; token: string
       </div>
       <Mascot done={answered} total={qs.length} />
       <QuestionMap ids={qs.map((x) => x.id)} answered={(id) => !!s.answers[id]} index={index} disabled={busy} onGo={go} />
-      <p className="display-thin mt-4 text-[32px] leading-none">Domanda {index + 1}</p>
+      <p className="display-thin mt-4 text-[32px] leading-none">{key && !opened ? 'Seleziona un oggetto' : `Domanda ${index + 1}`}</p>
 
-      {q && (
+      {q?.type === 'scene' && (
+        <fieldset className="mt-3" disabled={locked}>
+          {!opened ? (
+            <Scene objects={room.filter((o) => !s.answers[o.id])} onPick={(o) => { go(qs.indexOf(o)); setOpen(o.id) }} />
+          ) : (
+            <div className="pop">
+              <button type="button" className="text-sm font-semibold text-fg/80 underline" onClick={() => setOpen(null)}>← Torna alla scena</button>
+              {q.title && <h2 className="display-med mt-3 text-[32px] leading-[32px]">{q.title}</h2>}
+              <legend className="mt-4 text-base font-medium leading-[22px]">{q.prompt}</legend>
+              {q.options ? (
+                <div className="mt-4 grid gap-2">
+                  {opts.map((o) => (
+                    <label key={String(o.v)} className="flex cursor-pointer items-center gap-3 rounded-[20px] border-2 border-transparent bg-white scheme-light p-3 text-ink">
+                      <input type="radio" name={q.id} checked={a?.v === o.v} onChange={() => { answer(o.v); closeObject(q.id) }} className="accent-brand" />
+                      {o.label}
+                    </label>
+                  ))}
+                </div>
+              ) : (
+                <OpenAnswer key={q.id} value={typeof a?.v === 'string' ? a.v : ''} onSave={(v) => { answer(v); closeObject(q.id) }} />
+              )}
+            </div>
+          )}
+        </fieldset>
+      )}
+
+      {q && q.type !== 'scene' && (
         <fieldset className={`mt-3 ${q.type === 'video_mc' || q.type.startsWith('image') ? 'lg:grid lg:grid-cols-[3fr_2fr] lg:gap-x-6' : ''}`} disabled={locked}>
           <legend className="text-base font-medium md:text-xl">{q.prompt}</legend>
           {q.type === 'video_mc' && <div className="mt-3"><Video key={q.id} src={q.media} /></div>}
@@ -509,14 +616,14 @@ function Runner({ test, token, onStarted }: { test: CandidateTest; token: string
 
       <div className="mt-6 flex items-center justify-between">
         <button aria-label="Domanda precedente" className="flex h-[70px] w-[70px] items-center justify-center rounded-full bg-[#d6f5cc]/80 backdrop-blur disabled:opacity-40"
-          disabled={index === 0 || busy} onClick={() => go(index - 1)}>
+          disabled={first === 0 || busy} onClick={() => go(first - 1)}>
           <img src="/figma/arrow.png" alt="" className="h-8 rotate-180" />
         </button>
         {last ? (
           <button className={btn} disabled={busy || expired} onClick={() => setConfirming(true)}>Consegna</button>
         ) : (
           <button aria-label="Domanda successiva" className="flex h-[70px] w-[70px] items-center justify-center rounded-full bg-[#d6f5cc]/80 backdrop-blur disabled:opacity-40"
-            disabled={busy} onClick={() => go(index + 1)}>
+            disabled={busy} onClick={() => go(end + 1)}>
             <img src="/figma/arrow.png" alt="" className="h-8" />
           </button>
         )}

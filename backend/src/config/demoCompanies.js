@@ -19,6 +19,12 @@ export const companies = rows.map(([brand, ateco, sector, title, city, requireme
   catalog: photo === 8 ? 'Fitness' : photo === 10 ? 'Energie rinnovabili' : null,
 }));
 
+// Azienda del quiz interattivo (scene): card senza foto e in cima alla lista (seed-interactive.js)
+export const interactiveCompany = {
+  name: 'Demo Voro House', vat: '99000000013', ateco: '56.30', title: 'Barista – quiz interattivo', city: 'Jesi',
+  requirements: 'Caffetteria e cappuccino',
+};
+
 export function withDemoJobs(jobs, active) {
   for (const { name, vat, photo, title, city, sector, requirements } of companies) {
     const company = active.find(c => c.vat === vat && c.name === name);
@@ -42,5 +48,7 @@ export function withDemoJobs(jobs, active) {
     else if (/fitness/i.test(job.sector ?? '')) job.photo = 9;
     else if (/energi/i.test(job.sector ?? '')) job.photo = 10;
   }
-  return jobs;
+  for (const job of jobs) if (job.company_name === interactiveCompany.name) job.photo = -1;
+  // ponytail: sort stabile, la card interattiva va prima
+  return jobs.sort((a, b) => (b.photo === -1) - (a.photo === -1));
 }

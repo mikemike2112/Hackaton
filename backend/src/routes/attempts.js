@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { optionalAuth, requireAuth } from '../middleware/auth.js';
 import { Router } from 'express';
-import { scoreAttempt, stripSolutions } from '../lib/questions.js';
+import { isOpen, scoreAttempt, stripSolutions } from '../lib/questions.js';
 import { getEnergyState } from '../lib/energy.js';
 import { supabase } from '../lib/supabase.js';
 
@@ -74,14 +74,20 @@ async function finalize(attempt, test) {
 async function signMedia(questions, deadline, durationSec) {
   const ms = deadline ? new Date(deadline).getTime() - Date.now() : durationSec * 1000;
   const secs = Math.round(Math.max(600, ms / 1000 + 600));
-  return Promise.all(questions.map(async (q) => {
-    if (!q.media || /^https?:\/\//.test(q.media)) return q;
-    const { data, error } = await supabase().storage.from('media').createSignedUrl(q.media, secs);
+  const sign = async (path) => {
+    if (!path || /^https?:\/\//.test(path)) return path;
+    const { data, error } = await supabase().storage.from('media').createSignedUrl(path, secs);
     if (error || !data?.signedUrl) {
-      console.warn('[attempts] signed url fallito:', q.media, error?.message);
-      return q;
+      console.warn('[attempts] signed url fallito:', path, error?.message);
+      return path;
     }
-    return { ...q, media: data.signedUrl };
+    return data.signedUrl;
+  };
+  // media + livello dell'oggetto della scena
+  return Promise.all(questions.map(async (q) => {
+    const out = { ...q };
+    for (const k of ['media', 'layer']) if (q[k]) out[k] = await sign(q[k]);
+    return out;
   }));
 }
 
@@ -93,6 +99,9 @@ function validValue(q, v) {
     case 'image_mc': return Number.isInteger(v) && v >= 0 && v < q.options.length;
     case 'tf':
     case 'image_tf': return typeof v === 'boolean';
+    case 'scene': return isOpen(q)
+      ? typeof v === 'string' && v.trim().length > 0 && v.length <= 2000
+      : Number.isInteger(v) && v >= 0 && v < q.options.length;
     case 'video_spot': return typeof v === 'number' && Number.isFinite(v) && v >= 0;
     default: return false;
   }

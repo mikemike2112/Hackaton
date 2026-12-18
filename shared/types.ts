@@ -3,7 +3,7 @@
 export type Plan = 'standard' | 'platform' | 'platform_pack';
 export type CompanyStatus = 'pending_review' | 'active' | 'rejected';
 export type EnergyMode = 'SOLAR' | 'ECO' | 'FAILOVER';
-export type QuestionType = 'mc' | 'tf' | 'video_mc' | 'video_spot' | 'image_mc' | 'image_tf';
+export type QuestionType = 'mc' | 'tf' | 'video_mc' | 'video_spot' | 'image_mc' | 'image_tf' | 'scene';
 
 export interface Company {
   id: string;
@@ -25,13 +25,23 @@ interface QuestionBase {
 export interface McQuestion extends QuestionBase { type: 'mc' | 'video_mc' | 'image_mc'; options: string[]; correct: number }
 export interface TfQuestion extends QuestionBase { type: 'tf' | 'image_tf'; correct: boolean }
 export interface SpotQuestion extends QuestionBase { type: 'video_spot'; media: string; correct_sec: number; tolerance: number }
-export type Question = McQuestion | TfQuestion | SpotQuestion;
+// Scena interattiva: una domanda per oggetto. Le domande con la stessa scena (media) formano una stanza:
+// il candidato clicca l'oggetto (hotspot, in % dell'immagine), risponde e l'oggetto sparisce.
+// Con options = scelta multipla corretta in automatico; senza = risposta aperta (testo), valutata dal datore.
+export interface SceneQuestion extends QuestionBase {
+  type: 'scene'; media: string; title?: string
+  layer: string // immagine trasparente dell'oggetto, grande quanto la scena
+  hotspot: { x: number; y: number; w: number; h: number }
+  options?: string[]; correct?: number
+}
+export type Question = McQuestion | TfQuestion | SpotQuestion | SceneQuestion;
 
 // Domanda inviata al candidato: MAI correct / correct_sec / tolerance.
 export type PublicQuestion =
   | Omit<McQuestion, 'correct'>
   | Omit<TfQuestion, 'correct'>
-  | Omit<SpotQuestion, 'correct_sec' | 'tolerance'>;
+  | Omit<SpotQuestion, 'correct_sec' | 'tolerance'>
+  | Omit<SceneQuestion, 'correct'>;
 
 export interface Test {
   id: string;
@@ -107,8 +117,8 @@ export interface Message {
   sent_at: string;
 }
 
-// Risposta: v = indice opzione (mc, image_mc), boolean (tf, image_tf), secondi (video_spot); ms = tempo impiegato.
-export interface Answer { v: number | boolean; ms: number }
+// Risposta: v = indice opzione (mc, image_mc, scene con opzioni), boolean (tf, image_tf), testo (scene aperta), secondi (video_spot); ms = tempo impiegato.
+export interface Answer { v: number | boolean | string; ms: number } // string = risposta aperta (scene)
 
 export interface Attempt {
   id: string;

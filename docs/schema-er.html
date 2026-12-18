@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>CLAUDERS – Schema ER</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; width: 1900px; height: 1080px; font-family: "Segoe UI", Arial, sans-serif; background: #f4f6fb; color: #111015; position: relative; }
+  h1 { position: absolute; left: 40px; top: 18px; margin: 0; font-size: 30px; }
+  h1 small { font-size: 16px; font-weight: 400; color: #555; margin-left: 12px; }
+  .db { position: absolute; border: 2px dashed; border-radius: 18px; }
+  .db > span { position: absolute; top: -14px; left: 20px; background: #f4f6fb; padding: 0 10px; font-weight: 700; font-size: 16px; }
+  .pg { left: 20px; top: 70px; width: 1860px; height: 780px; border-color: #2547E7; }
+  .pg > span { color: #2547E7; }
+  .lite { left: 20px; top: 880px; height: 175px; width: 620px; height: 220px; border-color: #3a8a3a; }
+  .lite > span { color: #3a8a3a; }
+  .t { position: absolute; width: 330px; background: #fff; border-radius: 10px; box-shadow: 0 3px 10px #0002; overflow: hidden; font-size: 13.5px; z-index: 2; }
+  .t h2 { margin: 0; padding: 8px 12px; font-size: 16px; color: #fff; background: #2547E7; display: flex; justify-content: space-between; }
+  .t h2 em { font-style: normal; font-weight: 400; font-size: 12px; opacity: .85; }
+  .t.ext h2 { background: #777; }
+  .t.lt h2 { background: #3a8a3a; }
+  .r { display: flex; gap: 8px; padding: 3px 12px; border-top: 1px solid #eef0f5; }
+  .r b { width: 34px; font-size: 11px; color: #c26a00; flex: none; }
+  .r i { font-style: normal; flex: 1; }
+  .r u { text-decoration: none; color: #666; font-size: 12px; }
+  .pk i { font-weight: 700; }
+  svg { position: absolute; left: 0; top: 0; z-index: 1; }
+  .lbl { font-size: 13px; font-weight: 700; fill: #2547E7; }
+  .note { position: absolute; font-size: 13px; color: #333; }
+  .legend { left: 680px; top: 890px; width: 1180px; line-height: 1.55; }
+</style>
+</head>
+<body>
+<h1>CLAUDERS – Schema ER <small>2 database: Supabase Postgres (dati applicativi) · SQLite locale (energia)</small></h1>
+<div class="db pg"><span>Supabase – PostgreSQL (RLS su ogni tabella, scritture solo dal backend)</span></div>
+<div class="db lite"><span>SQLite – energy.db (backend, una lettura ogni 30 s)</span></div>
+
+<div class="t ext" id="users" style="left:50px;top:110px">
+  <h2>auth.users <em>Supabase Auth</em></h2>
+  <div class="r pk" data-c="id"><b>PK</b><i>id</i><u>uuid</u></div>
+  <div class="r"><b></b><i>email</i><u>text</u></div>
+</div>
+
+<div class="t" id="companies" style="left:50px;top:300px">
+  <h2>companies <em>1 account = 1 azienda</em></h2>
+  <div class="r pk" data-c="id"><b>PK FK</b><i>id</i><u>uuid → auth.users</u></div>
+  <div class="r"><b></b><i>name</i><u>text</u></div>
+  <div class="r"><b>UQ</b><i>vat</i><u>text</u></div>
+  <div class="r"><b></b><i>ateco</i><u>text</u></div>
+  <div class="r"><b></b><i>status</i><u>pending_review | active | rejected</u></div>
+  <div class="r"><b></b><i>plan</i><u>standard | platform | platform_pack</u></div>
+  <div class="r"><b></b><i>reject_reason</i><u>text</u></div>
+  <div class="r"><b></b><i>created_at</i><u>timestamptz</u></div>
+</div>
+
+<div class="t" id="profiles" style="left:50px;top:700px">
+  <h2>candidate_profiles</h2>
+  <div class="r pk" data-c="id"><b>PK FK</b><i>id</i><u>uuid → auth.users</u></div>
+  <div class="r"><b></b><i>full_name</i><u>text (2-80)</u></div>
+  <div class="r"><b></b><i>created_at</i><u>timestamptz</u></div>
+</div>
+
+<div class="t" id="tests" style="left:520px;top:110px">
+  <h2>tests <em>company_id NULL = catalogo</em></h2>
+  <div class="r pk" data-c="id"><b>PK</b><i>id</i><u>uuid</u></div>
+  <div class="r" data-c="company_id"><b>FK</b><i>company_id</i><u>uuid → companies (null)</u></div>
+  <div class="r" data-c="source_id"><b>FK</b><i>source_id</i><u>uuid → tests (copia)</u></div>
+  <div class="r"><b></b><i>title</i><u>text</u></div>
+  <div class="r"><b></b><i>sector</i><u>text</u></div>
+  <div class="r"><b></b><i>price</i><u>numeric (catalogo)</u></div>
+  <div class="r"><b></b><i>duration_sec</i><u>int &gt; 0</u></div>
+  <div class="r"><b></b><i>pass_score</i><u>int (60)</u></div>
+  <div class="r"><b></b><i>questions</i><u>jsonb [mc, tf, image_*, video_*, scene]</u></div>
+  <div class="r"><b></b><i>created_at</i><u>timestamptz</u></div>
+</div>
+
+<div class="t" id="positions" style="left:520px;top:560px">
+  <h2>positions</h2>
+  <div class="r pk" data-c="id"><b>PK</b><i>id</i><u>uuid</u></div>
+  <div class="r" data-c="company_id"><b>FK</b><i>company_id</i><u>uuid → companies</u></div>
+  <div class="r" data-c="test_id"><b>FK</b><i>test_id</i><u>uuid → tests</u></div>
+  <div class="r" data-c="accepted_boosts"><b></b><i>accepted_boosts</i><u>uuid[] → tests (logico)</u></div>
+  <div class="r"><b></b><i>title</i><u>text</u></div>
+  <div class="r"><b></b><i>requirements</i><u>text</u></div>
+  <div class="r"><b></b><i>city</i><u>text</u></div>
+  <div class="r"><b></b><i>created_at</i><u>timestamptz</u></div>
+</div>
+
+<div class="t" id="attempts" style="left:1000px;top:250px">
+  <h2>attempts <em>invito + tentativo + risposte</em></h2>
+  <div class="r pk" data-c="id"><b>PK</b><i>id</i><u>uuid</u></div>
+  <div class="r" data-c="position_id"><b>FK</b><i>position_id</i><u>uuid → positions</u></div>
+  <div class="r" data-c="candidate_id"><b>FK</b><i>candidate_id</i><u>uuid → candidate_profiles (null)</u></div>
+  <div class="r"><b></b><i>email</i><u>text ('' = link anonimo)</u></div>
+  <div class="r"><b>UQ</b><i>token</i><u>text (link /t/:token)</u></div>
+  <div class="r"><b></b><i>candidate_name</i><u>text</u></div>
+  <div class="r"><b></b><i>expires_at</i><u>timestamptz</u></div>
+  <div class="r"><b></b><i>started_at · deadline</i><u>timestamptz (timer server)</u></div>
+  <div class="r"><b></b><i>submitted_at</i><u>timestamptz</u></div>
+  <div class="r"><b></b><i>answers</i><u>jsonb { id: { v, ms } }</u></div>
+  <div class="r"><b></b><i>score</i><u>int 0-100</u></div>
+  <div class="r"><b></b><i>tab_switches</i><u>int</u></div>
+  <div class="r"><b></b><i>energy_wh · co2_g</i><u>real</u></div>
+  <div class="r" data-c="cert_code"><b>UQ</b><i>cert_code</i><u>text CLD-… (se superato)</u></div>
+</div>
+
+<div class="t" id="requests" style="left:1500px;top:110px">
+  <h2>interview_requests</h2>
+  <div class="r pk" data-c="id"><b>PK</b><i>id</i><u>uuid</u></div>
+  <div class="r" data-c="position_id"><b>FK</b><i>position_id</i><u>uuid → positions</u></div>
+  <div class="r" data-c="cert_code"><b>FK</b><i>cert_code</i><u>text → attempts.cert_code</u></div>
+  <div class="r"><b></b><i>candidate_name</i><u>text</u></div>
+  <div class="r"><b></b><i>email</i><u>text</u></div>
+  <div class="r"><b></b><i>message</i><u>text</u></div>
+  <div class="r"><b></b><i>status</i><u>pending | accepted | declined</u></div>
+  <div class="r"><b></b><i>created_at</i><u>timestamptz</u></div>
+  <div class="r"><b>UQ</b><i>(position_id, cert_code)</i><u></u></div>
+</div>
+
+<div class="t" id="messages" style="left:1500px;top:600px">
+  <h2>messages <em>chat demo</em></h2>
+  <div class="r pk" data-c="id"><b>PK</b><i>id</i><u>uuid</u></div>
+  <div class="r" data-c="cert_code"><b>FK</b><i>cert_code</i><u>text → attempts.cert_code</u></div>
+  <div class="r"><b></b><i>company_name</i><u>text</u></div>
+  <div class="r"><b></b><i>body</i><u>text</u></div>
+  <div class="r"><b></b><i>from_company</i><u>boolean</u></div>
+  <div class="r"><b></b><i>sent_at</i><u>timestamptz</u></div>
+</div>
+
+<div class="t lt" id="energy" style="left:50px;top:905px">
+  <h2>energy_readings <em>inverter FV + batteria</em></h2>
+  <div class="r pk"><b>PK</b><i>ts</i><u>text ISO (indice)</u></div>
+  <div class="r"><b></b><i>pv_w · load_w</i><u>real (W)</u></div>
+  <div class="r"><b></b><i>battery_pct</i><u>real (%)</u></div>
+  <div class="r"><b></b><i>mode</i><u>SOLAR | ECO | FAILOVER</u></div>
+</div>
+
+<div class="note legend">
+  <b>Legenda</b> — linea continua = chiave esterna (lato <b>N</b> → lato <b>1</b>); tratteggiata = riferimento logico senza FK (array <code>accepted_boosts</code>).<br>
+  <b>Scelte</b>: domande e risposte in <code>jsonb</code>; invito e tentativo sono la stessa riga di <code>attempts</code>; acquistare un pacchetto = copiare il test (<code>source_id</code>);
+  il Boost è l'<code>attempts.cert_code</code> di un test superato. Le soluzioni (<code>correct</code>, <code>correct_sec</code>, <code>tolerance</code>) restano nel DB e non arrivano mai al candidato.<br>
+  <b>Energia</b> separata in SQLite: ~2.900 letture al giorno, scritte localmente dal collector anche senza rete; ogni tentativo salva solo il riassunto (<code>energy_wh</code>, <code>co2_g</code>).
+</div>
+
+<svg id="links" width="1900" height="1080">
+  <defs>
+    <marker id="one" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" orient="auto-start-reverse">
+      <path d="M8 1 V11 M11 1 V11" stroke="#2547E7" stroke-width="1.6" fill="none"/>
+    </marker>
+    <marker id="many" viewBox="0 0 14 14" refX="13" refY="7" markerWidth="14" markerHeight="14" orient="auto-start-reverse">
+      <path d="M1 7 L13 1 M1 7 L13 7 M1 7 L13 13" stroke="#2547E7" stroke-width="1.6" fill="none"/>
+    </marker>
+  </defs>
+</svg>
+<script>
+  // [tabella, colonna (lato N), tabella riferita, colonna (lato 1), tratteggiata, 1:1]
+  const rels = [
+    ['companies', 'id', 'users', 'id', false, true],
+    ['profiles', 'id', 'users', 'id', false, true],
+    ['tests', 'company_id', 'companies', 'id'],
+    ['tests', 'source_id', 'tests', 'id'],
+    ['positions', 'company_id', 'companies', 'id'],
+    ['positions', 'test_id', 'tests', 'id'],
+    ['positions', 'accepted_boosts', 'tests', 'id', true],
+    ['attempts', 'position_id', 'positions', 'id'],
+    ['attempts', 'candidate_id', 'profiles', 'id'],
+    ['requests', 'position_id', 'positions', 'id'],
+    ['requests', 'cert_code', 'attempts', 'cert_code'],
+    ['messages', 'cert_code', 'attempts', 'cert_code'],
+  ];
+  const svg = document.getElementById('links');
+  const row = (t, c) => document.querySelector(`#${t} [data-c="${c}"]`);
+  const box = (el) => el.getBoundingClientRect();
+  let off = 0;
+  for (const [t1, c1, t2, c2, dashed, oneToOne] of rels) {
+    const a = box(row(t1, c1)), b = box(row(t2, c2));
+    const A = box(document.getElementById(t1)), B = box(document.getElementById(t2));
+    const ya = a.top + a.height / 2, yb = b.top + b.height / 2;
+    let d, xa, xb;
+    if (t1 === t2) { // autoriferimento: anello a destra
+      xa = A.right; const k = 40;
+      d = `M${xa} ${ya} C${xa + k} ${ya}, ${xa + k} ${yb}, ${xa} ${yb}`;
+    } else if (Math.abs(A.left - B.left) < 10) { // stessa colonna: esce a sinistra
+      xa = A.left; xb = B.left; const k = 30 + (off++ % 3) * 12;
+      d = `M${xa} ${ya} C${xa - k} ${ya}, ${xb - k} ${yb}, ${xb} ${yb}`;
+    } else {
+      const right = A.left < B.left;
+      xa = right ? A.right : A.left; xb = right ? B.left : B.right;
+      const mid = (xa + xb) / 2;
+      d = `M${xa} ${ya} C${mid} ${ya}, ${mid} ${yb}, ${xb} ${yb}`;
+    }
+    const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    p.setAttribute('d', d);
+    p.setAttribute('fill', 'none');
+    p.setAttribute('stroke', '#2547E7');
+    p.setAttribute('stroke-width', '1.8');
+    if (dashed) p.setAttribute('stroke-dasharray', '7 5');
+    p.setAttribute('marker-start', `url(#${oneToOne ? 'one' : 'many'})`);
+    p.setAttribute('marker-end', 'url(#one)');
+    svg.appendChild(p);
+  }
+</script>
+</body>
+</html>

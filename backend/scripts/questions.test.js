@@ -33,3 +33,22 @@ test('al candidato non arrivano le soluzioni, il punteggio le usa', () => {
   assert.equal(scoreAttempt([imgMc, imgTf], { a: { v: 1 }, b: { v: true } }), 67);
   assert.equal(scoreAttempt([imgMc, imgTf], { a: { v: '1' } }), 0); // tipo sbagliato non vale
 });
+
+const scene = { id: 's', type: 'scene', prompt: 'Come?', points: 10, media: 'x/s.png', layer: 'x/o.png', hotspot: { x: 40, y: 60, w: 20, h: 15 } };
+
+test('scena: aperta o a opzioni, con immagini e area cliccabile', () => {
+  assert.equal(validateTest(body([scene])), null);
+  assert.equal(validateTest(body([{ ...scene, options: ['a', 'b'], correct: 0 }])), null);
+  assert.match(validateTest(body([{ ...scene, layer: undefined }])), /immagini della scena/);
+  assert.match(validateTest(body([{ ...scene, hotspot: { x: 40, y: 60, w: 0, h: 15 } }])), /area cliccabile/);
+  assert.match(validateTest(body([{ ...scene, hotspot: { x: 140, y: 60, w: 10, h: 15 } }])), /area cliccabile/);
+  assert.match(validateTest(body([{ ...scene, options: ['a', 'b'] }])), /risposta corretta/);
+  assert.deepEqual(disallowedTypes([scene], 'standard'), []);
+});
+
+test('scena aperta fuori dal punteggio automatico, scena a opzioni corretta in automatico', () => {
+  const mcScene = { ...scene, id: 'm', options: ['a', 'b'], correct: 1 };
+  assert.equal(scoreAttempt([scene, mcScene], { s: { v: 'testo' }, m: { v: 1 } }), 100);
+  assert.equal(scoreAttempt([scene, mcScene], { s: { v: 'testo' }, m: { v: 0 } }), 0);
+  assert.ok(!JSON.stringify(stripSolutions([mcScene])).includes('correct'));
+});

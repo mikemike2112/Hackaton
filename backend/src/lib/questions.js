@@ -10,15 +10,19 @@ export function stripSolutions(questions) {
   });
 }
 
+// Scena senza opzioni = risposta aperta: la valuta il datore, fuori dal punteggio automatico.
+export const isOpen = (q) => q.type === 'scene' && !q.options;
+
 function isCorrect(q, a) {
   switch (q.type) {
     case 'video_spot': return typeof a.v === 'number' && Math.abs(a.v - q.correct_sec) <= q.tolerance;
-    default: return a.v === q.correct; // mc, video_mc, image_mc, tf, image_tf
+    default: return a.v === q.correct; // mc, video_mc, image_mc, scene con opzioni, tf, image_tf
   }
 }
 
 // Punteggio 0-100, pesato per points. Domande senza risposta = 0.
 export function scoreAttempt(questions, answers) {
+  questions = questions.filter((q) => !isOpen(q));
   const total = questions.reduce((s, q) => s + q.points, 0);
   if (!total) return 0;
   const got = questions.reduce((s, q) => {

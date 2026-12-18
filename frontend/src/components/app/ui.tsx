@@ -1,4 +1,6 @@
 import { type ReactNode } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { playDemoQuiz } from '../../api/client'
 import type { Boost, Job } from '../../../../shared/types'
 
 export const IMG = '/figma/'
@@ -80,10 +82,15 @@ export function JobCard({ job, index, onApply, tested }: { job: Job; index: numb
   const ok = job.matching_codes.length > 0
   const pct = ok ? 100 : 10 + ((job.id.length * 7 + index * 9) % 21)
   const st = job.request_status
+  const nav = useNavigate()
+  const interactive = job.photo === -1
   return (
     <article className="flex h-[322px] w-[137px] shrink-0 flex-col overflow-hidden rounded-[10px] bg-white shadow-[0_4px_4.5px_#00000057] md:h-[360px] md:w-auto">
       <div className="relative h-[54%] shrink-0 md:h-[52%]">
-        {job.photo != null ? (
+        {job.photo === -1 ? (
+          // senza foto (azienda del quiz interattivo): si riconosce subito
+          <div className="flex h-full w-full items-center justify-center bg-lime p-3 text-center"><span className="display text-lg leading-tight text-ink">Quiz interattivo</span></div>
+        ) : job.photo != null ? (
           <div className="relative h-full w-full overflow-hidden [container-type:size]">
             <div className="absolute left-1/2 top-1/2 aspect-square w-[max(101cqw,101cqh)] -translate-x-1/2 -translate-y-1/2" style={{
               backgroundImage: 'url(' + IMG + (photo >= 12 ? 'demo-ruoli.png)' : 'demo-aziende.png)'),
@@ -101,9 +108,11 @@ export function JobCard({ job, index, onApply, tested }: { job: Job; index: numb
         </div>
         <p className="line-clamp-2 text-xs font-light leading-snug md:text-sm"><b className="font-semibold">Richiede:</b> {job.requirements ?? job.accepted_boosts.map((b) => b.title).join(', ')}</p>
         <p className="flex items-center gap-1 text-[13px] font-light md:text-sm"><img src={IMG + 'pin.png'} alt="" className="h-3" />{job.city ?? '—'}</p>
-        <button type="button" onClick={() => job.preview ? window.alert('azienda di prova con nessun quiz configurato') : onApply(job)}
+        <button type="button" onClick={() => job.preview ? window.alert('azienda di prova con nessun quiz configurato')
+          : interactive ? playDemoQuiz(job.id).then((r) => nav(`/t/${r.token}`), (e: Error) => window.alert(e.message))
+          : onApply(job)}
           className={`mt-auto h-7 rounded-[5px] md:h-9 text-[13px] font-bold ${job.preview ? 'border border-brand bg-transparent text-brand' : 'bg-brand text-white disabled:bg-brand/40'}`}>
-          {st ? STATUS[st] : ok ? 'Candidati' : tested ? 'Riprendi test' : 'Fai il test'}
+          {interactive ? 'Gioca il quiz' : st ? STATUS[st] : ok ? 'Candidati' : tested ? 'Riprendi test' : 'Fai il test'}
         </button>
       </div>
     </article>

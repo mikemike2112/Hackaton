@@ -30,7 +30,8 @@ function checkBody(body, company) {
   const invalid = validateTest(body);
   if (invalid) return [400, invalid];
   // media: file del catalogo, URL http(s) o file caricato dall'azienda stessa (mai i file di altre aziende: il backend li firmerebbe)
-  const foreign = body.questions.findIndex((q) => q.media != null && !String(q.media).startsWith('catalog/') && !/^https?:\/\//.test(q.media) && !own(q.media, company.id));
+  const ok = (m) => m == null || String(m).startsWith('catalog/') || /^https?:\/\//.test(m) || own(m, company.id);
+  const foreign = body.questions.findIndex((q) => ![q.media, q.layer].every(ok));
   if (foreign !== -1) return [400, `Domanda ${foreign + 1}: media non valido`];
   const bad = disallowedTypes(body.questions, company.plan);
   if (bad.length) return [403, `Il piano ${company.plan} non ammette: ${bad.join(', ')}`];
