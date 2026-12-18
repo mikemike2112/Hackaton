@@ -233,3 +233,10 @@
 - **Impatti su altri agenti**: nessuno. Regola utile per tutti: niente `crypto.randomUUID` / `navigator.clipboard` senza alternativa, perché la demo si apre anche da `http://<ip>`.
 - **Push**: `fix/builder-http` pushato e unito in `main` (fast-forward).
 
+
+## 2026-12-18 – pacchetto catalogo «Barista caffetteria»
+- **Compito** (richiesto da Devis): 6 domande semplici (solo `mc`/`tf`, niente video) per una caffetteria.
+- **File**: `backend/scripts/seed.js`: nuovo test di catalogo «Barista caffetteria – Basi del servizio» (Ristorazione, 149 €, 300 s, soglia 60): espresso, cappuccino, latte, allergie, lancia vapore, macinatura.
+- **Verifiche**: `validateTest` OK su tutti i test del catalogo.
+- **Impatti su altri agenti**: nessun cambio a schema o API. Il test entra nel Supabase condiviso solo dopo `npm run seed` (idempotente): **non ancora eseguito**.
+- **Push**: commit diretto su `main` (GitHub).
