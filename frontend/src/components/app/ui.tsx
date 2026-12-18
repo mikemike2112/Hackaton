@@ -175,7 +175,7 @@ export function BoostCard({ boost, job }: { boost: Boost; job?: Job }) {
               <p className="truncate text-xs font-light">{boost.company_name}{boost.sector ? ` · ${boost.sector}` : ''}</p>
             </div>
             <div className="flex flex-col items-end text-xs">
-              <span className="flex items-center gap-1"><img src={IMG + 'heart-dark.svg'} alt="" className="h-3" />{boost.score}%</span>
+              <span className="font-semibold">{boost.score}%</span>
             </div>
           </div>
           <a href={`/cert/${encodeURIComponent(boost.code)}`} className="mt-auto flex h-8 items-center justify-center gap-1 rounded-[9px] bg-lime text-sm font-bold text-ink">

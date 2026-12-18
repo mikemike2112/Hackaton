@@ -43,15 +43,6 @@ export default function Profilo() {
             </button>
           </section>
           {notice && <p role="status">{notice}</p>}
-      {profile && <div>
-        <button className="underline" onClick={async () => {
-          if (!supabase) return
-          const {error} = await supabase.auth.signInWithOtp({email: profile.email, options:{
-            shouldCreateUser:false, emailRedirectTo:location.origin + '/app?recupera=1',
-          }})
-          setNotice(error?.message ?? 'Apri il link ricevuto via email per recuperare i certificati precedenti.')
-        }}>Recupera certificati precedenti via email</button>
-      </div>}
       {!profile && !companySession ? (
         <Link className="block rounded-full bg-lime p-3 text-center font-bold text-ink" to="/app">Accedi o registrati</Link>
       ) : confirm ? (
