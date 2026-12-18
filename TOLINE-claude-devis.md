@@ -249,3 +249,21 @@
 - **Verifiche**: `npm run check`, `tsc`, lint (nessun warning nuovo), browser da `http://10.160.16.37:5173` (admin con grafico, dashboard senza energia, nessun errore console). Dati di prova cancellati.
 - **Impatti su altri agenti**: **Mike**: toccati `Player.tsx`, `Dashboard.tsx`, `Admin.tsx`; nessun cambio a schema DB o API (stessa forma di `/energy/history`). In demo l'energia si mostra loggati come admin.
 - **Push**: commit diretto su `main` (GitHub).
+
+## 2026-12-18 – admin: disattiva, ordine di ingresso, ricerca
+- **File**: `backend/src/routes/admin.js`: `PATCH /admin/companies/:id` accetta anche `pending_review` (= disattivazione, riattivabile con «Approva»); lista ordinata `created_at` + `name` (ordine stabile). `frontend/src/pages/Admin.tsx`: pulsante «Disattiva» sulle aziende attive con popup `<dialog>` personalizzato; barra di ricerca (nome, P.IVA, ATECO) su tutte le liste.
+- **Decisione**: niente nuovo stato `disabled` (servirebbe una migration sul DB condiviso): la disattivata torna in revisione, sparisce dagli annunci e non crea posizioni/inviti.
+- **Verifiche**: `npm run check`, `tsc`, lint (nessun warning nuovo); API su azienda temporanea (disattiva 200 → posizione 403, status non valido 400, non admin 403, riapprova 200); browser: popup, Annulla, conferma, ricerca. Dati di prova cancellati.
+- **Impatti su altri agenti**: **Mike**: contratto `PATCH /admin/companies/:id` allargato a `pending_review`. Nel DB condiviso ci sono aziende di prova attive («fwfw», «Porconare», «aaa», «ciao») da disattivare prima della demo.
+- **Push**: commit diretto su `main` (GitHub).
+
+## 2026-12-18 – logo come icona di tutte le pagine
+- **File**: `frontend/public/favicon.png` (256 px) e `apple-touch-icon.png` (180 px), ritagliati dal `Logo.png` di Devis (5000×5000, sfondo bianco mantenuto: si vede anche sulle schede scure). `frontend/index.html` le usa (tutta l'app SPA); tolto `favicon.svg` (non più usato). `backend/public/energy-panel.html`: icona inline in base64 (servito dal backend, non da vite). `docs/*.html`: link relativo `../frontend/public/favicon.png`.
+- **Verifiche**: icone servite 200 `image/png` da `http://10.160.16.37:5173`, pannello energia con icona, `vite build` copia le icone in `dist`.
+- **Impatti su altri agenti**: nessuno (solo asset e `<head>`).
+- **Push**: commit diretto su `main` (GitHub).
+
+## 2026-12-18 – README con descrizione della startup
+- **File**: `README.md`: in cima slogan, problema, soluzione, identità green, modello di business (piani e prezzi), mercato e numeri, squadra; numeri presi da `docs/pitch.md` e `docs/business-plan.md`. La parte tecnica resta invariata sotto «Per sviluppatori».
+- **Impatti su altri agenti**: nessuno. Se cambiano prezzi o numeri del business plan, aggiornare anche il README.
+- **Push**: commit diretto su `main` (GitHub).

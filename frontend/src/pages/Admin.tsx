@@ -1,5 +1,5 @@
 import { planLabel } from '../lib/pricing'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { Company, CompanyStatus } from '../../../shared/types'
 import { adminListCompanies, adminSetCompanyStatus } from '../api/client'
 import EnergyPanel from '../components/EnergyPanel'
@@ -17,6 +17,10 @@ export default function Admin() {
   const [busy, setBusy] = useState('')
 
   const [tick, setTick] = useState(0) // ricarica manuale
+  const [q, setQ] = useState('')
+  // ricerca lato client su nome, P.IVA, ATECO; l'ordine di ingresso arriva già dal backend
+  const needle = q.trim().toLowerCase()
+  const shown = companies?.filter((c) => !needle || [c.name, c.vat, c.ateco].some((v) => v.toLowerCase().includes(needle))) ?? null
 
   useEffect(() => {
     let stale = false // cambio filtro veloce: ignora risposte vecchie
@@ -30,7 +34,7 @@ export default function Admin() {
     return () => { stale = true; clearInterval(id); window.removeEventListener('focus', load) }
   }, [status, tick])
 
-  const decide = async (c: Company, next: 'active' | 'rejected') => {
+  const decide = async (c: Company, next: CompanyStatus) => {
     let reason: string | undefined
     if (next === 'rejected') {
       // ponytail: prompt nativo per il motivo → modale se serve un testo più lungo
@@ -43,11 +47,21 @@ export default function Admin() {
     try {
       await adminSetCompanyStatus(c.id, next, reason)
       setCompanies((prev) => prev?.filter((x) => x.id !== c.id) ?? null)
+      return true
     } catch (e) {
       setError((e as Error).message)
+      return false
     } finally {
       setBusy('')
     }
+  }
+
+  // popup di conferma della disattivazione: <dialog> nativo (focus, Esc e sfondo li gestisce il browser)
+  const disableDialog = useRef<HTMLDialogElement>(null)
+  const [toDisable, setToDisable] = useState<Company | null>(null)
+  const askDisable = (c: Company) => { setError(''); setToDisable(c); disableDialog.current?.showModal() }
+  const onDisable = async () => {
+    if (toDisable && await decide(toDisable, 'pending_review')) disableDialog.current?.close()
   }
 
   return (
@@ -72,21 +86,24 @@ export default function Admin() {
         <span className="text-xs text-green-900/60">si aggiorna da sola ogni 10 s</span>
       </label>
 
+      <input type="search" className="w-full rounded border border-green-300 px-3 py-2" placeholder="Cerca per nome, P.IVA o ATECO…"
+        aria-label="Cerca azienda" value={q} onChange={(e) => setQ(e.target.value)} />
+
       {error && <p role="alert" className="text-danger">{error}</p>}
 
-      {companies === null ? <p className="text-green-900/70">Caricamento…</p>
-        : companies.length === 0 ? <p className="text-green-900/70">Nessuna azienda in questo stato.</p>
+      {shown === null ? <p className="text-green-900/70">Caricamento…</p>
+        : shown.length === 0 ? <p className="text-green-900/70">{needle ? 'Nessuna azienda corrisponde alla ricerca.' : 'Nessuna azienda in questo stato.'}</p>
         : (
           <div className="overflow-x-auto"><table className="w-full rounded-lg border border-green-200 bg-panel text-left text-sm">
             <thead className="bg-green-50 text-green-900">
               <tr>
                 <th className="p-2">Nome</th><th className="p-2">P.IVA</th><th className="p-2">ATECO</th><th className="p-2">Piano</th>
                 {status === 'rejected' && <th className="p-2">Motivo</th>}
-                {status === 'pending_review' && <th className="p-2"><span className="sr-only">Azioni</span></th>}
+                {status !== 'rejected' && <th className="p-2"><span className="sr-only">Azioni</span></th>}
               </tr>
             </thead>
             <tbody>
-              {companies.map((c) => (
+              {shown.map((c) => (
                 <tr key={c.id} className="border-t border-green-100">
                   <td className="p-2 font-medium">{c.name}</td>
                   <td className="p-2">{c.vat}</td>
@@ -101,11 +118,37 @@ export default function Admin() {
                         onClick={() => decide(c, 'rejected')}>Rifiuta</button>
                     </td>
                   )}
+                  {status === 'active' && (
+                    <td className="whitespace-nowrap p-2 text-right">
+                      <button className={`${button} bg-red-700 hover:bg-red-800`} disabled={busy === c.id}
+                        onClick={() => askDisable(c)}>Disattiva</button>
+                    </td>
+                  )}
                 </tr>
               ))}
             </tbody>
           </table></div>
         )}
+
+      <dialog ref={disableDialog} aria-labelledby="disable-title" onClose={() => setToDisable(null)}
+        className="m-auto w-[min(92vw,28rem)] rounded-xl border border-red-300 bg-panel p-0 shadow-xl backdrop:bg-black/50">
+        <div className="space-y-4 p-6">
+          <h2 id="disable-title" className="text-xl font-bold text-danger">Disattivare l'azienda?</h2>
+          <p><b>{toDisable?.name}</b> <span className="text-sm text-green-900/70">· P.IVA {toDisable?.vat}</span></p>
+          <ul className="list-disc space-y-1 pl-5 text-sm">
+            <li>Torna nella lista «In revisione».</li>
+            <li>I suoi annunci spariscono e non può creare posizioni né inviti.</li>
+            <li>Si riattiva quando vuoi con «Approva».</li>
+          </ul>
+          {error && <p role="alert" className="text-sm text-danger">{error}</p>}
+          <div className="flex justify-end gap-2">
+            <button type="button" className="rounded border border-green-300 px-4 py-2" disabled={busy === toDisable?.id}
+              onClick={() => disableDialog.current?.close()}>Annulla</button>
+            <button type="button" className="rounded bg-red-700 px-4 py-2 font-semibold text-white hover:bg-red-800 disabled:opacity-50"
+              disabled={busy === toDisable?.id} onClick={onDisable}>{busy && busy === toDisable?.id ? 'Disattivazione…' : 'Disattiva'}</button>
+          </div>
+        </div>
+      </dialog>
     </main>
   )
 }

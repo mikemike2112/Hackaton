@@ -10,7 +10,8 @@ const r = Router();
 r.get('/admin/companies', requireAuth, requireAdmin, async (req, res) => {
   const status = req.query.status ?? 'pending_review';
   if (!STATUSES.includes(status)) return res.status(400).json({ error: 'Status non valido' });
-  const { data, error } = await supabase().from('companies').select('*').eq('status', status).order('created_at');
+  const { data, error } = await supabase().from('companies').select('*').eq('status', status)
+    .order('created_at').order('name'); // ordine di ingresso, nome a parità di data
   if (error) {
     console.error('[admin] list', error);
     return res.status(500).json({ error: 'Errore database' });
@@ -20,8 +21,9 @@ r.get('/admin/companies', requireAuth, requireAdmin, async (req, res) => {
 
 r.patch('/admin/companies/:id', requireAuth, requireAdmin, async (req, res) => {
   const { status, reject_reason } = req.body ?? {};
-  if (status !== 'active' && status !== 'rejected') {
-    return res.status(400).json({ error: "Status deve essere 'active' o 'rejected'" });
+  // pending_review = disattivazione: l'azienda torna in revisione, riattivabile con «Approva»
+  if (!STATUSES.includes(status)) {
+    return res.status(400).json({ error: "Status deve essere 'active', 'rejected' o 'pending_review'" });
   }
   const reason = status === 'rejected' && typeof reject_reason === 'string' && reject_reason.trim()
     ? reject_reason.trim() : null;
