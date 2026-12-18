@@ -127,62 +127,49 @@ r.get('/jobs', optionalAuth, async (req, res) => {
   }
 });
 
-// Quiz interattivo demo: si gioca subito, senza account né richiesta, e si può rigiocare.
-// Solo per le posizioni dell'azienda demo interattiva: ogni chiamata crea un tentativo anonimo (24 h).
-r.post('/jobs/:id/demo', async (req, res) => {
-  try {
-    if (!UUID.test(req.params.id) || openings.some(o => o.id === req.params.id)) return res.status(404).json({ error: 'Posizione non trovata' });
-    const db = supabase();
-    const pos = must(await db.from('positions').select('id, companies!inner(name, status)').eq('id', req.params.id).maybeSingle());
-    if (!pos || pos.companies.name !== interactiveCompany.name || pos.companies.status !== 'active') {
-      return res.status(404).json({ error: 'Posizione non trovata' });
-    }
-    const token = randomBytes(24).toString('base64url');
-    must(await db.from('attempts').insert({
-      position_id: pos.id, email: '', token, expires_at: new Date(Date.now() + 24 * 3600_000).toISOString(),
-    }).select('id'));
-    res.status(201).json({ token });
-  } catch (e) {
-    fail(res, 'demo')(e);
-  }
-});
+// Boost rilasciato da un test: il pacchetto d'origine (copia dal catalogo) o il test stesso
+const boostOfTest = (t) => t.source_id ?? t.id;
 
-r.post('/jobs/:id/apply', requireAuth, async (req, res) => {
-  try {
-    const profile = must(await supabase().from('candidate_profiles').select('full_name').eq('id', req.user.id).maybeSingle());
-    if (!profile) return res.status(403).json({error: 'Profilo candidato richiesto'});
-    const name = profile.full_name;
-    const email = req.user.email;
-    if (!UUID.test(req.params.id) || openings.some(o => o.id === req.params.id)) return res.status(404).json({ error: 'Posizione non trovata' });
-    const nm = typeof name === 'string' ? name.trim() : '';
-    if (nm.length < 2 || nm.length > 80) return res.status(400).json({ error: 'Nome e cognome obbligatori (2-80 caratteri)' });
-    const em = typeof email === 'string' ? email.trim().toLowerCase() : '';
-    if (em.length > 200 || !EMAIL.test(em)) return res.status(400).json({ error: 'Email non valida' });
-    const db = supabase();
-    const pos = must(await db.from('positions').select('id, company_id').eq('id', req.params.id).maybeSingle());
-    const co = pos && must(await db.from('companies').select('status').eq('id', pos.company_id).single());
-    if (!pos || co.status !== 'active') return res.status(404).json({ error: 'Posizione non trovata' });
-    // Ripresa su un altro dispositivo solo per lo stesso account autenticato.
-    const [existing] = must(await db.from('attempts').select('token,started_at,expires_at')
-      .eq('position_id', pos.id).eq('candidate_id', req.user.id).order('expires_at', { ascending: false }).limit(1));
-    if (existing) {
-      if (!existing.started_at && Date.parse(existing.expires_at) < Date.now()) {
-        return res.status(410).json({ error: 'Invito scaduto. Richiedi un nuovo invito all’azienda.' });
-      }
-      return res.json({ token: existing.token });
-    }
-    const old = must(await db.from('attempts').select('id').eq('position_id', pos.id).eq('email', em).limit(1));
-    if (old.length) return res.status(409).json({ error: 'Hai già un test per questa posizione' });
-    const token = randomBytes(24).toString('base64url');
-    must(await db.from('attempts').insert({
-      candidate_id: req.user.id, position_id: pos.id, email: em, token, candidate_name: nm,
-      expires_at: new Date(Date.now() + 72 * 3600_000).toISOString(),
-    }).select('id'));
-    res.status(201).json({ token });
-  } catch (e) {
-    fail(res, 'apply')(e);
-  }
-});
+// Un test (= un Boost) si fa una volta sola per candidato, da qualsiasi posizione lo proponga:
+// tentativo non consegnato → si riprende lo stesso; già consegnato → 409.
+async function startOnce(req, res, posId, allowed) {
+  if (!UUID.test(posId) || openings.some(o => o.id === posId)) return res.status(404).json({ error: 'Posizione non trovata' });
+  const db = supabase();
+  const profile = must(await db.from('candidate_profiles').select('full_name').eq('id', req.user.id).maybeSingle());
+  if (!profile) return res.status(403).json({ error: 'Profilo candidato richiesto' });
+  const nm = typeof profile.full_name === 'string' ? profile.full_name.trim() : '';
+  if (nm.length < 2 || nm.length > 80) return res.status(400).json({ error: 'Nome e cognome obbligatori (2-80 caratteri)' });
+  const em = typeof req.user.email === 'string' ? req.user.email.trim().toLowerCase() : '';
+  if (em.length > 200 || !EMAIL.test(em)) return res.status(400).json({ error: 'Email non valida' });
+  const pos = must(await db.from('positions').select('id, companies!inner(name, status), tests!inner(id, source_id)').eq('id', posId).maybeSingle());
+  if (!pos || pos.companies.status !== 'active' || !allowed(pos)) return res.status(404).json({ error: 'Posizione non trovata' });
+  const boost = boostOfTest(pos.tests);
+
+  // tentativi del candidato (per account e per email: anche gli inviti ricevuti) sullo stesso Boost
+  const cols = 'token, started_at, submitted_at, expires_at, positions!inner(tests!inner(id, source_id))';
+  const [byId, byEmail] = await Promise.all([
+    db.from('attempts').select(cols).eq('candidate_id', req.user.id),
+    db.from('attempts').select(cols).eq('email', em),
+  ]);
+  const same = [...must(byId), ...must(byEmail)].filter((a) => boostOfTest(a.positions.tests) === boost);
+  if (same.some((a) => a.submitted_at)) return res.status(409).json({ error: 'Hai già fatto questo test: ogni Boost si può ottenere una volta sola.' });
+  const open = same.find((a) => a.started_at || Date.parse(a.expires_at) > Date.now());
+  if (open) return res.json({ token: open.token }); // ripresa, anche da un altro dispositivo
+
+  const token = randomBytes(24).toString('base64url');
+  must(await db.from('attempts').insert({
+    candidate_id: req.user.id, position_id: pos.id, email: em, token, candidate_name: nm,
+    expires_at: new Date(Date.now() + 72 * 3600_000).toISOString(),
+  }).select('id'));
+  res.status(201).json({ token });
+}
+
+// Quiz interattivo demo: parte subito dalla card (niente richiesta), ma una volta sola come ogni test.
+r.post('/jobs/:id/demo', requireAuth, (req, res) =>
+  startOnce(req, res, req.params.id, (pos) => pos.companies.name === interactiveCompany.name).catch(fail(res, 'demo')));
+
+r.post('/jobs/:id/apply', requireAuth, (req, res) =>
+  startOnce(req, res, req.params.id, () => true).catch(fail(res, 'apply')));
 
 r.post('/interview-requests', requireAuth, async (req, res) => {
   try {

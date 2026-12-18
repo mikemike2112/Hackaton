@@ -78,9 +78,11 @@ r.post('/positions', requireAuth, requireActiveCompany, async (req, res) => {
   if (!t) return res.status(404).json({ error: 'Test non trovato' });
   if (t.company_id === null) return res.status(400).json({ error: 'Test del catalogo: acquistalo prima' });
   if (t.company_id !== req.company.id) return res.status(404).json({ error: 'Test non trovato' });
+  // ogni colloquio richiede un Boost: se l'azienda non ne sceglie, vale quello rilasciato dal suo test
+  const required = boosts.length ? boosts : [t.id];
   const { data, error: e2 } = await supabase().from('positions')
     .insert({
-      company_id: req.company.id, test_id: t.id, title: title.trim(), accepted_boosts: boosts,
+      company_id: req.company.id, test_id: t.id, title: title.trim(), accepted_boosts: required,
       requirements: requirements?.trim() || null, city: city?.trim() || null,
     }).select().single();
   if (e2) return dbError(res, 'insert', e2);

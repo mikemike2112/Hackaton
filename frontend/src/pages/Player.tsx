@@ -40,12 +40,11 @@ function Mascot({ done, total }: { done: number; total: number }) {
           <div className="h-full rounded-full bg-lime transition-all duration-700" style={{ width: `${pct}%` }} />
         </div>
         <span aria-hidden="true" className={`absolute bottom-0 left-1/2 h-4 w-1 -translate-x-1/2 rounded-full transition-colors duration-700 ${pct >= 50 ? 'bg-lime' : 'bg-fg/30'}`} />
-        <span className="absolute bottom-2 transition-all duration-700" style={{ left: `calc((100% - 5.5rem) * ${pct / 100})` }}>
+        <span className="absolute bottom-2 transition-all duration-700" style={{ left: `calc((100% - 3rem) * ${pct / 100})` }}>
           {/* key: a ogni risposta nuova l'immagine rinasce e il salto riparte */}
           <img key={done} src="/figma/nav-boosts.png" alt="" aria-hidden="true"
             className={`h-10 w-auto dark:invert ${pct === 100 ? 'bounce-small' : done ? 'hop' : ''}`} />
         </span>
-        <span aria-hidden="true" className={`absolute top-1 right-0 text-3xl leading-none ${pct === 100 ? 'finish-glow' : ''}`}>🏁</span>
       </div>
       <p className="mt-1 text-right text-sm text-fg/80">{done}/{total} risposte{tag}</p>
     </div>
@@ -128,7 +127,8 @@ function PlayerView({ token }: { token: string }) {
   return (
     <main className="wallpaper min-h-screen text-fg">
       <div className="mx-auto max-w-[430px] px-5 py-5 md:max-w-3xl lg:max-w-5xl">
-        <div className="mb-2 flex justify-end"><ThemeToggle /></div>
+        {/* durante il test il toggle sta accanto al timer (vedi Runner): qui solo per intro e fine */}
+        <div className="player-toggle mb-2 flex justify-end"><ThemeToggle /></div>
         {error && <p role="alert" className="rounded-xl bg-red-600/80 p-3 text-white">{error}</p>}
         {!test && !error && <p className="text-fg/70">Caricamento…</p>}
         {test && <Runner key={token} test={test} token={token} onStarted={refresh} />}
@@ -432,11 +432,14 @@ function Runner({ test, token, onStarted }: { test: CandidateTest; token: string
     update((p) => ({ ...p, index: i }))
   }
   const [open, setOpen] = useState<string | null>(null) // oggetto della scena aperto
+  // domanda a cui si risponde: l'oggetto aperto della stanza (l'indice resta sulla stanza, la mappa non salta)
+  const cur: PublicQuestion | undefined = (open ? qs.find((x) => x.id === open) : undefined) ?? q
   const answer = (v: number | boolean | string) => {
-    if (!q) return
-    const a: Answer = { v, ms: spend(q.id) }
-    update((p) => ({ ...p, answers: { ...p.answers, [q.id]: a }, pending: p.pending.includes(q.id) ? p.pending : [...p.pending, q.id] }))
-    save(q.id)
+    if (!cur) return
+    const id = cur.id
+    const a: Answer = { v, ms: spend(id) }
+    update((p) => ({ ...p, answers: { ...p.answers, [id]: a }, pending: p.pending.includes(id) ? p.pending : [...p.pending, id] }))
+    save(id)
   }
 
   if (submitted)
@@ -496,7 +499,7 @@ function Runner({ test, token, onStarted }: { test: CandidateTest; token: string
       </section>
     )
 
-  const a = q ? s.answers[q.id] : undefined
+  const a = cur ? s.answers[cur.id] : undefined
   const locked = expired || busy
   const unanswered = qs.filter((x) => !s.answers[x.id]).length
   // blocco della scena corrente: le frecce lo saltano tutto
@@ -504,7 +507,8 @@ function Runner({ test, token, onStarted }: { test: CandidateTest; token: string
   const first = key ? qs.findIndex((x) => sceneKey(x) === key) : index
   const end = key ? qs.length - 1 - [...qs].reverse().findIndex((x) => sceneKey(x) === key) : index
   const room = key ? qs.slice(first, end + 1) as SceneQ[] : []
-  const opened = q?.type === 'scene' && open === q.id
+  const opened = !!open && cur?.type === 'scene' && room.includes(cur)
+  const obj = opened ? cur as SceneQ : null
   const last = end === qs.length - 1
   // risposto all'oggetto: se la stanza è finita si passa da soli alla domanda dopo (o alla consegna)
   const closeObject = (id: string) => {
@@ -514,42 +518,59 @@ function Runner({ test, token, onStarted }: { test: CandidateTest; token: string
     setConfirming(true)
   }
   const opts: { label: string; v: number | boolean }[] =
-    q?.type === 'tf' || q?.type === 'image_tf'
+    cur?.type === 'tf' || cur?.type === 'image_tf'
       ? [{ label: 'Vero', v: true }, { label: 'Falso', v: false }]
-      : q && 'options' in q && q.options ? shuffle(q.options.map((label, v) => ({ label, v })), token + q.id) : [] // v = indice originale
+      : cur && 'options' in cur && cur.options ? shuffle(cur.options.map((label, v) => ({ label, v })), token + cur.id) : [] // v = indice originale
 
   const answered = qs.filter((x) => s.answers[x.id]).length
+  // mappa: nelle stanze i pallini si riempiono in ordine (1, 2, 3…) qualunque oggetto si scelga
+  const filled = new Set<string>()
+  for (let i = 0; i < qs.length;) {
+    const k = sceneKey(qs[i])
+    let j = i + 1
+    while (k && j < qs.length && sceneKey(qs[j]) === k) j++
+    const block = qs.slice(i, j)
+    block.slice(0, block.filter((x) => s.answers[x.id]).length).forEach((x) => filled.add(x.id))
+    i = j
+  }
+  const roomDone = room.filter((o) => s.answers[o.id]).length
 
   return (
     <section>
       <div className="flex items-start justify-between gap-3">
         <h1 className="display min-w-0 text-[28px] leading-tight">{test.title}</h1>
-        <p role="timer" className={`shrink-0 rounded-full px-3 py-1 font-mono text-lg font-bold transition-colors duration-500 ${timerClass(remaining, test.duration_sec * 1000)}`}>{mmss(remaining)}</p>
+        <div className="flex shrink-0 items-center gap-2">
+          {/* ponytail: nasconde il toggle in cima alla pagina, qui sta accanto al timer */}
+          <style>{'.player-toggle{display:none}'}</style>
+          <ThemeToggle />
+          <p role="timer" className={`shrink-0 rounded-full px-3 py-1 font-mono text-lg font-bold transition-colors duration-500 ${timerClass(remaining, test.duration_sec * 1000)}`}>{mmss(remaining)}</p>
+        </div>
       </div>
       <Mascot done={answered} total={qs.length} />
-      <QuestionMap ids={qs.map((x) => x.id)} answered={(id) => !!s.answers[id]} index={index} disabled={busy} onGo={go} />
-      <p className="display-thin mt-4 text-[32px] leading-none">{key && !opened ? 'Seleziona un oggetto' : `Domanda ${index + 1}`}</p>
+      <QuestionMap ids={qs.map((x) => x.id)} answered={(id) => filled.has(id)} index={key ? first + Math.min(roomDone, room.length - 1) : index} disabled={busy}
+        onGo={(i) => { const k = sceneKey(qs[i]); go(k ? qs.findIndex((x) => sceneKey(x) === k) : i) }} />
+      <p className="display-thin mt-4 text-[32px] leading-none">{key && !opened ? 'Seleziona un oggetto' : `Domanda ${(key ? first + roomDone : index) + 1}`}</p>
 
       {q?.type === 'scene' && (
         <fieldset className="mt-3" disabled={locked}>
-          {!opened ? (
-            <Scene objects={room.filter((o) => !s.answers[o.id])} onPick={(o) => { go(qs.indexOf(o)); setOpen(o.id) }} />
+          {!obj ? (
+            <Scene objects={room.filter((o) => !s.answers[o.id])} onPick={(o) => setOpen(o.id)} />
           ) : (
             <div className="pop">
               <button type="button" className="text-sm font-semibold text-fg/80 underline" onClick={() => setOpen(null)}>← Torna alla scena</button>
-              {q.title && <h2 className="display-med mt-3 text-[32px] leading-[32px]">{q.title}</h2>}
-              <legend className="mt-4 text-base font-medium leading-[22px]">{q.prompt}</legend>
-              {q.options ? (
+              {obj.title && <h2 className="display-med mt-3 text-[32px] leading-[32px]">{obj.title}</h2>}
+              <legend className="mt-4 text-base font-medium leading-[22px]">{obj.prompt}</legend>
+              {obj.options ? (
                 <div className="mt-4 grid gap-2">
                   {opts.map((o) => (
                     <label key={String(o.v)} className="flex cursor-pointer items-center gap-3 rounded-[20px] border-2 border-transparent bg-white scheme-light p-3 text-ink">
-                      <input type="radio" name={q.id} checked={a?.v === o.v} onChange={() => { answer(o.v); closeObject(q.id) }} className="accent-brand" />
+                      <input type="radio" name={obj.id} checked={a?.v === o.v} onChange={() => { answer(o.v); closeObject(obj.id) }} className="accent-brand" />
                       {o.label}
                     </label>
                   ))}
                 </div>
               ) : (
-                <OpenAnswer key={q.id} value={typeof a?.v === 'string' ? a.v : ''} onSave={(v) => { answer(v); closeObject(q.id) }} />
+                <OpenAnswer key={obj.id} value={typeof a?.v === 'string' ? a.v : ''} onSave={(v) => { answer(v); closeObject(obj.id) }} />
               )}
             </div>
           )}

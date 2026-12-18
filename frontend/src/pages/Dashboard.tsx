@@ -114,7 +114,7 @@ export default function Dashboard() {
           <input name="city" maxLength={60} placeholder="Città" aria-label="Città" className={`${input} sm:w-32`} />
           {boostChoices.length > 0 && (
             <fieldset className="w-full rounded border border-green-200 p-2">
-              <legend className="px-1 text-sm font-semibold">Boost accettati (certificati che danno accesso al colloquio)</legend>
+              <legend className="px-1 text-sm font-semibold">Boost richiesti per il colloquio (se non ne scegli, vale quello del test della posizione)</legend>
               <div className="flex flex-wrap gap-x-4 gap-y-1">
                 {boostChoices.map((t) => (
                   <label key={t.id} className="flex items-center gap-1 text-sm">

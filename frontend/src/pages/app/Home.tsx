@@ -1,6 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { FutureBanner } from '../../components/app/FutureBanner'
 import { Avatar, CardRow, JobCard, Section, input } from '../../components/app/ui'
 import { getTests } from '../../lib/wallet'
 import { supabase } from '../../lib/supabase'
@@ -12,7 +11,6 @@ export default function AppHome() {
   const { codes, profile, jobs, loading, companySession } = useApp()
   const [sel, setSel] = useState<Job | null>(null)
   const shown = profile?.name
-  const matching = jobs.filter(j => !j.testOnly && !j.preview && j.matching_codes.length)
   const tests = getTests()
   useEffect(() => {
     if (!loading && window.location.hash === '#test') document.getElementById('test')?.scrollIntoView()
@@ -39,16 +37,6 @@ export default function AppHome() {
         </div>
       )}
 
-      {codes.length > 0 && (
-        <Section title="Colloqui per cui sei idoneo">
-          {!loading && !matching.length && <p>Al momento nessuna offerta accetta i tuoi Boost.</p>}
-          <CardRow wide>
-            {matching.map((job, i) => <JobCard key={job.id} job={job} index={i} onApply={setSel} />)}
-          </CardRow>
-          <Link className="inline-block underline" to="/app/colloqui">Vedi tutte le offerte</Link>
-        </Section>
-      )}
-
       <div id="test" className="scroll-mt-24">
         <Section title={codes.length ? 'Ottieni nuovi Boost' : 'Inizia da un test'}>
           <p className="text-sm text-fg/80">Supera un test per ottenere un Boost. Potrai richiedere un colloquio alle aziende che lo accettano.</p>
@@ -59,11 +47,6 @@ export default function AppHome() {
           </CardRow>
         </Section>
       </div>
-      <Section title="Scopri annunci" light>
-        <Link to="/app/colloqui" aria-label="Vai ai colloqui">
-          <FutureBanner wide />
-        </Link>
-      </Section>
       {sel && <ApplySheet job={sel} onClose={() => setSel(null)} />}
     </div>
   )

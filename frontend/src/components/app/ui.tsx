@@ -144,7 +144,8 @@ export function JobCard({ job, index, onApply, tested }: { job: Job; index: numb
         <p className="line-clamp-2 text-xs font-light leading-snug md:text-sm"><b className="font-semibold">Richiede:</b> {job.requirements ?? job.accepted_boosts.map((b) => b.title).join(', ')}</p>
         <p className="flex items-center gap-1 text-[13px] font-light md:text-sm"><img src={IMG + 'pin.png'} alt="" className="h-3" />{job.city ?? '—'}</p>
         <button type="button" disabled={!!st && !interactive} onClick={() => job.preview ? window.alert('azienda di prova con nessun quiz configurato')
-          : interactive ? playDemoQuiz(job.id).then((r) => nav(`/t/${r.token}`), (e: Error) => window.alert(e.message))
+          : interactive ? playDemoQuiz(job.id).then((r) => nav(`/t/${r.token}`), (e: Error & { status?: number }) =>
+            window.alert(e.status === 401 ? 'Accedi o registrati per giocare il quiz.' : e.message))
           : onApply(job)}
           className={`mt-auto h-7 rounded-[5px] md:h-9 text-[13px] font-bold ${job.preview ? 'border border-brand bg-transparent text-brand' : 'bg-brand text-white disabled:bg-brand/40'}`}>
           {interactive ? 'Gioca il quiz' : st ? STATUS[st] : ok ? 'Candidati' : tested ? 'Riprendi test' : 'Fai il test'}

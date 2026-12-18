@@ -72,7 +72,7 @@ function CandidateArea({ userId }: { userId: string | null }) {
   }
 
   const ctx: AppCtx = { profile, codes, boosts, jobs, loading, error, companySession, reload: () => {
-    setLoading(true)
+    // aggiornamento in background: i dati restano a schermo finché arrivano i nuovi (niente pagina vuota)
     setError('')
     setTick(t => t + 1)
   } }
