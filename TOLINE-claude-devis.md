@@ -240,3 +240,12 @@
 - **Verifiche**: `validateTest` OK su tutti i test del catalogo.
 - **Impatti su altri agenti**: nessun cambio a schema o API. Il test entra nel Supabase condiviso solo dopo `npm run seed` (idempotente): **non ancora eseguito**.
 - **Push**: commit diretto su `main` (GitHub).
+
+## 2026-12-18 – fix grafici, energia nel pannello admin, pentest
+- **Pulsanti «Boost ottenuto!»** (`frontend/src/pages/Player.tsx`): «Accedi per aggiungerlo al profilo» / «Aggiungi al mio profilo» erano un `<a>` inline fuori dalla colonna → si sovrapponevano a «Vedi certificato». Spostati dentro la colonna `flex-col gap-3`.
+- **Grafico energia**: riempie tutta la larghezza (`preserveAspectRatio="none"`), area gialla piena. Curva FV simulata più dinamica e deterministica (`pvAt`, nuvole) in `backend/src/lib/energy.js`; `/energy/history` riempie le ore senza letture con la stessa curva (`historyFilled`, solo demo).
+- **Pannello energia spostato in `/admin`**: nuovo `frontend/src/components/EnergyPanel.tsx`, usato in `Admin.tsx`; tolto da `Dashboard.tsx`. `DEMO.md` aggiornato (la nuvola si mostra dall'admin).
+- **Pentest 18/12**: report fuori repo `C:\Users\l0rd\Desktop\pentest-clauders-2026-12-18.md`. Aperti: A1 (alta) claim del Boost col solo token, A2 (media) email non verificata usata come identità (autoconfirm attivo su Supabase), A3 (bassa) media del catalogo firmati per tutti. Non ancora corretti.
+- **Verifiche**: `npm run check`, `tsc`, lint (nessun warning nuovo), browser da `http://10.160.16.37:5173` (admin con grafico, dashboard senza energia, nessun errore console). Dati di prova cancellati.
+- **Impatti su altri agenti**: **Mike**: toccati `Player.tsx`, `Dashboard.tsx`, `Admin.tsx`; nessun cambio a schema DB o API (stessa forma di `/energy/history`). In demo l'energia si mostra loggati come admin.
+- **Push**: commit diretto su `main` (GitHub).

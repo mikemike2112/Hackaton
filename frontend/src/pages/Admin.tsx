@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { Company, CompanyStatus } from '../../../shared/types'
 import { adminListCompanies, adminSetCompanyStatus } from '../api/client'
+import EnergyPanel from '../components/EnergyPanel'
 import ThemeToggle from '../components/ThemeToggle'
 import { supabase } from '../lib/supabase'
 
@@ -57,6 +58,8 @@ export default function Admin() {
           {supabase && <button className="text-leaf underline" onClick={() => supabase?.auth.signOut()}>Esci</button>}
         </div>
       </header>
+
+      <EnergyPanel />
 
       <label className="flex items-center gap-2 text-green-900">
         Stato

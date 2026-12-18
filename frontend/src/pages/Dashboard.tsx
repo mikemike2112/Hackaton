@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import type { Company, EnergyMode, EnergyReading, EnergyState, Position, Test } from '../../../shared/types'
-import { buyCatalogTest, createPosition, deleteTest, getEnergy, getEnergyHistory, getMyCompany, listPositions, listTests, setCloud, upgradePlan } from '../api/client'
+import type { Company, Position, Test } from '../../../shared/types'
+import { buyCatalogTest, createPosition, deleteTest, getMyCompany, listPositions, listTests, upgradePlan } from '../api/client'
 import PositionCard from '../components/PositionCard'
 import TestBuilder from '../components/TestBuilder'
 import ThemeToggle from '../components/ThemeToggle'
@@ -11,37 +11,11 @@ const input = 'rounded border border-green-300 px-3 py-2'
 const card = 'rounded-lg border border-green-200 bg-panel p-4'
 
 const PLAN_LABEL = { standard: 'Standard', platform: 'Platform', platform_pack: 'Platform + Pack' }
-const MODE: Record<EnergyMode, { label: string; cls: string; desc: string }> = {
-  SOLAR: { label: '☀️ SOLAR', cls: 'border-yellow-300 bg-yellow-50', desc: 'Surplus solare: girano anche i lavori pesanti.' },
-  ECO: { label: '🔋 ECO', cls: 'border-amber-300 bg-amber-50', desc: 'A batteria: solo i test in corso, lavori pesanti in attesa.' },
-  FAILOVER: { label: '☁️ FAILOVER', cls: 'border-sky-300 bg-sky-50', desc: 'Batteria critica: traffico sul cloud 100% rinnovabile.' },
-}
-const ENERGY_POLL_MS = 30_000 // stesso passo del collector
-
-// Mini grafico della produzione FV nelle ultime 24 h (SVG, niente librerie)
-function Sparkline({ data }: { data: EnergyReading[] }) {
-  if (data.length < 2) return null
-  const max = Math.max(...data.map((d) => d.pv_w), 1)
-  const pts = data.map((d, i) => `${(i / (data.length - 1)) * 200},${40 - (d.pv_w / max) * 36}`).join(' ')
-  return (
-    <figure className="mt-3">
-      <svg viewBox="0 0 200 40" className="h-12 w-full" role="img" aria-label="Produzione fotovoltaica nelle ultime 24 ore">
-        <polyline points={`0,40 ${pts} 200,40`} fill="#facc1555" stroke="none" />
-        <polyline points={pts} fill="none" stroke="#ca8a04" strokeWidth="1.5" />
-      </svg>
-      <figcaption className="text-xs text-green-900/60">Produzione FV, ultime 24 h (picco {Math.round(max)} W)</figcaption>
-    </figure>
-  )
-}
 
 export default function Dashboard() {
   const [company, setCompany] = useState<Company | null>(null)
   const [tests, setTests] = useState<Test[]>([])
   const [positions, setPositions] = useState<Position[]>([])
-  const [energy, setEnergy] = useState<EnergyState | null>(null)
-  const [energyError, setEnergyError] = useState('')
-  const [history, setHistory] = useState<EnergyReading[]>([])
-  const [cloud, setCloudOn] = useState(false)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState('')
 
@@ -50,16 +24,6 @@ export default function Dashboard() {
       .then(([c, t, p]) => { setCompany(c); setTests(t); setPositions(p) })
       .catch((e: Error) => setError(e.message))
   }, [])
-
-  // Energia separata: finché /energy non esiste (501) il resto della dashboard funziona
-  useEffect(() => {
-    const load = () => getEnergy().then((e) => { setEnergy(e); setEnergyError('') }).catch((e: Error) => setEnergyError(e.message))
-    load()
-    const id = setInterval(load, ENERGY_POLL_MS)
-    return () => clearInterval(id)
-  }, [])
-
-  useEffect(() => { getEnergyHistory(24).then(setHistory).catch(() => {}) }, [])
 
   const catalog = tests.filter((t) => t.company_id === null)
   const own = tests.filter((t) => t.company_id !== null)
@@ -106,12 +70,6 @@ export default function Dashboard() {
     upgradeDialog.current?.close()
   })
 
-  const onCloud = () => act('cloud', async () => {
-    const e = await setCloud(!cloud)
-    setEnergy(e)
-    setCloudOn(!cloud)
-  })
-
   const onCreatePosition = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     const form = e.currentTarget
@@ -142,39 +100,6 @@ export default function Dashboard() {
       </header>
 
       {error && <p className="rounded border border-red-300 bg-red-50 p-3 text-danger">{error}</p>}
-
-      {/* Energia */}
-      <section className={`rounded-lg border p-4 ${energy ? MODE[energy.mode].cls : 'border-green-200 bg-panel'}`}>
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-lg font-semibold">Energia della piattaforma</h2>
-          {energy && (
-            <button className={button} disabled={busy === 'cloud'} onClick={onCloud}>
-              {cloud ? '☀️ Torna il sole' : '☁️ Passa una nuvola'}
-            </button>
-          )}
-        </div>
-        {!energy && <p className="text-sm text-green-900/60">{energyError ? `Dati energia non disponibili (${energyError})` : 'Caricamento…'}</p>}
-        {energy && (
-          <>
-            <p className="mt-1"><b>{MODE[energy.mode].label}</b> – {MODE[energy.mode].desc}</p>
-            <dl className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
-              {[
-                ['Produzione FV', `${Math.round(energy.pv_w)} W`],
-                ['Batteria', `${Math.round(energy.battery_pct)}%`],
-                ['Consumo', `${Math.round(energy.load_w)} W`],
-                ['Servito dal sole (24 h)', `${Math.round(energy.solar_share_pct)}%`],
-              ].map(([k, v]) => (
-                <div key={k} className="rounded bg-panel/70 p-2">
-                  <dt className="text-xs text-green-900/60">{k}</dt>
-                  <dd className="text-xl font-bold">{v}</dd>
-                </div>
-              ))}
-            </dl>
-            <Sparkline data={history} />
-            <p className="mt-2 text-xs text-green-900/60">Aggiornato {new Date(energy.ts).toLocaleTimeString('it-IT')}</p>
-          </>
-        )}
-      </section>
 
       {/* Posizioni */}
       <section className={`${card} space-y-3`}>

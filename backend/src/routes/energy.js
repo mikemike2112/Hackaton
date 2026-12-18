@@ -1,12 +1,11 @@
 import { resolve } from 'node:path';
 import { Router } from 'express';
-import { getEnergyState, setCloud } from '../lib/energy.js';
-import { history } from '../lib/energyStore.js';
+import { getEnergyState, historyFilled, setCloud } from '../lib/energy.js';
 
 // Pubblici: dati simulati, nessun dato aziendale (D27). Il pannello di prova è su /energy/panel.
 const r = Router();
 r.get('/energy', (_req, res) => res.json(getEnergyState()));
-r.get('/energy/history', (req, res) => res.json(history(req.query.hours)));
+r.get('/energy/history', (req, res) => res.json(historyFilled(req.query.hours)));
 r.post('/energy/cloud', (req, res) => {
   if (typeof req.body?.on !== 'boolean') return res.status(400).json({ error: 'on deve essere boolean' });
   setCloud(req.body.on);

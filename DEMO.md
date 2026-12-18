@@ -29,7 +29,7 @@ Altri account e pagine:
 | Seconda azienda in revisione (Demo Vento, 35.11) | `datore.vento@example.com` |
 | Azienda rifiutata (Demo Carbone, ATECO 05.10) | `datore.fossile@example.com` → "Iscrizione rifiutata" con motivo |
 | Certificato pubblico | <http://localhost:5173/cert/CLD-2026-A7F3C1> |
-| Pannello di prova energia | <http://localhost:3001/energy/panel> (la nuvola chiede il JWT di un utente loggato; dalla dashboard GreenFit funziona da sola) |
+| Pannello di prova energia | <http://localhost:3001/energy/panel> (la nuvola chiede il JWT di un utente loggato; dal pannello admin funziona da sola) |
 
 Gli screenshot di tutti i pannelli sono in `docs/mockup/`.
 
@@ -41,8 +41,8 @@ Gli screenshot di tutti i pannelli sono in `docs/mockup/`.
 - [ ] Esci.
 
 **2. Azienda Demo Fit**
-- [ ] Intestazione con piano e ATECO; scheda energia SOLAR.
-- [ ] "Passa una nuvola" → ECO subito, dopo circa 60 s FAILOVER; di nuovo il pulsante → SOLAR.
+- [ ] Intestazione con piano e ATECO.
+- [ ] Pannello admin: scheda energia SOLAR; "Passa una nuvola" → ECO subito, dopo circa 60 s FAILOVER; di nuovo il pulsante → SOLAR.
 - [ ] Posizione "Personal trainer – sede di Jesi": classifica con Anna (92%, certificato), Luca (75%, certificato), Sara (42%, 5 cambi scheda, CO₂ 0,13 g) e 2 link "Non ancora iniziato" (uno è quello di Marco Rossi).
 - [ ] Link "Certificato" → si apre in una nuova scheda.
 - [ ] "Genera link" con il numero di link (nessuna email) → link copiabili; aprine uno in una finestra anonima, inserisci un nome, fai il test → "Aggiorna": compare in classifica col nome scritto.

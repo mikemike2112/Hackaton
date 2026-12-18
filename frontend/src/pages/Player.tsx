@@ -454,11 +454,11 @@ function Runner({ test, token, onStarted }: { test: CandidateTest; token: string
         <img src="/figma/nav-boosts.png" alt="" className="bounce-small mx-auto h-24 w-auto dark:invert" />
         <h1 className="display text-4xl">Boost ottenuto!</h1>
         <p className="text-fg/80">Hai superato il test. {claimed ? 'Il Boost è già nel tuo profilo.' : 'Per averlo nel tuo profilo, collegalo.'} Conserva il link al certificato.</p>
-        {!claimed && (me
-          ? <button className={btn2} onClick={claim}>Aggiungi al mio profilo</button>
-          : <Link className={btn2} to="/app">Accedi per aggiungerlo al profilo</Link>)}
         {claimErr && <p role="alert" className="text-danger">{claimErr}</p>}
         <div className="flex flex-col gap-3">
+          {!claimed && (me
+            ? <button className={btn2} onClick={claim}>Aggiungi al mio profilo</button>
+            : <Link className={btn2} to="/app">Accedi per aggiungerlo al profilo</Link>)}
           {s.cert_code && <Link className={btn} to={`/cert/${s.cert_code}`}>Vedi certificato</Link>}
           <Link className={btn2} to="/app/colloqui">Candidati alle aziende che lo accettano</Link>
         </div>
